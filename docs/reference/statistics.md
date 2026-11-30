@@ -295,6 +295,10 @@ with three to five models the smallest exact two-sided p-value would be 0.33 to 
 coefficients are not analysed against size. This measures size, not capability: within the Gemma 2,
 Gemma 3, Gemma 4 and OpenLLaMA families only the largest models are quantised.
 
+The layer-depth test runs the same rule on its 24 language models at 25, 50, 67 and 75% depth, on
+Narratives and Nature Stories; its results are in [`model_embeddings.md`](model_embeddings.md),
+section 3.
+
 ### Dependencies between the Narratives units
 
 The relabelling null treats the 18 Narratives units as exchangeable, but several of them share a
@@ -613,3 +617,7 @@ without p-values; the RSA outcome is dropped, at the developer's request.
 ### 2026-11-27 13:40 — robustness tests
 
 Section 8 is called "Robustness tests of the whole-cortex results" and calls each of its analyses a test instead of a check, like the other additional tests.
+
+### 2026-11-30 10:40 — model size at every layer depth
+
+Section 8, "Model size": the layer-depth test runs the model-size analysis at every depth.

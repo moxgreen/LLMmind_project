@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-27, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 configfile: "config/layer_depth.yaml"
 
 # the layer-depth test: one job per depth runs the main workflow (workflow/Snakefile) in its own
@@ -14,12 +14,19 @@ LAYER_DEPTHS = [round(100*relative_depth) for relative_depth in config["relative
 
 DEPTH_DIR = "results/tests/layer_depth_{depth}"
 
+# the within-family model-size table of the main workflow, relative to a run's directory
+MODEL_SIZE_TABLE = "results/tsv_summaries/model_size_within_family_spearman.tsv"
+
+# the model-size tables of every depth and of the last layer, in one table
+MODEL_SIZE_BY_DEPTH = "results/tests/layer_depth_model_size_within_family_spearman.tsv"
+
 # the summary tables each depth produces, relative to its directory
 DEPTH_TARGETS = [
     "results/tsv_summaries/all_model_brain_alignment_scores.tsv",
     "results/tsv_summaries/all_model_brain_alignment_scores_language.tsv",
     "results/tsv_summaries/all_spearman_alignment_scores.tsv",
     "results/tsv_summaries/all_spearman_alignment_scores_language.tsv",
+    MODEL_SIZE_TABLE,
 ]
 
 # the only rules an inner run may use: the model side. The brain results and resources/ are
@@ -35,6 +42,7 @@ ALLOWED_RULES = [
     "aggregate_all_p_value_outputs",
     "compute_spearman_alignment_with_empirical_p_value",
     "aggregate_all_spearman_alignment_scores",
+    "plot_alignment_enrichment_model_size",
 ]
 
 wildcard_constraints:
@@ -46,7 +54,8 @@ rule all:
             f"{DEPTH_DIR}/{{target}}",
             depth = LAYER_DEPTHS,
             target = DEPTH_TARGETS,
-        )
+        ),
+        model_size = MODEL_SIZE_BY_DEPTH
 
 rule run_layer_depth:
     # link the depth's directory to config/, resources/, workflow/ and the brain results of every
@@ -86,3 +95,30 @@ rule run_layer_depth:
                 --resources gpu=1 \
                 --allowed-rules {params.allowed_rules}
         """
+
+rule layer_depth_model_size:
+    # the within-family Spearman's rho of enrichment against parameter count at every depth, and
+    # at the last layer (relative_depth 1) from the main results, on the test's datasets
+    input:
+        depth_tables = expand(f"{DEPTH_DIR}/{MODEL_SIZE_TABLE}", depth = LAYER_DEPTHS),
+        last_layer = MODEL_SIZE_TABLE
+    output:
+        table = MODEL_SIZE_BY_DEPTH
+    run:
+        import pandas as pd
+
+        # stack the tables with their relative depth
+        tables = [
+            pd.read_csv(path, sep = "\t").assign(relative_depth = depth/100)
+            for depth, path in zip(LAYER_DEPTHS, input.depth_tables)
+        ]
+        last_layer = pd.read_csv(input.last_layer, sep = "\t").assign(relative_depth = 1)
+        tables.append(
+            last_layer[
+                last_layer["dataset"].isin(config["datasets"])
+                & (last_layer["stimuli_type"] == "language")
+            ]
+        )
+        table = pd.concat(tables, ignore_index = True)
+        table.insert(0, "relative_depth", table.pop("relative_depth"))
+        table.to_csv(output.table, sep = "\t", index = False, float_format = "%.6g")

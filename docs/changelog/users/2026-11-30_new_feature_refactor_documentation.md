@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - The regional crossover test now also covers Nature Stories and NSD, and uses one bootstrap setting (new_feature, refactor, documentation)
+- The layer-depth test now runs the model-size analysis at every depth (new_feature, documentation)
 
 ---
 
@@ -24,3 +25,20 @@ Kind: new_feature, refactor, documentation
 - Run it as before:
   `snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda --cores 1`.
   Details: `docs/reference/regional_crossover.md` and `docs/guides/additional_tests.md`, section 6.
+
+---
+
+## 10:40 — Model size at every layer depth
+
+Kind: new_feature, documentation
+
+- The layer-depth test now also checks, at each depth (25, 50, 67, 75%), whether larger models
+  within a family align better with the whole cortex, using the same analysis as the main
+  results. All depths and the last layer are gathered in one table:
+  `results/tests/layer_depth_model_size_within_family_spearman.tsv`; each depth also has its own
+  line plots.
+- Result: no depth shows a consistent size trend on Narratives or Nature Stories.
+- The earlier size-by-depth results in the documentation (on RSA, with p-values) came from
+  one-off scripts that cannot be rerun and have been replaced by these.
+- Details: `docs/reference/model_embeddings.md`, section 3, and `docs/guides/additional_tests.md`,
+  section 1.

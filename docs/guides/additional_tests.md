@@ -54,7 +54,7 @@ in general is in the [running guide](running_and_troubleshooting.md), section 2.
 The test reads the 24 language models of the main analysis (five BLOOMZ, the 16 Gemma models
 that are not commented out in `config/config.yaml`, three OpenLLaMA) at a chosen relative depth instead of their last
 layer, on Narratives and Nature Stories, and computes the brain-model nearest-neighbour alignment and the
-Spearman RSA (whole cortex and language region). Why and how the layer is chosen is in
+Spearman RSA (whole cortex and language region) and the model-size analysis (whole cortex). Why and how the layer is chosen is in
 [`model_embeddings.md`](../reference/model_embeddings.md), section 3.
 
 **Running it.** The test has its own Snakefile, `workflow/additional_tests/layer_depth/Snakefile`, run
@@ -83,7 +83,8 @@ other, and:
    `--conda-prefix` set to the project's environments (without it Snakemake would build new ones
    inside the test directory), and `--allowed-rules` listing only the model-side rules:
    `get_embeddings`, `compute_llm_nearest_neighbours`, the alignment, relabelling,
-   hypergeometric and empirical p-value and Spearman rules, and the two aggregations. Since the
+   hypergeometric and empirical p-value and Spearman rules, the two aggregations and the
+   model-size rule `plot_alignment_enrichment_model_size`. Since the
    brain results and `resources/` are links, a brain, ISC, stimulus or download job would write
    into the main ones; with this list such jobs are never scheduled, the existing brain files
    are plain inputs, and a missing one stops the run.
@@ -94,14 +95,19 @@ per depth; the four depths run one after the other, about 5 h 30 min in all.
 
 **Outputs.** Each depth's results go to `results/tests/layer_depth_<D>/results/` with the
 main workflow's file names (the depth is only in the directory name); its summary tables are in
-`results/tests/layer_depth_<D>/results/tsv_summaries/`. No main result is touched. The last
+`results/tests/layer_depth_<D>/results/tsv_summaries/`, its model-size line plots in
+`results/tests/layer_depth_<D>/results/pictures/model_size_lineplots/`. A second rule,
+`layer_depth_model_size`, gathers the model-size table of every depth and the last-layer rows of
+the main one (the test's datasets, language models) into
+`results/tests/layer_depth_model_size_within_family_spearman.tsv`, with a `relative_depth` column
+(1 for the last layer). No main result is touched. The last
 layer (depth 1) is not run: its embeddings, and every value of its four summary tables, are
 identical to the main pipeline's (checked for the 21 BLOOMZ and Gemma models, quantised Gemma
 models included), so the final-layer comparison uses the main `results/tsv_summaries/`.
 Intermediate depths of the quantised models have run without errors but
 have not been checked further.
 
-**Rerunning.** A depth job runs only when one of its four summary tables is missing. After a
+**Rerunning.** A depth job runs only when one of its five summary tables is missing. After a
 code or settings change, add `--forcerun run_layer_depth`: every depth job then starts its
 inner run, which recomputes only what Snakemake sees as outdated ([running guide](running_and_troubleshooting.md), section 2). Edits to a script
 that Snakemake does not see, such as `get_embeddings.py`, are not picked up that way: first delete
@@ -124,15 +130,24 @@ for D in 25 50 67 75; do
         results/tsv_summaries/all_model_brain_alignment_scores_language.tsv \
         results/tsv_summaries/all_spearman_alignment_scores.tsv \
         results/tsv_summaries/all_spearman_alignment_scores_language.tsv \
+        results/tsv_summaries/model_size_within_family_spearman.tsv \
         --directory results/tests/layer_depth_$D \
         --configfile "$PWD/config/layer_depth.yaml" \
         --config relative_depth=$(python3 -c "print(f'{$D/100:g}')") \
         --use-conda --conda-prefix "$PWD/.snakemake/conda" \
         --cores 4 --resources gpu=1 \
         --rerun-triggers mtime input \
-        --allowed-rules get_embeddings compute_llm_nearest_neighbours compute_llm_mind_alignment_score relabel_llm_similarity_and_compute_relabelled_llm_alignment_score compute_empirical_p_value compute_hypergeometric_p_value aggregate_all_p_value_outputs compute_spearman_alignment_with_empirical_p_value aggregate_all_spearman_alignment_scores \
+        --allowed-rules get_embeddings compute_llm_nearest_neighbours compute_llm_mind_alignment_score relabel_llm_similarity_and_compute_relabelled_llm_alignment_score compute_empirical_p_value compute_hypergeometric_p_value aggregate_all_p_value_outputs compute_spearman_alignment_with_empirical_p_value aggregate_all_spearman_alignment_scores plot_alignment_enrichment_model_size \
         || break
 done
+```
+
+Then build the combined model-size table with the same triggers, so that the depth jobs do not
+start again:
+
+```bash
+snakemake -s workflow/additional_tests/layer_depth/Snakefile --cores 4 --resources gpu=1 \
+    --rerun-triggers mtime input
 ```
 
 ## 2. Narratives dependency test
@@ -354,3 +369,10 @@ Section 6: the region-vs-whole-cortex comparison runs on Narratives, Nature Stor
 rule, `regional_crossover_region_vs_whole_cortex`, which replaces `regional_crossover_narratives`
 (its output file name is unchanged). The bootstrap uses one setting for every dataset, 2000
 iterations and seed 73, instead of the collaborator's per-dataset values.
+
+### 2026-11-30 10:40 — model-size analysis at every depth
+
+Section 1: each depth's inner run also runs the model-size rule, and the new rule
+`layer_depth_model_size` gathers the model-size tables of every depth and of the last layer into
+one table. The recipe for adding models without recomputing the others asks for the model-size
+table too and then builds the combined table.

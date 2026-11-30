@@ -103,9 +103,9 @@ the main result.
 2026-11-23 (node5, identical tables), with the per-token normalisation and the cap of section 5;
 the three OpenLLaMA models were added on 2026-11-27 without recomputing the other 21. 24 models
 (5 BLOOMZ, 16 Gemma, 3 OpenLLaMA), depths 25/50/67/75% from the test and the last layer from the
-main results. Exact permutation p-values for the within-family size trends (at most 5 models per
-family); no correction across depths, similarity types or families. Outputs:
-`results/tests/layer_depth_<D>/results/tsv_summaries/`.
+main results. No correction across depths, similarity types or families. Outputs:
+`results/tests/layer_depth_<D>/results/tsv_summaries/`, and the model-size table of every depth
+and of the last layer, `results/tests/layer_depth_model_size_within_family_spearman.tsv`.
 
 - **Narratives, Spearman RSA by depth** (mean over models, similarity types, whole cortex and
   language region; 25 / 50 / 67 / 75% and the last layer):
@@ -126,13 +126,20 @@ family); no correction across depths, similarity types or families. Outputs:
   alignment (5 nearest neighbours) is flatter, highest at 25–67% for every family except Gemma 3n.
 - **Narratives, significance:** RSA p < 0.05 in every case at every depth; local alignment
   p < 0.05 in 93 / 95 / 92 / 85% of cases at 25–75%, against 73% at the last layer.
-- **Narratives, model size:** no significant positive trend within any family at any depth.
-  Gemma 3 RSA in the language region decreases with size at 67% and 75% (ρ = −1, p = 0.017, all
-  three similarity types). OpenLLaMA (three models, so no trend can be significant) has no
-  consistent sign at 25–67% and ρ between −0.5 and −1 at 75% and at the last layer. Pooled over
-  the 24 models, RSA decreases with size at 67–75% (9 of 12 conditions, ρ −0.42 to −0.75;
-  t approximation) and is flat at the last layer; this pooled trend is confounded with family,
-  since the largest models are mostly Gemma 3 and 4.
+- **Model size:** the main pipeline's model-size analysis, run at every depth
+  ([`statistics.md`](statistics.md), section 8, "Model size"): within-family Spearman's ρ of
+  whole-cortex enrichment against parameter count, for the five families with at least three
+  models (BLOOMZ, Gemma 2, Gemma 3, Gemma 4, OpenLLaMA), three similarity types and the largest
+  *k*; 15 values per dataset and depth. No family keeps the same sign across depths, and the
+  sign often changes between similarity types at one depth. Number of positive ρ out of 15:
+
+  | Dataset | 25% | 50% | 67% | 75% | Last layer |
+  |---|---|---|---|---|---|
+  | Narratives (*k* = 5) | 8 | 5 | 6 | 3 | 10 |
+  | Nature Stories (*k* = 3) | 7 | 3 | 5 | 8 | 4 |
+
+  So no depth shows a consistent size trend, positive or negative. ρ is descriptive: with three
+  to five models the smallest exact two-sided p-value is 0.33 to 0.017, and none is computed.
 - **Nature Stories** (11 stories, RSA only): weak at every depth (RSA p < 0.05 in 19 / 10 / 12 /
   19% of cases at 25–75%, against 30% at the last layer); too few stories to support a depth
   choice.
@@ -356,3 +363,12 @@ Sections 3 and 5 call the layer-depth pilot the layer-depth test; its file and d
 The test's Snakefile is now `workflow/additional_tests/layer_depth/Snakefile`, its settings
 `config/layer_depth.yaml`, its rule `run_layer_depth` and its outputs
 `results/tests/layer_depth_<D>/`; every path, command and rule name above follows.
+
+### 2026-11-30 10:40 — model size at every depth from the test
+
+Section 3: the size trends by depth now come from the layer-depth test, which runs the main
+pipeline's model-size analysis at every depth (within-family Spearman's ρ of whole-cortex
+enrichment, descriptive). They replace the earlier results computed by one-off scripts that are
+not in the repository (RSA against size with exact permutation p-values, a Gemma 3 decrease in
+the language region at 67–75%, a pooled trend over the 24 models), which could not be rerun. The
+sentence on permutation p-values in the results introduction is removed.

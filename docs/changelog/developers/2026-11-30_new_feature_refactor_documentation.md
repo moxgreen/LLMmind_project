@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - Regional crossover test: region vs whole cortex on Nature Stories and NSD; one bootstrap setting for every dataset (new_feature, refactor, documentation)
+- Layer-depth test: the model-size analysis runs at every depth; one-off RSA size results replaced (new_feature, documentation)
 
 ---
 
@@ -53,3 +54,39 @@ Kind: new_feature, refactor, documentation
   datasets equal the medians over models of `observed_average_number_of_common_neighbours` /
   `hypergeom_expected_common_neighbours` from `results/tsv_summaries/all_model_brain_alignment_scores{,_language,_vision}.tsv`
   (Spearman, largest *k*) to every printed decimal.
+
+---
+
+## 10:40 — Layer-depth test: model-size analysis at every depth
+
+Kind: new_feature, documentation
+
+- `workflow/additional_tests/layer_depth/Snakefile`: `MODEL_SIZE_TABLE`
+  (`results/tsv_summaries/model_size_within_family_spearman.tsv`) added to `DEPTH_TARGETS`;
+  `plot_alignment_enrichment_model_size` added to `ALLOWED_RULES`, so each inner run also writes
+  the within-family ρ table and the line plots of its depth. New rule `layer_depth_model_size`
+  (`run:` block, pandas) stacks the four depth tables and the main table's rows for
+  `config["datasets"]` and `stimuli_type == "language"` into `MODEL_SIZE_BY_DEPTH`
+  (`results/tests/layer_depth_model_size_within_family_spearman.tsv`) with a leading
+  `relative_depth` column (0.25/0.5/0.67/0.75, 1 for the last layer); requested by `rule all`.
+- Result: 150 rows (5 depths × 2 datasets × 3 similarity types × 5 families with ≥ 3 models,
+  largest *k*). Positive ρ out of 15 per depth: Narratives 8/5/6/3/10, Nature Stories 7/3/5/8/4
+  (25/50/67/75%/last layer); no consistent sign.
+- Documentation: `docs/reference/model_embeddings.md` (section 3: the "model size" bullet now
+  reports this table; the one-off RSA size trends with permutation p-values, the Gemma 3
+  language-region decrease and the pooled 24-model trend are removed, as they were computed by
+  scratchpad scripts and cannot be rerun), `docs/reference/statistics.md` (section 8, "Model
+  size"), `docs/guides/additional_tests.md` (section 1: allowed rules, outputs, rerun recipe),
+  `docs/AI_USAGE.md`.
+
+### Context
+
+- Request: "change the model size test to consider all available layer depths"; the developer
+  chose to replace the one-off RSA results. Approved on 2026-11-30, also with TODO S9 and S10
+  still unapproved.
+- Files changed: `workflow/additional_tests/layer_depth/Snakefile` and the documentation above.
+- Verification: inner dry runs with the default triggers would rerun 590 jobs per depth (code
+  changes since the depth runs), with `--rerun-triggers mtime input` only the model-size job. Each
+  depth's inner run was executed with `--rerun-triggers mtime input` (1 job each), then the outer
+  Snakefile with the same triggers (dry run first: only `layer_depth_model_size` and `all`). The
+  combined table has 15 rows per depth and dataset, *k* = 5 (Narratives) and 3 (Nature Stories).

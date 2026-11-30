@@ -1,4 +1,5 @@
 parquet2tsv.sh
+run_additional_test.sh
 run_snakemake_workflow.sh
 .snakemake/
 logs/

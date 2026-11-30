@@ -14,8 +14,8 @@ Every test follows the same layout:
   overlap has no settings of its own);
 - **outputs** only under `results/tests/`, so no main result is touched.
 
-Run each test from the project root, with the base environment active, by passing its Snakefile
-with `-s`. The tests read the main pipeline's outputs (brain results, embeddings,
+Run the tests from the project root with `run_additional_test.sh`, which activates the base
+environment and passes the test's Snakefile to Snakemake. The tests read the main pipeline's outputs (brain results, embeddings,
 nearest-neighbour files, summary tables), so run the main pipeline first; a test whose inputs are
 missing stops. The tests other than the layer-depth test share the numeric environment of the main pipeline
 (`workflow/llm_mind_alignment/envs/`), so they build no new environment, and their common
@@ -30,23 +30,26 @@ definitions are in `workflow/additional_tests/additional_tests.smk`.
 | Image overlap test | `workflow/additional_tests/image_overlap/Snakefile` | [`fmri_preprocessing.md`](../reference/fmri_preprocessing.md), "Overlap between the Caption Scene and NSD images" |
 | Regional crossover test | `workflow/additional_tests/regional_crossover/Snakefile` | [`regional_crossover.md`](../reference/regional_crossover.md) |
 
-**Running every test.** One after the other, the layer-depth test last because it takes about 5 h 30 min and
-needs the GPU (on node5); `|| break` stops at the first test that fails:
+**Running the tests.** `<test>` is the name of the test's folder, as in its Snakefile path above:
 
 ```bash
-for test in narratives_dependencies duration_length_controls similarity_type_check image_overlap regional_crossover layer_depth; do
-    snakemake -s workflow/additional_tests/$test/Snakefile --use-conda --cores 4 --resources gpu=1 || break
-done
+bash run_additional_test.sh <test>            # run the test where its outputs are missing or outdated
+bash run_additional_test.sh <test> --rerun    # recompute the test's results even if up to date
+bash run_additional_test.sh <test> -n         # dry run; any other Snakemake argument is passed on too
+bash run_additional_test.sh all               # every test, the layer-depth test last
+bash run_additional_test.sh model_size        # the model-size analysis, last layer and every depth
+sbatch run_additional_test.sh layer_depth     # on node5, as a batch job (needs the GPU)
 ```
 
-Add `-n` to the `snakemake` line for a dry run. The five tests other than the layer-depth test take about
-13 min in all on one core (frontend, 2026-11-26).
+`all` stops at the first test that fails. The five tests other than the layer-depth test take
+about 13 min in all on one core (frontend, 2026-11-26); the layer-depth test needs the GPU, so run
+it, `all` and `model_size` on node5 when they have something to compute.
 
 **Rerunning.** A test reruns when one of its outputs is missing, one of its inputs is newer (for
 example after a rerun of the main pipeline) or one of its settings changes (they are rule
-parameters). Snakemake does not see edits to a test's script: after such an edit add
-`--forcerun <rule>` (the rule names are given in each section) or delete the test's folder under
-`results/tests/`. How Snakemake decides what to rerun
+parameters). Snakemake does not see edits to a test's script: after such an edit use `--rerun`, which
+passes `--forceall`; each test's Snakefile holds only its own rules, so nothing of the main
+pipeline is recomputed. How Snakemake decides what to rerun
 in general is in the [running guide](running_and_troubleshooting.md), section 2.
 
 ## 1. Layer-depth test
@@ -57,13 +60,10 @@ layer, on Narratives and Nature Stories, and computes the brain-model nearest-ne
 Spearman RSA (whole cortex and language region) and the model-size analysis (whole cortex). Why and how the layer is chosen is in
 [`model_embeddings.md`](../reference/model_embeddings.md), section 3.
 
-**Running it.** The test has its own Snakefile, `workflow/additional_tests/layer_depth/Snakefile`, run
-from the project root with the base environment active (on node5, or through
-`run_snakemake_workflow.sh`, whose last command is this one):
+**Running it.** On node5, which has the GPU:
 
 ```bash
-snakemake -s workflow/additional_tests/layer_depth/Snakefile --cores 4 --resources gpu=1 -n   # dry run
-snakemake -s workflow/additional_tests/layer_depth/Snakefile --cores 4 --resources gpu=1
+sbatch run_additional_test.sh layer_depth
 ```
 
 **Settings.** `config/layer_depth.yaml` holds the depths (`relative_depths`, now
@@ -108,8 +108,11 @@ Intermediate depths of the quantised models have run without errors but
 have not been checked further.
 
 **Rerunning.** A depth job runs only when one of its five summary tables is missing. After a
-code or settings change, add `--forcerun run_layer_depth`: every depth job then starts its
-inner run, which recomputes only what Snakemake sees as outdated ([running guide](running_and_troubleshooting.md), section 2). Edits to a script
+code or settings change, use `--rerun`: every depth job then starts its inner run, which
+recomputes what Snakemake sees as outdated ([running guide](running_and_troubleshooting.md),
+section 2). This includes every embedding of every depth (about 5 h 30 min): the embeddings of
+the 21 BLOOMZ and Gemma models were computed before the `get_embeddings` rule received its depth
+flag as a parameter, so their Snakemake records differ from the current rule. Edits to a script
 that Snakemake does not see, such as `get_embeddings.py`, are not picked up that way: first delete
 the outputs of the first affected rule in each depth directory, for example
 `results/tests/layer_depth_*/results/language_models/*/embeddings/*.parquet` after a change
@@ -117,38 +120,11 @@ to `get_embeddings.py`, which recomputes every embedding and everything downstre
 `results/tests/layer_depth_<D>/results/tsv_summaries/` elsewhere first to keep the previous
 numbers.
 
-**Adding models without recomputing the others.** The embeddings of the 21 BLOOMZ and Gemma models
-were computed before the `get_embeddings` rule received its depth flag as a parameter, so their
-Snakemake records differ from the current rule: a `--forcerun run_layer_depth` recomputes
-every embedding of every depth (about 5 h 30 min), although the vectors would not change. To
-compute only missing outputs and the summary tables, run each depth's inner workflow directly,
-with `--rerun-triggers mtime input` (this is how OpenLLaMA was added):
-
-```bash
-for D in 25 50 67 75; do
-    snakemake results/tsv_summaries/all_model_brain_alignment_scores.tsv \
-        results/tsv_summaries/all_model_brain_alignment_scores_language.tsv \
-        results/tsv_summaries/all_spearman_alignment_scores.tsv \
-        results/tsv_summaries/all_spearman_alignment_scores_language.tsv \
-        results/tsv_summaries/model_size_within_family_spearman.tsv \
-        --directory results/tests/layer_depth_$D \
-        --configfile "$PWD/config/layer_depth.yaml" \
-        --config relative_depth=$(python3 -c "print(f'{$D/100:g}')") \
-        --use-conda --conda-prefix "$PWD/.snakemake/conda" \
-        --cores 4 --resources gpu=1 \
-        --rerun-triggers mtime input \
-        --allowed-rules get_embeddings compute_llm_nearest_neighbours compute_llm_mind_alignment_score relabel_llm_similarity_and_compute_relabelled_llm_alignment_score compute_empirical_p_value compute_hypergeometric_p_value aggregate_all_p_value_outputs compute_spearman_alignment_with_empirical_p_value aggregate_all_spearman_alignment_scores plot_alignment_enrichment_model_size \
-        || break
-done
-```
-
-Then build the combined model-size table with the same triggers, so that the depth jobs do not
-start again:
-
-```bash
-snakemake -s workflow/additional_tests/layer_depth/Snakefile --cores 4 --resources gpu=1 \
-    --rerun-triggers mtime input
-```
+**Model size only.** `bash run_additional_test.sh model_size` runs the model-size rule of the
+main pipeline (last layer), then this test, which rebuilds each depth's model-size table and the
+combined table where they are outdated. With `--rerun` it forces the main rule and first deletes
+each depth's model-size table, so that each inner run rebuilds it; `--rerun` cannot be combined
+with `-n`, since it deletes files.
 
 ## 2. Narratives dependency test
 
@@ -160,7 +136,7 @@ units".
 **Running it.**
 
 ```bash
-snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores 1
+bash run_additional_test.sh narratives_dependencies
 ```
 
 **Settings.** `config/narratives_dependencies.yaml` lists the four blocks of related units
@@ -187,7 +163,7 @@ about 8 min.
 - `unit_distinctness.tsv`: one row per unit: the mean rank of its similarities to the other units,
   in the brain and in the median model ranks, per similarity type.
 
-**Rerunning.** `--forcerun narratives_dependencies`.
+**Rerunning.** `bash run_additional_test.sh narratives_dependencies --rerun`.
 
 ## 3. Duration and length test
 
@@ -198,7 +174,7 @@ section 8, "Duration and length".
 **Running it.**
 
 ```bash
-snakemake -s workflow/additional_tests/duration_length_controls/Snakefile --use-conda --cores 1
+bash run_additional_test.sh duration_length_controls
 ```
 
 **Settings.** `config/duration_length_controls.yaml` lists the datasets with the repetition time
@@ -223,7 +199,7 @@ the number of subjects. Runs in about 2 min.
   similarity type;
 - `mean_isc_associations.tsv`: the two-sided permutation tests of mean ISC against each property.
 
-**Rerunning.** `--forcerun duration_length_controls`.
+**Rerunning.** `bash run_additional_test.sh duration_length_controls --rerun`.
 
 ## 4. Similarity-type test
 
@@ -235,7 +211,7 @@ Narratives".
 **Running it.**
 
 ```bash
-snakemake -s workflow/additional_tests/similarity_type_check/Snakefile --use-conda --cores 1
+bash run_additional_test.sh similarity_type_check
 ```
 
 **Settings.** `config/similarity_type_check.yaml`: the number of subsampling draws
@@ -260,7 +236,7 @@ parcel time series must match the published ISC. Runs in about 1 min 30 s.
   the variance share of the highest-ISC parcels and their label IDs (1-based Schaefer IDs), the
   number of ISC values at most 0 and the smallest value, and the subsample size.
 
-**Rerunning.** `--forcerun similarity_type_check`.
+**Rerunning.** `bash run_additional_test.sh similarity_type_check --rerun`.
 
 ## 5. Image overlap test
 
@@ -271,7 +247,7 @@ and NSD images".
 **Running it.**
 
 ```bash
-snakemake -s workflow/additional_tests/image_overlap/Snakefile --use-conda --cores 1
+bash run_additional_test.sh image_overlap
 ```
 
 **Settings.** None of its own: it reads `nsddata/experiments/nsd/nsd_stim_info_merged.csv` under
@@ -285,7 +261,7 @@ also compares the full stimulus sets. Runs in a few seconds.
 **Outputs.** `results/tests/image_overlap/image_overlap.tsv`: one row per count (retained images,
 images retained in both datasets and their COCO IDs, full-set overlaps).
 
-**Rerunning.** `--forcerun image_overlap`.
+**Rerunning.** `bash run_additional_test.sh image_overlap --rerun`.
 
 ## 6. Regional crossover test
 
@@ -298,7 +274,7 @@ results:
 **Running it.**
 
 ```bash
-snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda --cores 1
+bash run_additional_test.sh regional_crossover
 ```
 
 **Settings.** `config/regional_crossover.yaml`: the similarity type (`similarity_type`, Spearman
@@ -322,7 +298,7 @@ bootstrap intervals differ slightly from the collaborator's. Runs in about 1 min
 - `regional_crossover_{narratives,nature_stories,nsd_data}.tsv`: the region, the whole cortex and
   their difference with its 95% bootstrap interval, and the numbers of concepts and models.
 
-**Rerunning.** `--forcerun regional_crossover_caption_scene regional_crossover_region_vs_whole_cortex`.
+**Rerunning.** `bash run_additional_test.sh regional_crossover --rerun`.
 
 ## Changes
 
@@ -376,3 +352,12 @@ Section 1: each depth's inner run also runs the model-size rule, and the new rul
 `layer_depth_model_size` gathers the model-size tables of every depth and of the last layer into
 one table. The recipe for adding models without recomputing the others asks for the model-size
 table too and then builds the combined table.
+
+### 2026-11-30 11:10 — tests run through `run_additional_test.sh`
+
+Every command now calls `run_additional_test.sh` (project root): one test, `all` or `model_size`,
+with `--rerun` in place of the per-test `--forcerun` rule names. The recipe for adding models with
+`--rerun-triggers mtime input` is removed: a rerun of the layer-depth test now recomputes whatever
+Snakemake sees as outdated, and the section says what that includes. The claim that
+`run_snakemake_workflow.sh` ends with the layer-depth test is removed; it runs only the main
+pipeline.

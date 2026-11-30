@@ -4,6 +4,7 @@
 
 - The regional crossover test now also covers Nature Stories and NSD, and uses one bootstrap setting (new_feature, refactor, documentation)
 - The layer-depth test now runs the model-size analysis at every depth (new_feature, documentation)
+- New `run_additional_test.sh` runs any additional test, all of them, or the model-size analysis (new_feature, documentation)
 
 ---
 
@@ -42,3 +43,21 @@ Kind: new_feature, documentation
   one-off scripts that cannot be rerun and have been replaced by these.
 - Details: `docs/reference/model_embeddings.md`, section 3, and `docs/guides/additional_tests.md`,
   section 1.
+
+---
+
+## 11:10 — One script to run the additional tests
+
+Kind: new_feature, documentation
+
+- `run_additional_test.sh`, in the project root, replaces the long Snakemake commands of the
+  additional tests:
+  - `bash run_additional_test.sh regional_crossover` runs one test (any folder of
+    `workflow/additional_tests/`) where its results are missing or outdated;
+  - add `--rerun` to recompute it anyway, or `-n` for a dry run;
+  - `all` runs every test, the layer-depth test last; `model_size` reruns the model-size analysis
+    at the last layer and at every depth;
+  - `sbatch run_additional_test.sh layer_depth` runs on node5, needed for the GPU test.
+- A rerun of the layer-depth test now recomputes everything Snakemake sees as outdated, which
+  currently means every embedding of every depth (about 5 h 30 min on the GPU).
+- Details: `docs/guides/additional_tests.md`.

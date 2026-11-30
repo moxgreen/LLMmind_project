@@ -7,6 +7,7 @@
 - `run_additional_test.sh`: one script to run any additional test, all of them, or the model-size analysis (new_feature, documentation)
 - Correction in `model_embeddings.md`: two family–similarity size trends keep their sign at every depth (documentation)
 - `model_embeddings.md`: why the layer-depth test leaves out vision models (documentation)
+- README: which `config/config.yaml` keys point to the input data, and which input paths are fixed in Snakefiles (documentation)
 
 ---
 
@@ -176,3 +177,30 @@ Kind: documentation
   `config/layer_depth.yaml` and the vision models' `config.json` (`Dinov2Model`; timm
   `architecture` keys). Not run: the timm module path and hidden-state output are unverified,
   as the paragraph states.
+
+---
+
+## 16:10 — README: input paths for data stored elsewhere
+
+Kind: documentation
+
+- `README.md`, "Input data": new subsection "Using data stored elsewhere". It lists the input
+  keys of `config/config.yaml` per dataset (`caption_scene`: `bold_glob`, `t1w_pattern`,
+  `stimuli_dir.vision`; `narratives`: `bold_pattern`, `scans_to_be_excluded`; `nature_stories`:
+  `responses_dir`, `mappers_dir`, `run_onsets`, `textgrids_dir`, plus `features_matrix` and
+  `english1000` for `check_nature_stories_textgrids` only; `nsd_data`: `dataset_dir`,
+  `stimuli_hdf5`), and the three input paths hard-coded in Snakefiles:
+  `caption_scene_run_table_path()` (`V1/stimuli/CSD/`) and `CAPTION_SCENE_IMAGE_CAPTION_TSV` in
+  the Caption Scene Snakefile, and the transcript directory in
+  `rename_narratives_stimuli_transcipts`. It also states that the remaining dataset keys
+  (`stimuli_dir.language`, NSD `stimuli_dir.vision`, `excluded_stimuli`, `stimuli_ready`) are
+  written by the workflow under `resources/datasets/`.
+
+### Context
+
+- Request: the developer asked for the README to list the file paths to change so that the
+  workflow runs on downloaded data stored elsewhere.
+- Files changed: `README.md`.
+- Verification: grepped `resources/datasets` in `config/config.yaml` and in every Snakefile and
+  script under `workflow/` (not the conda environments); checked that the NSD Snakefile passes
+  `nsd_data.dataset_dir` to its scripts. Not run: a workflow dry run with relocated data.

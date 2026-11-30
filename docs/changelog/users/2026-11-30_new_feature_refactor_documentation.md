@@ -7,6 +7,7 @@
 - New `run_additional_test.sh` runs any additional test, all of them, or the model-size analysis (new_feature, documentation)
 - Correction: two families keep a negative size trend at every layer depth (documentation)
 - The documentation now explains why the layer-depth test covers language models only (documentation)
+- The README now lists the settings to change when the data are stored elsewhere (documentation)
 
 ---
 
@@ -85,3 +86,14 @@ Kind: documentation
   come from brain studies of language models, and the test uses only the text datasets. Running
   vision models at other depths would also need a small code change first.
 - Details: `docs/reference/model_embeddings.md`, section 3, "Which layer".
+
+---
+
+## 16:10 — Where to set the paths of the downloaded data
+
+Kind: documentation
+
+- If your copy of the datasets is not under `resources/datasets/`, the README section "Using
+  data stored elsewhere" lists the settings in `config/config.yaml` that point to it.
+- Three files (the Caption Scene run tables and caption translations, and the Narratives
+  transcripts) must still be at their default paths, or linked there.

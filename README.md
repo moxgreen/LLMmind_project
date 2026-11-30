@@ -304,6 +304,37 @@ from the public releases of the four datasets and place them in these
 directories, at the paths given above. A dataset directory may also be a
 symbolic link to wherever the data are stored.
 
+### Using data stored elsewhere
+
+If the data are not under `resources/datasets/`, link each dataset directory
+there (see above), or set the input paths in `config/config.yaml` to the
+downloaded files:
+
+| Dataset | Keys in `config/config.yaml` |
+|---|---|
+| Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `stimuli_dir: vision` |
+| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded` |
+| Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
+| NSD | `nsd_data: dataset_dir` (the design files, time series and transforms are found inside it), `stimuli_hdf5` |
+
+Three input paths are not in the configuration but fixed in the Snakefiles,
+so those files must stay at their default paths under `resources/datasets/`
+(or be linked there):
+
+- `caption_scene_dataset/V1/stimuli/CSD/` (the run tables):
+  `caption_scene_run_table_path()` in
+  `workflow/dataset_processing/caption_scene_dataset/Snakefile`;
+- `caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv`:
+  `CAPTION_SCENE_IMAGE_CAPTION_TSV` in the same Snakefile;
+- `narratives_dataset/stimuli/transcripts/`: rule
+  `rename_narratives_stimuli_transcipts` in
+  `workflow/dataset_processing/narratives_dataset/Snakefile`.
+
+The other dataset keys (`stimuli_dir: language`, NSD's `stimuli_dir: vision`,
+`excluded_stimuli`, `stimuli_ready`) are files the workflow writes, also
+under `resources/datasets/` by default; that directory must therefore be
+writable.
+
 ### Input files that are not plain downloads
 
 The download workflow obtains three of the files listed above from the

@@ -1,8 +1,8 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 
-# the collaborator's test_narratives.py, step by step: the language models in the language
-# region and in the whole cortex of Narratives, and a concept bootstrap of their difference
+# generalised from the collaborator's test_narratives.py: the models of a dataset's stimulus
+# type in its brain region and in the whole cortex, and a concept bootstrap of their difference
 import argparse
 
 import numpy as np
@@ -44,7 +44,7 @@ def enrichment_matrix(model_neighbours, brain):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--language_region",
+    parser.add_argument("--region",
                         required = True)
     parser.add_argument("--whole_cortex",
                         required = True)
@@ -57,14 +57,18 @@ def main():
     parser.add_argument("--seed",
                         type = int,
                         required = True)
+    parser.add_argument("--percentiles",
+                        nargs = 2,
+                        type = float,
+                        required = True)
     parser.add_argument("--regions",
                         required = True)
     args = parser.parse_args()
 
     # enrichment in each brain set, on the same concepts
-    language, concepts = enrichment_matrix(
+    region, concepts = enrichment_matrix(
         args.model_neighbours,
-        load_neighbours(args.language_region),
+        load_neighbours(args.region),
     )
     whole, whole_concepts = enrichment_matrix(
         args.model_neighbours,
@@ -72,40 +76,38 @@ def main():
     )
 
     if not np.array_equal(concepts, whole_concepts):
-        raise ValueError(
-            "The language region and the whole cortex have different concepts"
-        )
+        raise ValueError("The region and the whole cortex have different concepts")
 
     # median over models of the mean over concepts
-    language_value = np.median(language.mean(axis = 1))
+    region_value = np.median(region.mean(axis = 1))
     whole_value = np.median(whole.mean(axis = 1))
 
-    # concept bootstrap of the difference, with the collaborator's random stream
-    rng = np.random.RandomState(args.seed)
+    # concept bootstrap of the difference
+    rng = np.random.default_rng(args.seed)
     n = len(concepts)
-    differences = np.zeros(args.iterations)
+    differences = np.empty(args.iterations)
 
     for iteration in range(args.iterations):
-        resample = rng.choice(n, n, replace = True)
+        resample = rng.integers(0, n, n)
         differences[iteration] = (
-            np.median(language[:, resample].mean(axis = 1))
+            np.median(region[:, resample].mean(axis = 1))
             - np.median(whole[:, resample].mean(axis = 1))
         )
 
-    low, high = np.percentile(differences, [2.5, 97.5])
+    low, high = np.percentile(differences, args.percentiles)
     pd.DataFrame(
         [
-            {"quantity": "language region", "value": language_value},
+            {"quantity": "region", "value": region_value},
             {"quantity": "whole cortex", "value": whole_value},
             {
-                "quantity": "language region - whole cortex",
-                "value": language_value - whole_value,
+                "quantity": "region - whole cortex",
+                "value": region_value - whole_value,
                 "ci_low": low,
                 "ci_high": high,
                 "excludes_zero": bool(low*high > 0),
             },
         ]
-    ).assign(concepts = n, models = len(language)).to_csv(
+    ).assign(concepts = n, models = len(region)).to_csv(
         args.regions,
         sep = "\t",
         index = False,

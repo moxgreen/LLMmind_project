@@ -1,17 +1,30 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/regional_crossover.yaml"
 
 include: "../additional_tests.smk"
 
 # the collaborator's regional crossover: on Caption Scene, vision and language models in the
-# visual and language regions; on Narratives, the language models in the language region and
-# the whole cortex; run from the project root with
+# visual and language regions; on every dataset with one stimulus type (Narratives, Nature
+# Stories, NSD), the models of that type in its region and in the whole cortex; run from the
+# project root with
 #     snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda --cores 1
 
 SIMILARITY_TYPE = config["similarity_type"]
 OUTPUT_DIR = f"{TESTS_DIR}/regional_crossover"
+BOOTSTRAP = {
+    "iterations": config["bootstrap_iterations"],
+    "seed": config["bootstrap_seed"],
+    "percentiles": config["bootstrap_percentiles"],
+}
+
+# the datasets with a single stimulus type, and that type
+SINGLE_MODALITY = {
+    dataset: next(iter(config[dataset]["stimuli_dir"]))
+    for dataset in config["datasets"]
+    if len(config[dataset]["stimuli_dir"]) == 1
+}
 
 def brain_neighbours(mind, dataset):
     return f"results/{mind}/{dataset}/isc_{SIMILARITY_TYPE}_nearest_neighbours.parquet"
@@ -25,7 +38,10 @@ def model_neighbours(modality, dataset):
 rule all_regional_crossover:
     input:
         caption_scene_cells = f"{OUTPUT_DIR}/regional_crossover_caption_scene.tsv",
-        narratives = f"{OUTPUT_DIR}/regional_crossover_narratives.tsv"
+        region_vs_whole_cortex = expand(
+            f"{OUTPUT_DIR}/regional_crossover_{{dataset}}.tsv",
+            dataset = SINGLE_MODALITY
+        )
 
 rule regional_crossover_caption_scene:
     input:
@@ -39,8 +55,7 @@ rule regional_crossover_caption_scene:
     params:
         vision_models = models_of("vision"),
         language_models = models_of("language"),
-        iterations = config["bootstrap"]["caption_scene"]["iterations"],
-        seed = config["bootstrap"]["caption_scene"]["seed"]
+        **BOOTSTRAP
     conda:
         ENVIRONMENT
     shell:
@@ -54,29 +69,38 @@ rule regional_crossover_caption_scene:
                 --language_neighbours {input.language_neighbours:q} \
                 --iterations {params.iterations} \
                 --seed {params.seed} \
+                --percentiles {params.percentiles} \
                 --cells {output.cells:q} \
                 --families {output.families:q}
         """
 
-rule regional_crossover_narratives:
+rule regional_crossover_region_vs_whole_cortex:
+    # the models of the dataset's stimulus type in its region ({type}_mind) and in the whole
+    # cortex
     input:
-        language_region = brain_neighbours("language_mind", "narratives"),
-        whole_cortex = brain_neighbours("mind", "narratives"),
-        model_neighbours = model_neighbours("language", "narratives")
+        region = lambda wildcards: brain_neighbours(
+            f"{SINGLE_MODALITY[wildcards.dataset]}_mind", wildcards.dataset
+        ),
+        whole_cortex = lambda wildcards: brain_neighbours("mind", wildcards.dataset),
+        model_neighbours = lambda wildcards: model_neighbours(
+            SINGLE_MODALITY[wildcards.dataset], wildcards.dataset
+        )
     output:
-        regions = f"{OUTPUT_DIR}/regional_crossover_narratives.tsv"
+        regions = f"{OUTPUT_DIR}/regional_crossover_{{dataset}}.tsv"
+    wildcard_constraints:
+        dataset = "|".join(SINGLE_MODALITY)
     params:
-        iterations = config["bootstrap"]["narratives"]["iterations"],
-        seed = config["bootstrap"]["narratives"]["seed"]
+        **BOOTSTRAP
     conda:
         ENVIRONMENT
     shell:
         r"""
-            python3 workflow/additional_tests/regional_crossover/scripts/regional_crossover_narratives.py \
-                --language_region {input.language_region:q} \
+            python3 workflow/additional_tests/regional_crossover/scripts/regional_crossover_region_vs_whole_cortex.py \
+                --region {input.region:q} \
                 --whole_cortex {input.whole_cortex:q} \
                 --model_neighbours {input.model_neighbours:q} \
                 --iterations {params.iterations} \
                 --seed {params.seed} \
+                --percentiles {params.percentiles} \
                 --regions {output.regions:q}
         """

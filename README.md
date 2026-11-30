@@ -61,8 +61,8 @@ the pipeline:
   every figure shows and how it is laid out (a source for the methods section)
 - [`docs/reference/regional_crossover.md`](docs/reference/regional_crossover.md)
   — the regional crossover test, a collaborator's analysis: every model class in
-  every brain region on Caption Scene, and language region vs whole cortex on
-  Narratives, with its limits
+  every brain region on Caption Scene, and region vs whole cortex on Narratives,
+  Nature Stories and NSD, with its limits
 - [`docs/reference/clean_run_duration.md`](docs/reference/clean_run_duration.md)
   — how long a clean run takes on node5 (about 33 h), rule by rule
 - [`docs/changelog/developers/`](docs/changelog/developers/) and

@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 
 # the collaborator's test_caption_scene.py, step by step: vision and language models in the
 # visual and language regions of Caption Scene (cells A-D), family medians of A and C, and a
@@ -67,6 +67,10 @@ def main():
                         required = True)
     parser.add_argument("--seed",
                         type = int,
+                        required = True)
+    parser.add_argument("--percentiles",
+                        nargs = 2,
+                        type = float,
                         required = True)
     parser.add_argument("--cells",
                         required = True)
@@ -195,7 +199,7 @@ def main():
     ]
 
     for label, contrast in contrasts.items():
-        low, high = np.percentile(bootstrap[label], [2.5, 97.5])
+        low, high = np.percentile(bootstrap[label], args.percentiles)
         rows.append(
             {
                 "quantity": label,

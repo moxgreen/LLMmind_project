@@ -275,8 +275,9 @@ images retained in both datasets and their COCO IDs, full-set overlaps).
 ## 6. Regional crossover test
 
 A collaborator's analysis, reproduced as closely as possible: on Caption Scene, vision and language
-models in the visual and language regions; on Narratives, the language models in the language
-region and the whole cortex. Method and results:
+models in the visual and language regions; on Narratives, Nature Stories and NSD (the datasets with
+one stimulus type), the models of that type in its region and in the whole cortex. Method and
+results:
 [`regional_crossover.md`](../reference/regional_crossover.md).
 
 **Running it.**
@@ -286,14 +287,16 @@ snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda 
 ```
 
 **Settings.** `config/regional_crossover.yaml`: the similarity type (`similarity_type`, Spearman
-only) and, per dataset, the bootstrap iterations and seed (`bootstrap`: Caption Scene 2000 and
-20261109, Narratives 1000 and 42), all the collaborator's values. The neighbour files are read as
-stored, so only at the largest configured *k*.
+only) and the concept bootstrap of every dataset (`bootstrap_iterations` 2000, `bootstrap_seed` 73,
+`bootstrap_percentiles` 2.5 and 97.5). The neighbour files are read as stored, so only at the
+largest configured *k*.
 
-**What it does.** Two rules, one per original script: `regional_crossover_caption_scene` and
-`regional_crossover_narratives` (target rule `all_regional_crossover`). They follow the scripts
-step by step, including their random streams, so they reproduce their numbers exactly. Runs in
-about 1 min.
+**What it does.** Two rules (target rule `all_regional_crossover`):
+`regional_crossover_caption_scene` follows the collaborator's Caption Scene script, and
+`regional_crossover_region_vs_whole_cortex` generalises their Narratives script to every dataset
+whose `stimuli_dir` in `config/config.yaml` has a single stimulus type, with one job per dataset.
+Both follow the scripts step by step except for the bootstrap settings, which are shared, so the
+bootstrap intervals differ slightly from the collaborator's. Runs in about 1 min.
 
 **Outputs**, in `results/tests/regional_crossover/`:
 
@@ -301,10 +304,10 @@ about 1 min.
   (A + D) − (B + C) with their 95% bootstrap intervals;
 - `regional_crossover_caption_scene_families.tsv`: median, minimum, maximum and number of models
   of each family in cells A and C;
-- `regional_crossover_narratives.tsv`: the language region, the whole cortex and their difference
-  with its 95% bootstrap interval.
+- `regional_crossover_{narratives,nature_stories,nsd_data}.tsv`: the region, the whole cortex and
+  their difference with its 95% bootstrap interval, and the numbers of concepts and models.
 
-**Rerunning.** `--forcerun regional_crossover_caption_scene regional_crossover_narratives`.
+**Rerunning.** `--forcerun regional_crossover_caption_scene regional_crossover_region_vs_whole_cortex`.
 
 ## Changes
 
@@ -344,3 +347,10 @@ The layer-depth pilot is now called the layer-depth test, and the other tests ar
 The test's Snakefile is now `workflow/additional_tests/layer_depth/Snakefile`, its settings
 `config/layer_depth.yaml`, its rule `run_layer_depth` and its outputs
 `results/tests/layer_depth_<D>/`; every path, command and rule name above follows.
+
+### 2026-11-30 10:10 — regional crossover test on every dataset
+
+Section 6: the region-vs-whole-cortex comparison runs on Narratives, Nature Stories and NSD, in one
+rule, `regional_crossover_region_vs_whole_cortex`, which replaces `regional_crossover_narratives`
+(its output file name is unchanged). The bootstrap uses one setting for every dataset, 2000
+iterations and seed 73, instead of the collaborator's per-dataset values.

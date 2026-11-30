@@ -4,12 +4,14 @@
 
 A collaborator asked whether the whole-cortex alignment of the language models on Caption Scene
 comes from the language cortex or from the visual cortex. To answer it, they compared both model
-classes with both brain regions, and checked the language models on Narratives. This page describes
-what was computed, the results, what has been checked and how far the results go. The collaborator
-ran it with two scripts (`test_caption_scene.py`, `test_narratives.py`) that read the pipeline's
-nearest-neighbour files. It is now an additional test outside the main pipeline, whose two scripts
-follow the collaborator's step by step and reproduce their numbers exactly; how to run it and its
-output tables are in the [additional-tests guide](../guides/additional_tests.md), section 6.
+classes with both brain regions, and compared the language models in the language region and in
+the whole cortex of Narratives. The test runs the second comparison on every dataset with a single
+stimulus type: Narratives, Nature Stories and NSD. This page describes what was computed, the
+results, what has been checked and how far the results go. The collaborator ran it with two scripts
+(`test_caption_scene.py`, `test_narratives.py`) that read the pipeline's nearest-neighbour files.
+It is now an additional test outside the main pipeline, whose scripts follow the collaborator's
+step by step; how to run it and its output tables are in the
+[additional-tests guide](../guides/additional_tests.md), section 6.
 
 ## 1. The question
 
@@ -30,7 +32,8 @@ Spearman similarity:
 - model neighbours: `results/{language,vision}_models/{dataset}/spearman_nearest_neighbours/*.parquet`.
 
 The files are read as stored, without cutting them to a smaller *k*, so the results are for the
-largest configured *k* only: 125 on Caption Scene (*n* = 1000 concepts), 5 on Narratives (*n* = 18).
+largest configured *k* only: 125 on Caption Scene and NSD (*n* = 1000 concepts each), 5 on
+Narratives (*n* = 18) and 3 on Nature Stories (*n* = 11).
 
 1. For each concept, count the neighbours that the model and the brain region share.
 2. Divide by the chance expectation *k*²/(*n* − 1), giving the concept's enrichment. This is the
@@ -39,8 +42,12 @@ largest configured *k* only: 125 on Caption Scene (*n* = 1000 concepts), 5 on Na
 3. Average over concepts, giving one enrichment per model and region.
 4. Summarise each cell by the **median over models**.
 5. Bootstrap over concepts: draw *n* concepts with replacement, recompute the cells and the
-   contrasts, and take the 2.5th and 97.5th percentiles as a 95% interval (Caption Scene: 2000
-   iterations, seed 20261109; Narratives: 1000 iterations, seed 42).
+   contrasts, and take the 2.5th and 97.5th percentiles as a 95% interval. Every dataset uses the
+   same 2000 iterations and seed 73 (`config/regional_crossover.yaml`). 2000 rather than 1000
+   iterations, because each end of the interval then rests on 50 bootstrap values instead of 25;
+   a run takes seconds either way. The collaborator used 2000 iterations and seed 20261109 on
+   Caption Scene and 1000 iterations and seed 42 on Narratives, so the intervals below differ
+   slightly from theirs (section 4).
 
 On Caption Scene the four cells are:
 
@@ -50,12 +57,17 @@ On Caption Scene the four cells are:
 | Language models (24) | C | D |
 
 Two contrasts are tested: A − C (vision minus language models in the visual region) and the
-interaction (A + D) − (B + C). On Narratives the contrast is language region − whole cortex for the
-24 language models.
+interaction (A + D) − (B + C).
+
+The other three datasets have one stimulus type, so only the models of that type can be compared,
+and only with the region of that type: the 24 language models in the language region on
+Narratives and Nature Stories, the 14 vision models in the visual region on NSD. The contrast is
+region − whole cortex. These are not crossovers: the other model class, or the other region, is
+missing (see [`study_overview.md`](study_overview.md), section 7, on cross-modality comparisons).
 
 ## 3. Results
 
-From the test's run of 2026-11-26, on the outputs of the main run of 2026-11-25
+From the test's run of 2026-11-30, on the outputs of the main run of 2026-11-25
 (`results/tests/regional_crossover/`).
 
 **Caption Scene** (Spearman similarity, *k* = 125, median over models):
@@ -67,8 +79,8 @@ From the test's run of 2026-11-26, on the outputs of the main run of 2026-11-25
 
 | Contrast | Value | 95% bootstrap interval |
 |---|---|---|
-| A − C | −0.0624 | [−0.0797, −0.0460] |
-| (A + D) − (B + C) | −0.0725 | [−0.0935, −0.0530] |
+| A − C | −0.0624 | [−0.0784, −0.0457] |
+| (A + D) − (B + C) | −0.0725 | [−0.0924, −0.0542] |
 
 - Both model classes are at chance in the language region.
 - In the visual region the language models score higher than the vision models.
@@ -81,22 +93,31 @@ From the test's run of 2026-11-26, on the outputs of the main run of 2026-11-25
   although under Spearman RSA, which compares all concept pairs instead of the neighbours, its four
   models have the highest whole-cortex coefficients of the vision models (ρ = 0.009–0.015).
 
-**Narratives** (Spearman similarity, *k* = 5, 24 language models, median over models):
+**Region vs whole cortex** (Spearman similarity, largest *k*, median over models):
 
-| Brain | Enrichment |
-|---|---|
-| Language region | 1.5489 |
-| Whole cortex | 1.5678 |
-| Language region − whole cortex | −0.0189, 95% bootstrap interval [−0.3022, +0.2267] |
+| Dataset | Models | Region | Whole cortex | Region − whole cortex | 95% bootstrap interval |
+|---|---|---|---|---|---|
+| Narratives (*k* = 5, *n* = 18) | 24 language | language 1.5489 | 1.5678 | −0.0189 | [−0.3027, +0.2456] |
+| Nature Stories (*k* = 3, *n* = 11) | 24 language | language 1.3131 | 1.5152 | −0.2020 | [−0.6061, +0.1010] |
+| NSD (*k* = 125, *n* = 1000) | 14 vision | visual 1.0140 | 1.0019 | +0.0121 | [−0.0010, +0.0245] |
+
+No interval excludes zero.
 
 ## 4. What has been checked
 
 - **Reproduced exactly** (2026-11-26): the collaborator's two scripts, run unchanged on the current
-  pipeline outputs, and the additional test give the same cells, family medians, Narratives values
-  and bootstrap intervals to every printed decimal; the test uses the same random streams.
+  pipeline outputs, and the additional test gave the same cells, family medians, Narratives values
+  and bootstrap intervals to every printed decimal, when the test still used the collaborator's
+  bootstrap settings and random streams. Since 2026-11-30 the test uses one setting for every
+  dataset (section 2); its cells, family medians and Narratives values are unchanged, and only
+  the interval bounds moved, by at most 0.02.
 - Cells A and D also agree with the pipeline's own region results
   (`results/tsv_summaries/all_model_brain_alignment_scores_{vision,language}.tsv`): 1.1452 and
   1.0011 as medians of the pipeline's enrichment, which divides by the Monte Carlo null mean.
+- The region and whole-cortex values of Narratives, Nature Stories and NSD equal, to every printed
+  decimal, the medians over models of the pipeline's observed mean number of shared neighbours
+  divided by its hypergeometric expectation
+  (`results/tsv_summaries/all_model_brain_alignment_scores{,_language,_vision}.tsv`; 2026-11-30).
 - The CLIP and DINOv2 comparisons were checked on the same tables, under all three similarity types
   (2026-11-26).
 - The results were first reported in a summary written by Gemini, which is replaced by this page.
@@ -119,12 +140,19 @@ From the test's run of 2026-11-26, on the outputs of the main run of 2026-11-25
   permutation of the vision/language labels across the 38 models would test the class difference
   directly.
 - **Enrichment is not comparable across datasets.** Its maximum is (*n* − 1)/*k*: 3.4 on Narratives
-  (*n* = 18, *k* = 5) and 8 on Caption Scene (*n* = 1000, *k* = 125). The Narratives value (1.55)
-  therefore cannot be set against Caption Scene's (1.001). In concrete terms, on Narratives a story
-  shares about 2.3 of its 5 nearest stories between brain and model, against 1.5 by chance.
-- **Narratives, language region vs whole cortex.** The interval spans −0.30 to +0.23: no
-  difference is detected, which does not show the two are equal. With 18 stories, the alignment
-  may also reflect topic or length rather than language processing as such.
+  (*n* = 18, *k* = 5), 3.3 on Nature Stories (*n* = 11, *k* = 3) and 8 on Caption Scene and NSD
+  (*n* = 1000, *k* = 125). The Narratives value (1.55) therefore cannot be set against Caption
+  Scene's (1.001). In concrete terms, on Narratives a story shares about 2.3 of its 5 nearest
+  stories between brain and model, against 1.5 by chance.
+- **Spoken stories, language region vs whole cortex.** The intervals span −0.30 to +0.25 on
+  Narratives and −0.61 to +0.10 on Nature Stories: no difference is detected, which does not show
+  the two are equal. Nature Stories has only 11 stories with *k* = 3, so its interval is the
+  widest; there a story shares about 1.2 of its 3 nearest stories in the language region and 1.4
+  in the whole cortex, against 0.9 by chance. With so few stories, the alignment may also reflect
+  topic or length rather than language processing as such.
+- **NSD, visual region vs whole cortex.** The vision models are barely above chance in the whole
+  cortex (1.002) and slightly higher in the visual region (1.014); the interval of the difference
+  just includes zero.
 - **Model-level significance on Narratives depends on the similarity type.** In the pipeline's
   language-region results, 24 of 24 models are significant under Spearman and Pearson similarity
   and 21 under cosine (Benjamini-Hochberg q < 0.05; 2026-11-26).
@@ -168,3 +196,14 @@ RSA range.
 ### 2026-11-27 13:40 — regional crossover test
 
 The page title names the analysis the regional crossover test, like the other additional tests.
+
+### 2026-11-30 10:10 — region vs whole cortex on Nature Stories and NSD, one bootstrap setting
+
+The comparison of a region with the whole cortex, run until now on Narratives only, also runs on
+Nature Stories (language models, language region) and NSD (vision models, visual region): section
+2 describes it, section 3 gives the results and section 5 their limits. Every dataset now uses one
+bootstrap setting, 2000 iterations and seed 73, instead of the collaborator's per-dataset values,
+so the intervals of section 3 moved slightly (for example A − C [−0.0797, −0.0460] →
+[−0.0784, −0.0457], Narratives [−0.3022, +0.2267] → [−0.3027, +0.2456]); the cells and the
+enrichment values did not change. Section 4 says the exact reproduction of the collaborator's
+intervals no longer holds, and records the check of the new values against the pipeline.

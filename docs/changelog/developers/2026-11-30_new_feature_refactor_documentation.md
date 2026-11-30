@@ -6,6 +6,7 @@
 - Layer-depth test: the model-size analysis runs at every depth; one-off RSA size results replaced (new_feature, documentation)
 - `run_additional_test.sh`: one script to run any additional test, all of them, or the model-size analysis (new_feature, documentation)
 - Correction in `model_embeddings.md`: two family–similarity size trends keep their sign at every depth (documentation)
+- `model_embeddings.md`: why the layer-depth test leaves out vision models (documentation)
 
 ---
 
@@ -151,3 +152,27 @@ Kind: documentation
   counts per dataset and depth: Narratives 8/6/1, 5/10/0, 6/7/2, 3/12/0, 10/5/0; Nature Stories
   7/7/1, 3/11/1, 5/10/0, 8/5/2, 4/9/2 (25/50/67/75%/last layer). The positive counts match the
   documented table.
+
+---
+
+## 14:30 — Layer-depth test: why vision models are left out
+
+Kind: documentation
+
+- `docs/reference/model_embeddings.md`, section 3, "Which layer": new paragraph. Vision models
+  are excluded by design (depths taken from decoder-LM brain-encoding studies; only the text
+  datasets in `config/layer_depth.yaml`). Technically `embed_image()` passes
+  `output_hidden_states` and `relative_depth`, but `final_norm()` only resolves `ln_f`/`norm` on
+  the model or `language_model`: `Dinov2Model` uses `layernorm`, and the timm checkpoints
+  (`TimmWrapperModel`) presumably hold it under `timm_model.norm`, so an intermediate depth would
+  raise the "no final norm" `ValueError`. Changes entry added.
+
+### Context
+
+- Request: the developer asked why the layer-depth test does not consider vision models, then
+  asked to add the explanation to the documentation.
+- Files changed: `docs/reference/model_embeddings.md`.
+- Verification: read `get_embeddings.py` (`final_norm`, `embed_image`, `load_model`),
+  `config/layer_depth.yaml` and the vision models' `config.json` (`Dinov2Model`; timm
+  `architecture` keys). Not run: the timm module path and hidden-state output are unverified,
+  as the paragraph states.

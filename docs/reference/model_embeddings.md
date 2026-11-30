@@ -78,6 +78,16 @@ OpenLLaMA), on Narratives and Nature Stories (how to run it:
 the test: its vectors, and therefore all its scores and p-values, are those of the main pipeline,
 so the final-layer reference is the main `results/tsv_summaries/` as they are, with the same
 models and the same Benjamini-Hochberg families.
+Vision models are left out by design, not because their embeddings cannot be read at another
+depth. The depths come from brain-encoding studies of decoder language models (below), which
+give no reason to pick a depth for vision encoders (ViT, CLIP, DINOv2), and the test runs only
+on the two text datasets. The code would also need a change first: `embed_image()` already
+requests the hidden states and CLS pooling works at any block, but at an intermediate depth
+`final_norm()` looks only for a module named `ln_f` or `norm` (on the model or its
+`language_model`). DINOv2 names its final norm `layernorm`, and the timm ViTs (CLIP, i21k) loaded
+through `AutoModel` probably keep theirs under `timm_model`, so every vision model would stop
+with the "no final norm" error. Neither the timm module path nor the hidden states the timm
+wrapper returns have been checked.
 The BLOOMZ models have
 24 blocks (560m, 1b1, 1b7; *k* = 18) or 30 (3b, 7b1; *k* = 23) and the OpenLLaMA models 26, 32 or
 40 (3b, 7b, 13b; *k* = 20, 24, 30), read from their local `config.json`. The depth was fixed before any result was seen, from brain-encoding studies of
@@ -382,3 +392,10 @@ Section 3, "Model size": the statement that no family keeps the same sign across
 wrong. Two family–similarity combinations have a negative ρ at every depth and at the last layer:
 Gemma 2 under Spearman similarity on Narratives and OpenLLaMA under Spearman similarity on Nature
 Stories. The counts of positive ρ were checked and are unchanged.
+
+### 2026-11-30 14:30 — why the layer-depth test leaves out vision models
+
+Section 3: a paragraph explains that vision models are left out of the layer-depth test by
+design (the depths rest on studies of decoder language models; the test uses only text
+datasets), and that `final_norm()` would not find the final norm of DINOv2 or the timm ViTs, so
+an intermediate depth would currently fail for them.

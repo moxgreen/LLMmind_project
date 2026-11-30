@@ -6,6 +6,7 @@
 - The layer-depth test now runs the model-size analysis at every depth (new_feature, documentation)
 - New `run_additional_test.sh` runs any additional test, all of them, or the model-size analysis (new_feature, documentation)
 - Correction: two families keep a negative size trend at every layer depth (documentation)
+- The documentation now explains why the layer-depth test covers language models only (documentation)
 
 ---
 
@@ -73,3 +74,14 @@ Kind: documentation
   across depths. Two do, both negative: Gemma 2 under Spearman similarity on Narratives and
   OpenLLaMA under Spearman similarity on Nature Stories (three models each). The overall
   conclusion, no consistent size trend, is unchanged.
+
+---
+
+## 14:30 — Why the layer-depth test covers language models only
+
+Kind: documentation
+
+- The layer-depth test reads only language models. This was a design choice: the depths tested
+  come from brain studies of language models, and the test uses only the text datasets. Running
+  vision models at other depths would also need a small code change first.
+- Details: `docs/reference/model_embeddings.md`, section 3, "Which layer".

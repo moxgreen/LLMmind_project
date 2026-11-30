@@ -5,6 +5,7 @@
 - Regional crossover test: region vs whole cortex on Nature Stories and NSD; one bootstrap setting for every dataset (new_feature, refactor, documentation)
 - Layer-depth test: the model-size analysis runs at every depth; one-off RSA size results replaced (new_feature, documentation)
 - `run_additional_test.sh`: one script to run any additional test, all of them, or the model-size analysis (new_feature, documentation)
+- Correction in `model_embeddings.md`: two family–similarity size trends keep their sign at every depth (documentation)
 
 ---
 
@@ -129,3 +130,24 @@ Kind: new_feature, documentation
   `regional_crossover --rerun -n` (5 jobs: the test's own), `model_size --rerun -n` (refused, as
   intended), an unknown test name (refused), `model_size -n` (main pipeline and layer-depth
   test: nothing to be done).
+
+---
+
+## 12:00 — Size trends by depth: corrected statement
+
+Kind: documentation
+
+- `docs/reference/model_embeddings.md`, section 3, "Model size": "No family keeps the same sign
+  across depths" replaced. Of the 30 family–similarity combinations, two have ρ < 0 at every
+  depth and at the last layer: Gemma 2 / Spearman / Narratives and OpenLLaMA / Spearman / Nature
+  Stories. Changes entry added.
+
+### Context
+
+- Request: the developer asked for the correction and the check that verifies it.
+- Files changed: `docs/reference/model_embeddings.md`.
+- Verification: pandas on `results/tests/layer_depth_model_size_within_family_spearman.tsv`,
+  grouped by dataset, similarity and family (sign at all five depths), and positive/negative/zero
+  counts per dataset and depth: Narratives 8/6/1, 5/10/0, 6/7/2, 3/12/0, 10/5/0; Nature Stories
+  7/7/1, 3/11/1, 5/10/0, 8/5/2, 4/9/2 (25/50/67/75%/last layer). The positive counts match the
+  documented table.

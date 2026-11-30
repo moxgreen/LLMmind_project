@@ -5,6 +5,7 @@
 - The regional crossover test now also covers Nature Stories and NSD, and uses one bootstrap setting (new_feature, refactor, documentation)
 - The layer-depth test now runs the model-size analysis at every depth (new_feature, documentation)
 - New `run_additional_test.sh` runs any additional test, all of them, or the model-size analysis (new_feature, documentation)
+- Correction: two families keep a negative size trend at every layer depth (documentation)
 
 ---
 
@@ -61,3 +62,14 @@ Kind: new_feature, documentation
 - A rerun of the layer-depth test now recomputes everything Snakemake sees as outdated, which
   currently means every embedding of every depth (about 5 h 30 min on the GPU).
 - Details: `docs/guides/additional_tests.md`.
+
+---
+
+## 12:00 — Size trends by depth: corrected statement
+
+Kind: documentation
+
+- The layer-depth documentation said that no model family keeps the same direction of size trend
+  across depths. Two do, both negative: Gemma 2 under Spearman similarity on Narratives and
+  OpenLLaMA under Spearman similarity on Nature Stories (three models each). The overall
+  conclusion, no consistent size trend, is unchanged.

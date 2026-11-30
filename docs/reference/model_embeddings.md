@@ -130,8 +130,11 @@ and of the last layer, `results/tests/layer_depth_model_size_within_family_spear
   ([`statistics.md`](statistics.md), section 8, "Model size"): within-family Spearman's ρ of
   whole-cortex enrichment against parameter count, for the five families with at least three
   models (BLOOMZ, Gemma 2, Gemma 3, Gemma 4, OpenLLaMA), three similarity types and the largest
-  *k*; 15 values per dataset and depth. No family keeps the same sign across depths, and the
-  sign often changes between similarity types at one depth. Number of positive ρ out of 15:
+  *k*; 15 values per dataset and depth. Of the 30 family–similarity combinations (15 per
+  dataset), only two keep the same sign at every depth and at the last layer, both negative:
+  Gemma 2 under Spearman similarity on Narratives and OpenLLaMA under Spearman similarity on
+  Nature Stories (three models each). The sign often changes between similarity types at one
+  depth. Number of positive ρ out of 15 (the others are negative or zero):
 
   | Dataset | 25% | 50% | 67% | 75% | Last layer |
   |---|---|---|---|---|---|
@@ -372,3 +375,10 @@ enrichment, descriptive). They replace the earlier results computed by one-off s
 not in the repository (RSA against size with exact permutation p-values, a Gemma 3 decrease in
 the language region at 67–75%, a pooled trend over the 24 models), which could not be rerun. The
 sentence on permutation p-values in the results introduction is removed.
+
+### 2026-11-30 12:00 — size trends by depth: two families keep their sign
+
+Section 3, "Model size": the statement that no family keeps the same sign across depths was
+wrong. Two family–similarity combinations have a negative ρ at every depth and at the last layer:
+Gemma 2 under Spearman similarity on Narratives and OpenLLaMA under Spearman similarity on Nature
+Stories. The counts of positive ρ were checked and are unchanged.

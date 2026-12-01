@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-08, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 
 import re
 from pathlib import Path
@@ -28,7 +28,7 @@ MNI_TEMPLATE = f"{config['atlas']['atlas_dir']}/tpl-MNI152NLin6Asym_res-01_T1w.n
 MNI_TEMPLATE_URL = "https://templateflow.s3.amazonaws.com/tpl-MNI152NLin6Asym/tpl-MNI152NLin6Asym_res-01_T1w.nii.gz"
 CAPTION_SCENE_ISC_DONE = f"{CAPTION_SCENE_PROCESSING_OUTPUT_DIR}/manifests/.isc_done"
 
-CAPTION_SCENE_IMAGE_CAPTION_TSV = "resources/datasets/caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv"
+CAPTION_SCENE_IMAGE_CAPTION_TSV = config["caption_scene"]["image_caption_table"]
 CAPTION_SCENE_STIMULI_READY = config["caption_scene"]["stimuli_ready"]
 
 CAPTION_SCENE_VISUAL_STIMULI_DIR = config["caption_scene"]["stimuli_dir"]["vision"]
@@ -63,7 +63,7 @@ def caption_scene_run_table_path(subject, run):
     run_int = caption_scene_normalize_int_string(run)
 
     return str(
-        Path("resources/datasets/caption_scene_dataset/V1/stimuli/CSD")
+        Path(config["caption_scene"]["run_tables_dir"])
         /f"sub-{subject}"
         /f"subject{subject_int}_run{run_int}.txt"
     )

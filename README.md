@@ -258,7 +258,9 @@ They need the following raw files, at these exact paths relative to
 - Subject mapper files:
   `mappers/S01_mappers.hdf` … `mappers/S11_mappers.hdf`
 - Run/story onset metadata:
-  `responses/new_run_onsets.json`
+  `responses/run_onsets.json` (the workflow writes a corrected copy,
+  `responses/new_run_onsets.json`, next to it; see
+  [`fmri_preprocessing.md`](docs/reference/fmri_preprocessing.md#corrected-nature-stories-story-boundaries))
 - Source TextGrid stimulus files:
   `stimuli/textgrids/<story>.TextGrid`, from OpenNeuro `ds003020`, not from
   the fMRI archive (see
@@ -312,32 +314,19 @@ downloaded files:
 
 | Dataset | Keys in `config/config.yaml` |
 |---|---|
-| Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `stimuli_dir: vision` |
-| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded` |
-| Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
+| Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `run_tables_dir`, `image_caption_table`, `stimuli_dir: vision` |
+| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded`, `transcripts_dir` |
+| Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `archive_run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
 | NSD | `nsd_data: dataset_dir` (the design files, time series and transforms are found inside it), `stimuli_hdf5` |
 
-Three input paths are not in the configuration but fixed in the Snakefiles,
-so those files must stay at their default paths under `resources/datasets/`
-(or be linked there):
-
-- `caption_scene_dataset/V1/stimuli/CSD/` (the run tables):
-  `caption_scene_run_table_path()` in
-  `workflow/dataset_processing/caption_scene_dataset/Snakefile`;
-- `caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv`:
-  `CAPTION_SCENE_IMAGE_CAPTION_TSV` in the same Snakefile;
-- `narratives_dataset/stimuli/transcripts/`: rule
-  `rename_narratives_stimuli_transcipts` in
-  `workflow/dataset_processing/narratives_dataset/Snakefile`.
-
 The other dataset keys (`stimuli_dir: language`, NSD's `stimuli_dir: vision`,
-`excluded_stimuli`, `stimuli_ready`) are files the workflow writes, also
-under `resources/datasets/` by default; that directory must therefore be
-writable.
+`excluded_stimuli`, `stimuli_ready`, Nature Stories' `run_onsets`) are files
+the workflow writes, also under `resources/datasets/` by default; that
+directory must therefore be writable.
 
 ### Input files that are not plain downloads
 
-The download workflow obtains three of the files listed above from the
+The download workflow obtains two of the files listed above from the
 public releases with an extra step, which must be repeated by hand when the
 data are downloaded some other way:
 
@@ -347,28 +336,6 @@ data are downloaded some other way:
 - **`narratives_dataset/scan_exclude.json`**: a copy of
   `code/scan_exclude.json` from the Narratives DataLad dataset, where it is
   tracked in git and needs no `datalad get`.
-- **`nature_stories_dataset/responses/new_run_onsets.json`**: a corrected
-  copy of `responses/run_onsets.json` from the Nature Stories archive. The
-  dataset README states that each story in `zRresp` was z-scored on its own
-  before concatenation, but with the original boundaries 7 of the 10 training
-  stories are not z-scored. The workflow searches, around each original
-  boundary, for the one that leaves every story segment z-scored. This shifts
-  five boundaries by 1–2 TRs (the total, 3737 TRs, is unchanged):
-
-  | Story | Original onset, length | Corrected onset, length |
-  |---|---|---|
-  | alternateithicatom | 0, 345 | 0, 343 |
-  | avatar | 345, 366 | 343, 367 |
-  | howtodraw | 711, 353 | 710, 354 |
-  | naked | 2252, 421 | 2252, 422 |
-  | odetostepfather | 2673, 406 | 2674, 404 |
-  | souls | 3079, 355 | 3078, 355 |
-  | undertheinfluence | 3434, 303 | 3433, 304 |
-
-  With these boundaries every story segment of `zRresp` has, voxel by voxel,
-  mean 0 and standard deviation 1 to machine precision (about 1e-14) in all
-  11 subjects, and moving any boundary by one TR breaks this, so the
-  corrected values can be re-derived from the public `*_BOLD.hdf` files.
 
 One file is not in any public release:
 `caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv`,

@@ -8,6 +8,7 @@
 - Correction: two families keep a negative size trend at every layer depth (documentation)
 - The documentation now explains why the layer-depth test covers language models only (documentation)
 - The README now lists the settings to change when the data are stored elsewhere (documentation)
+- The corrected Nature Stories story boundaries are now computed by the workflow; all input paths are in the configuration (new_feature, refactor, documentation)
 
 ---
 
@@ -97,3 +98,18 @@ Kind: documentation
   data stored elsewhere" lists the settings in `config/config.yaml` that point to it.
 - Three files (the Caption Scene run tables and caption translations, and the Narratives
   transcripts) must still be at their default paths, or linked there.
+
+---
+
+## 16:50 — Corrected Nature Stories boundaries computed by the workflow
+
+Kind: new_feature, refactor, documentation
+
+- You no longer need to supply `responses/new_run_onsets.json` for Nature Stories: the workflow
+  computes it from the downloaded files (the archive's `responses/run_onsets.json` and the
+  `S??_BOLD.hdf` responses). The existing file is kept, so nothing is recomputed.
+- Every input path is now set in `config/config.yaml`; the README section "Using data stored
+  elsewhere" lists the keys. The Caption Scene run tables and caption translations and the
+  Narratives transcripts no longer have to sit at fixed paths.
+- How the boundaries are corrected: `docs/reference/fmri_preprocessing.md`, section "Corrected
+  Nature Stories story boundaries".

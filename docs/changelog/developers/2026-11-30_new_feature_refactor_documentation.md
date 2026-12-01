@@ -8,6 +8,7 @@
 - Correction in `model_embeddings.md`: two family–similarity size trends keep their sign at every depth (documentation)
 - `model_embeddings.md`: why the layer-depth test leaves out vision models (documentation)
 - README: which `config/config.yaml` keys point to the input data, and which input paths are fixed in Snakefiles (documentation)
+- Nature Stories onset correction moved into the workflow; three hard-coded input paths moved to the config (new_feature, refactor, documentation)
 
 ---
 
@@ -204,3 +205,53 @@ Kind: documentation
 - Verification: grepped `resources/datasets` in `config/config.yaml` and in every Snakefile and
   script under `workflow/` (not the conda environments); checked that the NSD Snakefile passes
   `nsd_data.dataset_dir` to its scripts. Not run: a workflow dry run with relocated data.
+
+---
+
+## 16:50 — Nature Stories onsets derived by the workflow; input paths in the config
+
+Kind: new_feature, refactor, documentation
+
+- New rule `derive_nature_stories_run_onsets` in
+  `workflow/dataset_processing/nature_stories_dataset/Snakefile`, with the script
+  `scripts/derive_nature_stories_run_onsets.py`, moved from the separate download workflow
+  (`public_datasets`). Inputs: the archive's `responses/run_onsets.json` (new config key
+  `nature_stories.archive_run_onsets`) and the 11 `S??_BOLD.hdf`; output: `nature_stories.run_onsets`
+  (`responses/new_run_onsets.json`, path unchanged). The script now takes `--run_onsets` and
+  `--bold_files` instead of `--responses_dir` plus a glob; the algorithm is unchanged. Conda env:
+  `nature_stories_dataset_processing_environment.yaml` (has numpy and h5py).
+- The Snakefile now reads the story names at parse time from the archive file
+  (`NATURE_STORIES_ARCHIVE_RUN_ONSETS`), since the corrected file may not exist yet;
+  `write_nature_stories_parcel_manifest(run_onsets, output_tsv)` reads the corrected onsets and
+  `test_trs` from `input.run_onsets` at run time, and its rule's `data` param no longer lists
+  `NATURE_STORIES_RUN_METADATA`.
+- Three hard-coded input paths moved to `config/config.yaml`, same values:
+  `caption_scene.run_tables_dir` (used by `caption_scene_run_table_path()`),
+  `caption_scene.image_caption_table` (`CAPTION_SCENE_IMAGE_CAPTION_TSV`) and
+  `narratives.transcripts_dir` (new param of `rename_narratives_stimuli_transcipts`).
+- Rerun avoided: the edits changed the code/params of `write_nature_stories_parcel_manifest`
+  and `rename_narratives_stimuli_transcipts`, which would have rerun the Nature Stories ISC and the
+  Narratives embeddings and everything downstream (5034 jobs in the dry run) although their
+  outputs do not change. `snakemake --cleanup-metadata` was run on their outputs
+  (`results/mind/nature_stories/manifests/parcel_extraction_manifest.tsv`,
+  `resources/datasets/narratives_dataset/.stimuli_ready`,
+  `resources/datasets/narratives_dataset/stimuli/transcripts_renamed`). The existing
+  `new_run_onsets.json` has no Snakemake record and is newer than its inputs, so the new rule does
+  not run.
+- Docs: README ("Run/story onset metadata" input, "Input files that are not plain downloads",
+  "Using data stored elsewhere" table; the hard-coded-paths paragraph removed);
+  `docs/reference/fmri_preprocessing.md`, new section "Corrected Nature Stories story boundaries"
+  (moved from the README, method from the download workflow's documentation);
+  `docs/reference/nature_stories_stimuli.md` link.
+
+### Context
+
+- Request: the developer approved moving the onset rule from `public_datasets` into this workflow
+  and moving the hard-coded input paths to the config (TODO P9 partly).
+- Files changed: `config/config.yaml`, the Caption Scene, Narratives and Nature Stories
+  Snakefiles, the new script, `README.md`, `docs/reference/fmri_preprocessing.md`,
+  `docs/reference/nature_stories_stimuli.md`, `docs/AI_USAGE.md`.
+- Verification: the moved script, run on the 11 `S??_BOLD.hdf` files, gives the same boundaries
+  in every subject and a JSON whose content equals the existing `new_run_onsets.json` (the layout
+  differs: the existing file has one story per line). A dry run before the metadata cleanup
+  scheduled 5034 jobs; after it, "Nothing to be done".

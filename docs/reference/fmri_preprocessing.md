@@ -71,7 +71,8 @@ leaves about 1,000 stimuli each in NSD and Caption Scene.
 - In both datasets the windows start at the stimulus onset and ignore the delay of the BOLD
   response, a limitation of the study (see "Limitation: the hemodynamic delay" below).
 - Narratives and Nature Stories: whole stories. Nature Stories' concatenated `zRresp` is split
-  back into stories with `new_run_onsets.json`, and the test story comes from `zPresp`.
+  back into stories with corrected boundaries (see "Corrected Nature Stories story boundaries"
+  below), and the test story comes from `zPresp`.
 
 **3. Into template space.**
 
@@ -192,6 +193,38 @@ The methods section should state the same.
 - The short windows themselves (a correlation over 3 or 6 time points) are a separate
   methodological question. The windows are kept as they are: single-trial GLM betas (NSD) and
   longer event windows were considered and not adopted (decision of 2026-10-02).
+
+### Corrected Nature Stories story boundaries
+
+The ten training stories are released as one matrix, `zRresp` (3737 TRs, stories in alphabetical
+order), with their onsets and lengths in `responses/run_onsets.json`. The dataset README says
+that each story was z-scored on its own before concatenation, but with these boundaries 7 of the
+10 stories are not z-scored. Rule `derive_nature_stories_run_onsets`
+(`scripts/derive_nature_stories_run_onsets.py`) recovers the boundaries and writes them to
+`responses/new_run_onsets.json` (config key `nature_stories: run_onsets`), the archive's file
+with only the onsets and lengths replaced; the parcel manifest and the TextGrid check read it.
+
+For each subject the script reads `zRresp`, leaves out the voxels that contain NaN, and walks
+the stories in order: each starts where the previous one ends and ends at the cut, within 3 TRs
+of the archive's end, at which the segment has the smallest largest value, over voxels, of
+|mean| and |standard deviation − 1|; the last story ends at TR 3737. It stops with an error if
+any segment is off by more than 1e-10 or if two subjects disagree. Five boundaries move by
+1–2 TRs; the total is unchanged:
+
+| Story | Original onset, length | Corrected onset, length |
+|---|---|---|
+| alternateithicatom | 0, 345 | 0, 343 |
+| avatar | 345, 366 | 343, 367 |
+| howtodraw | 711, 353 | 710, 354 |
+| naked | 2252, 421 | 2252, 422 |
+| odetostepfather | 2673, 406 | 2674, 404 |
+| souls | 3079, 355 | 3078, 355 |
+| undertheinfluence | 3434, 303 | 3433, 304 |
+
+With these boundaries every story segment has, voxel by voxel, mean 0 and standard deviation 1
+to machine precision in all 11 subjects, and moving any boundary by one TR breaks this. The
+corrected lengths also match the OpenNeuro `ds003020` release independently
+([`nature_stories_stimuli.md`](nature_stories_stimuli.md)).
 
 ### Limitation: the hemodynamic delay
 
@@ -380,3 +413,10 @@ numbers as the count of 2026-11-09.
 ### 2026-11-27 13:40 — image overlap test
 
 "Overlap between the Caption Scene and NSD images" names its source the image overlap test, like the other additional tests.
+
+### 2026-11-30 16:40 — corrected Nature Stories boundaries derived by the workflow
+
+New section "Corrected Nature Stories story boundaries", moved from the README's section on input
+files that need an extra step: the corrected `new_run_onsets.json` used to be produced by the
+separate download workflow and is now written by the rule `derive_nature_stories_run_onsets`
+of this workflow.

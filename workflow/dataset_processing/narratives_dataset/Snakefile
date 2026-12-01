@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-08, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 
 import json
 
@@ -210,9 +210,11 @@ rule rename_narratives_stimuli_transcipts:
     output:
         stimuli_ready = touch(NARRATIVES_STIMULI_READY), 
         output_stimuli_dir = directory(config["narratives"]["stimuli_dir"]["language"])
+    params:
+        input_stimuli_dir = config["narratives"]["transcripts_dir"]
     shell:
         r"""
-            input_stimuli_dir="resources/datasets/narratives_dataset/stimuli/transcripts"
+            input_stimuli_dir={params.input_stimuli_dir:q}
             output_stimuli_dir="{output.output_stimuli_dir:q}"
 
             mkdir -p "$output_stimuli_dir"

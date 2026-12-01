@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-27, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 
 # worker processes or threads used inside the jobs that parallelise internally (NSD parcel extraction,
 # Caption Scene T1w registration, p-value aggregation). Snakemake counts each job as one core, so
@@ -299,6 +299,9 @@ datasets:
 caption_scene:
   # numbers of nearest neighbours k; every analysis runs once per k
   number_of_neighbours: [5, 25, 125]
+  # the run tables, extracted from V1/stimuli/CSD.rar, and the English translation of the captions
+  run_tables_dir: "resources/datasets/caption_scene_dataset/V1/stimuli/CSD"
+  image_caption_table: "resources/datasets/caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv"
   bold_glob: "resources/datasets/caption_scene_dataset/V1/derivatives/pp_data/sub-*/func/sub-*_ses-*_task-CSD_run-*.nii.gz"
   # T1w registered to MNI; the BOLD data are aligned to it. Each subject has four repeated T1w
   # scans on one grid, and run-001 matches the mean BOLD image at least as well as the others
@@ -334,6 +337,8 @@ narratives:
   bold_pattern: "resources/datasets/narratives_dataset/derivatives/afni-smooth/sub-{subject}/func/sub-{subject}_task-{task}{run_tag}_space-{space}_res-{resolution}_desc-{descriptor}_bold.nii.gz"
   # the dataset authors' list of scans to leave out
   scans_to_be_excluded: "resources/datasets/narratives_dataset/scan_exclude.json"
+  # the original transcripts, renamed into stimuli_dir by the workflow
+  transcripts_dir: "resources/datasets/narratives_dataset/stimuli/transcripts"
   processing_output_dir: "results/mind/narratives"
   stimuli_dir:
     language: "resources/datasets/narratives_dataset/stimuli/transcripts_renamed"
@@ -405,7 +410,9 @@ nature_stories:
   responses_dir: "resources/datasets/nature_stories_dataset/responses"
   mappers_dir: "resources/datasets/nature_stories_dataset/mappers"
   # onset and length of each training story within the concatenated training responses
-  # (zRresp); the dataset's original file is responses/run_onsets.json
+  # (zRresp), as released (archive_run_onsets) and as corrected by the workflow (run_onsets,
+  # written by derive_nature_stories_run_onsets)
+  archive_run_onsets: "resources/datasets/nature_stories_dataset/responses/run_onsets.json"
   run_onsets: "resources/datasets/nature_stories_dataset/responses/new_run_onsets.json"
   textgrids_dir: "resources/datasets/nature_stories_dataset/stimuli/textgrids"
   # per-TR features of the G-Node release, read only by check_nature_stories_textgrids

@@ -57,8 +57,8 @@ Done on 2026-10-09 on the downloaded files, with the workflow's own TextGrid par
 | undertheinfluence | 324 | 324 | 627.7 | 627.7 |
 | wheretheressmoke (test) | 311 | 311 | 601.9 | 601.9 |
 
-G-Node lengths are those of the corrected `new_run_onsets.json` (see the
-[README](../../README.md#input-files-that-are-not-plain-downloads)).
+G-Node lengths are those of the corrected `new_run_onsets.json` (see
+[`fmri_preprocessing.md`](fmri_preprocessing.md#corrected-nature-stories-story-boundaries)).
 
 Findings:
 
@@ -183,3 +183,8 @@ title.
 
 The sources table listed six authors for the G-Node release, including Gallant and Theunissen.
 The release page lists four (Huth, de Heer, Deniz, Gong; 2026); the table now gives those.
+
+### 2026-11-30 16:40 — link to the corrected boundaries updated
+
+The description of the corrected `new_run_onsets.json` moved from the README to
+`fmri_preprocessing.md`, so the link now points there.

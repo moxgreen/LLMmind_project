@@ -1,11 +1,12 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-20, see docs/changelog/developers/ for details
+# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
 import json
 
 from pathlib import Path
 
 NATURE_STORIES_RESPONSES_DIR = config["nature_stories"]["responses_dir"]
 NATURE_STORIES_MAPPERS_DIR = config["nature_stories"]["mappers_dir"]
+NATURE_STORIES_ARCHIVE_RUN_ONSETS = config["nature_stories"]["archive_run_onsets"]
 NATURE_STORIES_RUN_ONSETS = config["nature_stories"]["run_onsets"]
 
 NATURE_STORIES_PROCESSING_OUTPUT_DIR = config["nature_stories"]["processing_output_dir"]
@@ -15,7 +16,8 @@ NATURE_STORIES_SUBJECTS = [
     for i in range(1, config["nature_stories"]["subjects"] + 1)
 ]
 
-with open(NATURE_STORIES_RUN_ONSETS) as f:
+# the story names; their onsets are read from the corrected NATURE_STORIES_RUN_ONSETS
+with open(NATURE_STORIES_ARCHIVE_RUN_ONSETS) as f:
     NATURE_STORIES_RUN_METADATA = json.load(f)
 
 NATURE_STORIES_TRAIN_STORIES = [
@@ -72,13 +74,14 @@ NATURE_STORIES_TEXTGRID_FILES = [
     for story in NATURE_STORIES_STORIES
 ]
 
-def write_nature_stories_parcel_manifest(output_tsv):
+def write_nature_stories_parcel_manifest(run_onsets, output_tsv):
     output_tsv = Path(output_tsv)
     output_tsv.parent.mkdir(parents = True, exist_ok = True)
 
+    run_metadata = json.loads(Path(run_onsets).read_text())
     train_metadata = {
         x["story"]: x
-        for x in NATURE_STORIES_RUN_METADATA["train_stories"]
+        for x in run_metadata["train_stories"]
     }
 
     with output_tsv.open("w") as f:
@@ -131,7 +134,7 @@ def write_nature_stories_parcel_manifest(output_tsv):
                 f"{mapper_file}\t"
                 f"zPresp\t"
                 f"0\t"
-                f"{NATURE_STORIES_RUN_METADATA['test_trs']}\t"
+                f"{run_metadata['test_trs']}\t"
                 f"{parcel_ts}\n"
             )
 
@@ -177,6 +180,24 @@ rule mark_nature_stories_isc_done:
     output:
         isc_done = touch(NATURE_STORIES_ISC_DONE)
 
+rule derive_nature_stories_run_onsets:
+    # with the story boundaries of the archive's run_onsets.json, 7 of the 10 training stories of
+    # zRresp are not z-scored; the script finds the boundaries that z-score every story
+    input:
+        archive_run_onsets = NATURE_STORIES_ARCHIVE_RUN_ONSETS, 
+        bold_files = NATURE_STORIES_BOLD_FILES
+    output:
+        run_onsets = NATURE_STORIES_RUN_ONSETS
+    conda:
+        "envs/nature_stories_dataset_processing_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/dataset_processing/nature_stories_dataset/scripts/derive_nature_stories_run_onsets.py \
+                --run_onsets {input.archive_run_onsets:q} \
+                --bold_files {input.bold_files:q} \
+                --output {output.run_onsets:q}
+        """
+
 rule write_nature_stories_parcel_manifest:
     input:
         run_onsets = NATURE_STORIES_RUN_ONSETS
@@ -184,9 +205,9 @@ rule write_nature_stories_parcel_manifest:
         manifest = NATURE_STORIES_PARCEL_MANIFEST
     params:
         code = code_version(write_nature_stories_parcel_manifest, nature_stories_parcel_output), 
-        data = [NATURE_STORIES_SUBJECTS, NATURE_STORIES_TRAIN_STORIES, NATURE_STORIES_TEST_STORY, NATURE_STORIES_RUN_METADATA, NATURE_STORIES_RESPONSES_DIR, NATURE_STORIES_MAPPERS_DIR, NATURE_STORIES_PROCESSING_OUTPUT_DIR]
+        data = [NATURE_STORIES_SUBJECTS, NATURE_STORIES_TRAIN_STORIES, NATURE_STORIES_TEST_STORY, NATURE_STORIES_RESPONSES_DIR, NATURE_STORIES_MAPPERS_DIR, NATURE_STORIES_PROCESSING_OUTPUT_DIR]
     run:
-        write_nature_stories_parcel_manifest(output.manifest)
+        write_nature_stories_parcel_manifest(input.run_onsets, output.manifest)
 
 rule write_nature_stories_isc_manifest:
     input:

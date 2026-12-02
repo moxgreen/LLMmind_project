@@ -70,6 +70,16 @@ runs alongside other jobs the run briefly uses more CPUs than `--cores`. Lower
 The tests outside the main pipeline, such as the layer-depth test, have their own Snakefiles in
 `workflow/additional_tests/`; how to run each one is in [`additional_tests.md`](additional_tests.md).
 
+### Version used for the manuscript
+
+The results reported in the manuscript come from commit `2ad6172`
+(`2ad61725bcd8e3f5b441c4181f2fdbc68becd7a5`, 1 December 2026), the commit the branch
+`additional_tests` was created from. To rerun that version, check it out before running:
+
+```bash
+git checkout 2ad6172
+```
+
 ## 2. When Snakemake reruns a job
 
 Snakemake reruns a job when its inputs, params or the rule's own code change. It does not see
@@ -562,3 +572,8 @@ The layer-depth pilot is called the layer-depth test (sections 1 and 2 and the l
 
 "Leftover outputs from older versions" now lists `results/tests/layer_depth_pilot_<D>/`, since the
 layer-depth test writes to `results/tests/layer_depth_<D>/`, and says how to keep their results.
+
+### 2026-12-02 18:30 — version used for the manuscript
+
+Section 1 now names the commit that produced the manuscript's results (`2ad6172`), so that the code
+behind the reported numbers can be found even after later changes.

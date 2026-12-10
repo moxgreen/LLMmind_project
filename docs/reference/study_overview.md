@@ -139,6 +139,7 @@ Hardware and run time: one NVIDIA RTX A5000 (24 GB); a clean run takes about 33 
 | Regional crossover test (exploratory) | [`regional_crossover.md`](regional_crossover.md) |
 | Limitations | section 7 below |
 | Compute | [`clean_run_duration.md`](clean_run_duration.md) |
+| Workflow implementation and script inventory (no longer in the article) | [`workflow_implementation.md`](workflow_implementation.md) |
 
 ## 6. Where the numbers come from
 
@@ -394,3 +395,7 @@ Section 6: the model-size analysis is no longer a one-off check; the main pipeli
 ### 2026-11-27 13:40 — additional tests named as tests; layer-depth test updated
 
 The additional tests are named as tests (robustness tests, regional crossover test, layer-depth test). The layer-depth test is described as it now runs, the 24 language models at four intermediate depths compared with the last layer of the main analysis, and OpenLLaMA is listed among the families that align better at intermediate depths.
+
+### 2026-12-10 12:00 — workflow implementation page
+
+Section 5 links to the new [`workflow_implementation.md`](workflow_implementation.md), which holds the workflow and script inventory that the manuscript's Appendix A held until it was taken out of the article.

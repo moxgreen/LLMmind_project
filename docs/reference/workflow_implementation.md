@@ -1,0 +1,428 @@
+# Workflow implementation: sub-projects, scripts and rules
+
+> *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../AI_USAGE.md).*
+
+This page describes how the workflow is put together: the sub-project behind each analysis step,
+its `Snakefile`, and every Python script, rule and shared library module it uses. It is the
+script inventory of the project; what each step computes, and why, is on the pages it links to.
+Conda environment definitions are not listed: they specify software, not analysis steps.
+
+## 1. Top-level workflow
+
+[`workflow/Snakefile`](../../workflow/Snakefile) reads the global configuration
+[`config/config.yaml`](../../config/config.yaml), determines the valid combinations of datasets,
+stimulus types, models, similarity types and numbers of nearest neighbours, and includes the
+sub-projects below. A dataset–model combination is evaluated only when the model's modality
+matches the dataset's stimulus type. Each sub-project has its own `Snakefile`, which defines its
+rules and their input and output files.
+
+## 2. Dataset processing
+
+The four branches under `workflow/dataset_processing/` turn each dataset's fMRI data and stimulus
+metadata into one ISC vector of 200 parcels per retained stimulus, saved as
+`results/mind/<dataset>/isc/task-<stimulus>_isc_mean.npy`, and prepare the matching stimuli for
+the models. Separate branches are needed because the datasets differ in file layout, design,
+stimulus timing and data format. What the dataset authors did to the data before this workflow,
+and what each branch does up to the ISC (windows, registration, atlases, repeat averaging,
+retained stimuli), is in [`fmri_preprocessing.md`](fmri_preprocessing.md). The ISC itself
+(leave-one-subject-out Pearson correlation computed from centred sums, arithmetic mean over
+subjects without a Fisher z transform, an error instead of a fallback value for a constant time
+course) is described there too, in section 2.
+
+### 2.1 Caption Scene
+
+[`workflow/dataset_processing/caption_scene_dataset/Snakefile`](../../workflow/dataset_processing/caption_scene_dataset/Snakefile)
+matches run-level fMRI data with their events, registers each participant's anatomy to MNI,
+samples each run at precomputed atlas coordinates, cuts event windows from the parcel time series,
+computes the stimulus-level ISC, and writes the English captions used by the language models.
+
+- **`make_caption_scene_manifest.py`** builds the event-level manifest from the available BOLD
+  runs and their run tables. Unreadable runs, blank or unmatched events and entries without a
+  valid image identifier are left out.
+- **Rules `fetch_mni_template` and `register_caption_scene_t1w`** fetch the MNI152NLin6Asym
+  template from TemplateFlow and register each participant's T1-weighted image to it with ANTs
+  (rigid, affine and SyN), producing the transforms used to sample the BOLD data.
+- **`plot_caption_scene_registration_qc.py`** draws one registration quality-control plot per
+  participant, comparing the registered anatomy with the template.
+- **`compute_caption_scene_sampling_coordinates.py`** computes, from each participant's transforms,
+  the native BOLD coordinates of the Schaefer atlas voxels, reused for every run of that
+  participant.
+- **`extract_caption_scene_parcels.py`** samples each BOLD run at those coordinates with cubic
+  interpolation, averages the voxels of each parcel in memory, and cuts the event windows from the
+  parcel time series.
+- **`compute_caption_scene_isc.py`** groups the windows of each stimulus, averages repeated
+  presentations within participant, and computes the leave-one-subject-out ISC.
+- **`write_caption_scene_stimuli_transcripts.py`** writes one English text file per retained
+  caption, from the translated caption table and the retained-stimulus manifest.
+
+### 2.2 Narratives
+
+[`workflow/dataset_processing/narratives_dataset/Snakefile`](../../workflow/dataset_processing/narratives_dataset/Snakefile)
+finds the valid BOLD scans of each task, applies the configured scan and task exclusions, writes
+the parcel and ISC manifests, renames the transcripts to the task identifiers, and produces one
+ISC vector per retained task. Manifest construction, scan filtering, transcript renaming and the
+list of excluded tasks are written directly in the `Snakefile`. The truncation of a task's runs
+to the shortest one is done by the shared `compute_isc_from_files()` in
+[`compute_isc.py`](../../workflow/libraries/compute_isc.py).
+
+The configuration lists 28 task labels, while the release contains 27 spoken stories, because
+some labels are variants of one story; labels and stories therefore do not map one to one. Which
+labels are dropped, and which of the 18 retained tasks are related, is in
+[`fmri_preprocessing.md`](fmri_preprocessing.md) (section 2) and
+[`statistics.md`](statistics.md) (section 8, "Dependencies between the Narratives units").
+
+- **`extract_narratives_parcels.py`** loads the retained BOLD images and averages each scan within
+  the Schaefer parcels (the atlas is resampled to the BOLD grid with nearest-neighbour
+  interpolation), giving one time-by-parcel array per scan.
+- **`compute_narratives_isc.py`** groups the parcel time series by task and subject, truncates
+  each task's runs to the shortest one through the shared ISC loader, averages repeated runs
+  within subject, and computes the leave-one-subject-out ISC.
+
+### 2.3 Nature Stories
+
+[`workflow/dataset_processing/nature_stories_dataset/Snakefile`](../../workflow/dataset_processing/nature_stories_dataset/Snakefile)
+splits the released response matrices back into stories, maps the native voxels to the
+fsaverage surface, averages the surface data within the Schaefer parcels, computes the ISC, and
+turns the OpenNeuro ds003020 TextGrid annotations into story transcripts. The corrected story
+boundaries are described in [`fmri_preprocessing.md`](fmri_preprocessing.md) ("Corrected Nature
+Stories story boundaries"); the transcripts and the check that both releases describe the same
+stories, in [`nature_stories_stimuli.md`](nature_stories_stimuli.md).
+
+- **`derive_nature_stories_run_onsets.py`** derives the corrected boundaries of the ten training
+  stories in the concatenated `zRresp` matrix: around each boundary of the archive's
+  `run_onsets.json` it selects the one that leaves every story segment z-scored, requires all
+  participants to agree, and writes `responses/new_run_onsets.json`, which the parcel-extraction
+  step reads. The derivation is part of the workflow; the comparison of the corrected story
+  lengths with the ds003020 lengths was a one-off check and is not rebuilt by any rule.
+- **`extract_nature_stories_parcels.py`** maps each participant's responses from native voxels to
+  the parcels: non-finite voxels are removed, the sparse mapper weights renormalised, and only
+  the fsaverage vertices shared by every participant are averaged within each parcel.
+- **`compute_nature_stories_isc.py`** collects each story's parcel time series from every
+  expected participant (a missing participant, a duplicate or a length mismatch stops the run)
+  and computes the leave-one-subject-out ISC.
+- **`convert_nature_stories_textgrids.py`** converts the word tier of each TextGrid into a
+  lowercase, space-separated transcript, after removing empty and non-speech labels.
+- **`check_nature_stories_textgrids.py`** rebuilds the released per-volume word-count,
+  phoneme-count and semantic features from the TextGrids and compares them with the released
+  feature matrices (the cross-release check).
+
+### 2.4 NSD
+
+[`workflow/dataset_processing/nsd_data_dataset/Snakefile`](../../workflow/dataset_processing/nsd_data_dataset/Snakefile)
+matches the run-level design files with the `func1pt8mm` BOLD time series, indexes every image
+presentation, keeps the images whose usable presentations span at least
+`minimum_subjects_per_stimulus` participants, maps each event window to MNI, extracts the parcel
+time series, averages repeated presentations within participant, computes the ISC, and exports
+the images for the vision models.
+
+- **`make_nsd_manifest.py`** matches design and BOLD files by session and run, finds the valid
+  presentation onsets, keeps the stimuli shown to at least `minimum_subjects_per_stimulus`
+  participants (default 2), lists the others in the dataset's exclusion file, and writes the
+  occurrence, stimulus, quality-control and metadata manifests.
+- **`assemble_nsd_bold.py`** crops each presentation window and maps it on its own from
+  `func1pt8` space to MNI with `NSDmapdata` (cubic interpolation), then extracts the parcel time
+  series in memory, without concatenating repetitions. A window that extends beyond its run
+  raises an error.
+- **`compute_nsd_isc.py`** groups the presentation windows of each retained image, requires equal
+  window lengths, averages repeated presentations within subject, computes the
+  leave-one-subject-out ISC and saves it as a NumPy array.
+- **`export_nsd_stimuli.py`** reads the retained images from the `imgBrick` dataset of
+  `nsd_stimuli.hdf5`, using the zero-based index recorded in the manifest, and writes one RGB PNG
+  per image for the vision models. Captions are not used for NSD.
+
+## 3. Brain-space similarity and nearest neighbours
+
+[`workflow/isc_nearest_neighbours/Snakefile`](../../workflow/isc_nearest_neighbours/Snakefile)
+collects each dataset's ISC vectors into one table and finds the nearest neighbours of every
+stimulus in brain space. Similarities are computed block by block and reduced at once to the
+top-ranked neighbours, so no full stimulus-by-stimulus similarity matrix is stored; the
+similarity types and the tie rule at the k-th neighbour are in [`statistics.md`](statistics.md),
+section 1.
+
+- **`create_isc_manifest.py`** finds the ISC arrays written by a dataset branch and lists them in a
+  manifest, the interface between the dataset-specific and the dataset-independent steps.
+- **`create_isc_dataframe.py`** loads the ISC arrays into one table with one row per stimulus and
+  one column per parcel.
+- **`compute_isc_nearest_neighbours.py`** applies the shared normalisation of each similarity type,
+  computes cosine, Pearson and Spearman similarities block by block, leaves out each stimulus
+  itself, and keeps only the neighbours needed downstream.
+- **`extract_region_isc_dataframe.py`** restricts the 200-parcel ISC table to the configured
+  language or visual parcels; the region analyses then reuse the same nearest-neighbour,
+  brain-model and RSA rules. Where the region outputs go is in
+  [`brain_regions.md`](brain_regions.md).
+
+## 4. Model-space similarity and nearest neighbours
+
+[`workflow/llm_nearest_neighbours/Snakefile`](../../workflow/llm_nearest_neighbours/Snakefile)
+downloads the models, extracts one vector per retained stimulus of the model's modality,
+normalises the vectors for each similarity type and computes their nearest neighbours block by
+block, without storing a full similarity matrix. Only the largest configured k of a dataset is
+computed and stored; smaller k are prefix slices of that ordered list. The model list, with
+identifiers, parameter counts and quantisation, is in [`study_overview.md`](study_overview.md),
+section 3; how a text or an image becomes one vector (chunking, pooling, the BOS token, the CLS
+token, the clipping of model values, the intermediate depths) is in
+[`model_embeddings.md`](model_embeddings.md).
+
+- **`download_pretrained_llm.py`** downloads the checkpoint of each configured Hugging Face model
+  into a local directory, from which the embeddings are extracted.
+- **`get_embeddings.py`** loads a model and extracts one vector per retained text or image, from
+  the final layer or, when `relative_depth` is set, from an intermediate block (section 8.1).
+  Stimuli listed in the dataset's exclusion file are skipped, and each job receives either text
+  or image files, never both; the model's modality is checked against the stimulus type.
+- **`compute_llm_nearest_neighbours.py`** applies the shared normalisation and computes, block by
+  block, the k nearest neighbours of every stimulus under cosine, Pearson and Spearman similarity,
+  leaving out the stimulus itself and storing each neighbour with its similarity value.
+
+## 5. Brain-model alignment
+
+[`workflow/llm_mind_alignment/Snakefile`](../../workflow/llm_mind_alignment/Snakefile) compares the
+brain and model neighbourhoods: it computes the observed alignment scores, the relabelling null
+distributions and the p-values, and gathers them into the summary table used by the plots. The
+statistics, and the shared random stream behind every null, are in
+[`statistics.md`](statistics.md), sections 1–4.
+
+- **`compute_llm_mind_alignment_score.py`** compares the brain and model neighbour sets of every
+  stimulus.
+- **`relabel_llm_similarity_and_compute_relabelled_llm_alignment_score.py`** builds the relabelling
+  null distribution of brain-model alignment.
+- **`compute_empirical_p_value.py`** compares the observed stimulus-level scores with their null
+  distributions and computes upper-tail empirical p-values.
+- **`compute_hypergeometric_p_value.py`** computes the exact upper-tail hypergeometric probability
+  of each observed overlap under random neighbourhoods, a second reference for the stimulus-level
+  test.
+- **`aggregate_all_p_value_outputs.py`** gathers the brain-model results over datasets, models,
+  stimulus types, similarity types and k into one summary table.
+
+## 6. Model-model alignment
+
+[`workflow/llm_llm_alignment/Snakefile`](../../workflow/llm_llm_alignment/Snakefile) measures how
+far the neighbourhoods of two models agree, as a reference for the brain-model results. Its
+outputs are the model-pair summary table and, for every dataset, similarity type and k, heatmaps
+of the mean alignment and of the empirical p-values.
+
+- **`compute_llm_llm_alignment_score.py`** computes, for every shared stimulus, the share of
+  neighbours that two models have in common.
+- **`relabel_llm_similarity_and_compute_relabelled_llm_llm_alignment_score.py`** builds the
+  relabelling null of model-model alignment on the stimuli shared by the two models, with the
+  common relabelling stream, recomputing the mean overlap after each permutation.
+- **`aggregate_all_llm_llm_p_value_outputs.py`** gathers the observed and relabelled model-model
+  results over datasets, model pairs, similarity types and k, computes the empirical significance
+  summaries and writes the table read by the plots.
+- **Rules `compute_llm_llm_empirical_p_value` and `compute_llm_llm_hypergeometric_p_value`** reuse
+  `compute_empirical_p_value.py` and `compute_hypergeometric_p_value.py` of section 5 for each
+  model pair.
+
+## 7. Representational similarity analysis (Spearman RSA)
+
+[`workflow/spearman_alignment/Snakefile`](../../workflow/spearman_alignment/Snakefile) compares the
+ranks of all brain and model pairwise similarities, at model level over the whole off-diagonal
+structure and at stimulus level over each stimulus's similarity profile, separately for each
+similarity type. Its outputs are the model- and stimulus-level RSA plots and the comparison of
+the coefficients across similarity types. The statistic and its null are in
+[`statistics.md`](statistics.md), section 6.
+
+- **`compute_spearman_alignment_with_empirical_p_value.py`** computes the model-level and
+  stimulus-level RSA coefficients between the brain and model similarity matrices, with the
+  relabelling null of the model-level coefficient.
+- **`aggregate_all_spearman_outputs.py`** gathers the model-level results over datasets, models,
+  stimulus types and similarity types into one table with the observed coefficients, the null
+  statistics and the uncorrected empirical p-values.
+
+## 8. Additional tests
+
+Each additional test has its own `Snakefile` under `workflow/additional_tests/`, reads the outputs
+of the main workflow and recomputes nothing upstream; the definitions they share are in
+[`additional_tests.smk`](../../workflow/additional_tests/additional_tests.smk). How to run them,
+their settings and their outputs are in the [additional-tests guide](../guides/additional_tests.md).
+
+### 8.1 Layer-depth test
+
+[`workflow/additional_tests/layer_depth/Snakefile`](../../workflow/additional_tests/layer_depth/Snakefile),
+with its settings in [`config/layer_depth.yaml`](../../config/layer_depth.yaml): the relative
+depths, the two story datasets and the 24 language models. Every other setting comes from
+`config/config.yaml`. The test adds no analysis script: it runs the main workflow once per depth,
+in its own working directory `results/tests/layer_depth_<D>/` (`<D>` is the depth in percent).
+
+- **Rule `run_layer_depth`** links the working directory of one depth to the project's `config/`,
+  `resources/` and `workflow/` folders and to the existing whole-cortex and language-region brain
+  results of the two datasets, then runs the main workflow there with `relative_depth` set to the
+  depth and the test configuration as an overlay. The inner run may execute only the model-side
+  rules, from embedding extraction to the aggregated nearest-neighbour and RSA tables, and the
+  model-size rule `plot_alignment_enrichment_model_size`; the linked brain results are read but
+  never recomputed or overwritten, and a missing brain file stops the run. Each depth writes the
+  whole-cortex and language-region summary tables (section 9) and its model-size table under its
+  own `results/tsv_summaries/`.
+- **Rule `layer_depth_model_size`** gathers the model-size tables of the four depths, with the
+  final-layer rows of the main table for the two story datasets and the language models, into
+  `results/tests/layer_depth_model_size_within_family_spearman.tsv`, with a `relative_depth`
+  column equal to 1 for the final layer.
+- **Configuration key `relative_depth`** is `null` in the main analysis and set only by this test.
+  When it is a number f in (0, 1], the `get_embeddings` rule passes it to `get_embeddings.py`,
+  which keeps the block round(fL), with halves rounded up, and applies the model's final
+  normalisation layer to every token of that block before pooling (details in
+  [`model_embeddings.md`](model_embeddings.md)). When it is `null`, the rule's command is
+  unchanged, so the main analysis' embeddings are not recomputed.
+
+### 8.2 Regional crossover test
+
+[`workflow/additional_tests/regional_crossover/Snakefile`](../../workflow/additional_tests/regional_crossover/Snakefile),
+with its settings in [`config/regional_crossover.yaml`](../../config/regional_crossover.yaml): the
+similarity type (Spearman), and the number of bootstrap iterations, the random seed and the
+interval percentiles, shared by every dataset. It reads the brain and model nearest-neighbour
+files of the main workflow at their stored, largest k. The method and its limits are in
+[`regional_crossover.md`](regional_crossover.md).
+
+- **`regional_crossover_caption_scene.py`** computes, on Caption Scene, the stimulus-level
+  enrichments of the vision and language models in the visual and language regions, the four
+  cells of the crossover, the median enrichment of each model family in the visual region, and
+  the stimulus bootstrap of the contrast A − C and of the interaction (A + D) − (B + C).
+- **`regional_crossover_region_vs_whole_cortex.py`** computes, for each dataset with a single
+  stimulus type (Narratives, Nature Stories and NSD, read from the configuration), the enrichment
+  of that type's models in the matching region and in the whole cortex, and the stimulus bootstrap
+  of their difference.
+
+### 8.3 Other additional tests
+
+Each has one `Snakefile` and one script, and its settings in a file of `config/` with the test's
+name. What they compute, and their results, are in [`statistics.md`](statistics.md), section 8,
+and, for the image overlap, in [`fmri_preprocessing.md`](fmri_preprocessing.md).
+
+- **`narratives_dependencies`** (`narratives_dependencies.py`): the Narratives dependency checks of
+  the whole-cortex RSA: the restricted permutations, the 72 representative subsets, the RSA
+  without within-block pairs or after leaving out tasks or blocks, and how far each task stands
+  apart from the others.
+- **`duration_length_controls`** (`duration_length_controls.py`): partial RSA controlling for story
+  duration and token count in both story datasets, and the association of duration with the
+  brain and model geometries and with mean ISC.
+- **`similarity_type_check`** (`similarity_type_check.py`): the Narratives local alignment of the
+  language models recomputed without the highest-ISC parcels, after a log transform of the ISC,
+  and with the ISC recomputed from subsampled participants.
+- **`image_overlap`** (`image_overlap.py`): the COCO images shared by the retained NSD and Caption
+  Scene stimuli, matched by COCO image identifier.
+
+### 8.4 Running the tests
+
+`run_additional_test.sh`, at the project root, runs one additional test, all of them, or the
+model-size analysis at the final layer and at every depth of the layer-depth test. An optional
+flag recomputes a test's results even when they are up to date; because each test's `Snakefile`
+defines only its own rules, this never recomputes the main workflow. The script is listed in
+`.gitignore`, so it is not in the published repository.
+
+## 9. Summary tables
+
+The summary tables are in `results/tsv_summaries/`.
+
+- Brain-model tables without a suffix use the 200-parcel whole-cortex ISC; tables ending in
+  `_language.tsv` use the 17-parcel language region and tables ending in `_vision.tsv` the
+  29-parcel visual region. The suffix names the brain representation, while the `stimuli_type`
+  column names the model's input; in the current workflow the two coincide by construction, but
+  they are distinct quantities. The region tables come from similarities recomputed on the
+  reduced vectors, not from filtering rows of the whole-cortex tables.
+- The tables have no brain-region text column and no stored number of parcels. They hold
+  empirical p-values but no q-values: Benjamini-Hochberg q-values, enrichment ratios, significance
+  marks and plot transforms are computed downstream, with the functions of `compute_statistics.py`
+  and `compute_alignment_enrichment.py` (section 11), so the figures and the article's numbers are
+  all derived from the same stored outputs.
+- There are no region versions of the model-model table, since model-model alignment involves no
+  brain representation. The model-model table is recognisable by its `model_1`, `model_2`,
+  `stimuli_type_1` and `stimuli_type_2` columns.
+- Names such as `spearman_alignment` and `all_spearman_alignment_scores.tsv` refer to the RSA and
+  are kept for compatibility; on these pages and in the article, "Spearman similarity" is one of
+  the three similarity types, and the RSA is the Spearman rank correlation of two similarity
+  structures.
+
+## 10. Visualisation
+
+[`workflow/visualisation/Snakefile`](../../workflow/visualisation/Snakefile) turns the summary
+tables into the figures comparing models, datasets, similarity types and k. What every figure
+shows and its layout conventions (error bars, reference lines, asterisks, box plots, scales,
+model order and colours) are in [`statistics.md`](statistics.md), section 7.
+
+- **`plot_alignment_heatmap.py`** draws the heatmaps of the mean brain-model and model-model
+  alignment.
+- **`plot_empirical_p_value_heatmap.py`** draws the heatmaps of the empirical p-values of
+  brain-model and model-model alignment for one dataset, similarity type and k.
+- **`plot_concept_alignment_boxplot.py`** draws the stimulus-level raw alignment as box plots with
+  deterministically jittered points and a dashed line at the chance level k/(N − 1).
+- **`plot_concept_alignment_enrichment_boxplot.py`** draws the stimulus-level enrichment relative
+  to the relabelling null, as box plots with jittered points.
+- **`plot_brain_model_alignment_enrichment_lineplot.py`** draws the model-level enrichment.
+- **`plot_brain_model_alignment_lineplot.py`** draws the model-level raw alignment.
+- **`plot_spearman_alignment.py`** draws the RSA: a line plot of the model-level coefficients and
+  box plots with jittered points of the stimulus-level ones.
+- **`plot_similarity_comparison_lineplot.py`** puts the model-level series of the three similarity
+  types in one panel.
+- **`plot_alignment_enrichment_model_size.py`**, run by the rule
+  `plot_alignment_enrichment_model_size`, relates model-level enrichment to parameter count within
+  each model family, draws the model-size line plots and writes the within-family Spearman
+  correlations to `results/tsv_summaries/model_size_within_family_spearman.tsv`. The layer-depth
+  test runs the same rule at every depth (section 8.1).
+
+## 11. Shared libraries
+
+Functions used by more than one sub-project are in
+[`workflow/libraries/`](../../workflow/libraries/), so that equivalent analyses use the same code
+for brain, model and model-model comparisons.
+
+- **`compute_alignment.py`**: the neighbourhood-alignment functions.
+- **`compute_nearest_neighbours.py`**: the nearest-neighbour operations; ties at the k-th position
+  follow the order returned by `argpartition`.
+- **`compute_similarity.py`**: the similarity functions and their normalisations, and
+  `capped_embedding_matrix()`, which clips every model vector to ±c before any similarity is
+  computed (c is the mean over stimuli of each vector's 95th percentile of absolute values). It is
+  used by `compute_llm_nearest_neighbours.py`, `compute_relabelled_alignment.py` and
+  `compute_spearman_alignment_with_empirical_p_value.py`, so the observed neighbours, the
+  relabelled neighbours and the RSA use the same clipped vectors. Brain vectors are not clipped.
+- **`compute_statistics.py`**: the upper-tail empirical p-value (1 + c)/(1 + R), where c is the
+  number of relabelled statistics at least as large as the observed one, counted by the calling
+  script; the Benjamini-Hochberg step-up procedure, with q-values capped at 1; and a validated
+  reader of the model-level empirical p-values of the summary table, used by the plots.
+- **`fmri_processing.py`**: the parcel-extraction operations shared by the dataset branches.
+- **`compute_isc.py`**: loads and validates the parcel time series, truncates them when the
+  Narratives branch asks for it, averages repeated runs or presentations within subject, and
+  computes the leave-one-subject-out Pearson ISC from centred sums; a constant time course raises
+  an error instead of a fallback value.
+- **`manage_model_metadata.py`**: parses the configured parameter counts, finds each model's
+  family from its identifier, builds model labels and orders the models by family and parameter
+  count for the plots.
+- **`validate_data.py`**: validation of tabular and similarity data.
+- **`visualisation_utils.py`**: small helpers of the plotting scripts: q-value significance labels,
+  contrasting annotation colours and deterministic jitter.
+- **`aggregate_alignment_scores.py`**: validates and combines the stimulus-level empirical and
+  hypergeometric outputs, derives the model-level statistics from complete relabellings, and
+  serves both the brain-model and the model-model tables.
+- **`compute_alignment_enrichment.py`**: model- and stimulus-level enrichment with a common
+  model-specific empirical-null denominator, and the null variability and shared enrichment axis
+  used by the plots.
+- **`compute_relabelled_alignment.py`**: the relabelling engine of the nearest-neighbour tests; it
+  recomputes neighbours within the shared stimulus set and reuses each permutation for every
+  configured k.
+- **`relabelled_rsa.py`**: the RSA helpers of the additional tests: brain and capped model
+  similarity matrices read as the RSA rule reads them, rank transforms, relabelled coefficients,
+  the permutation stream, and a check that every recomputed coefficient matches the published one
+  within 1e-5.
+- **`path_metadata.py`**: parses dataset, model, stimulus type, similarity type and k from output
+  paths and pairs observed with relabelled results.
+- **`parquet_io.py`**: reading and writing the Parquet tables of the ISC, similarity and region
+  intermediates.
+- **`spearman_scores.py`**: computes and validates RSA scores and their relabelled counterparts.
+- **`code_version.py`**: hashes the rule-writing functions and scripts, with the project libraries
+  they import, so that Snakemake reruns a job when its code changes (see the
+  [running guide](../guides/running_and_troubleshooting.md), section 2).
+
+## 12. Sources
+
+Taken from Appendix A ("Workflow Implementation and Script Inventory") of the manuscript draft of
+2026-12-09, which was written from the code. On 2026-12-10 the list of scripts was checked against
+the files tracked at commit `20d9d89` (the same code as `2ad6172`): every script and library is
+listed, and `relabelled_rsa.py`, missing from the appendix, was added from its code. The other
+descriptions were not checked against the code again.
+
+## Changes
+
+### 2026-12-10 12:00 — page created
+
+The workflow and script inventory moved here from Appendix A of the manuscript, which is to be
+removed from the article. Method details that already had a home are linked instead of copied.
+`relabelled_rsa.py` was added, and the page notes that `run_additional_test.sh` is not tracked
+in git.

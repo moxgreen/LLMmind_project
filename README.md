@@ -63,6 +63,9 @@ the pipeline:
   — the regional crossover test, a collaborator's analysis: every model class in
   every brain region on Caption Scene, and region vs whole cortex on Narratives,
   Nature Stories and NSD, with its limits
+- [`docs/reference/workflow_implementation.md`](docs/reference/workflow_implementation.md)
+  — how the workflow is put together: each sub-project's Snakefile, and what
+  every script, rule and shared library module does
 - [`docs/reference/clean_run_duration.md`](docs/reference/clean_run_duration.md)
   — how long a clean run takes on node5 (about 33 h), rule by rule
 - [`docs/changelog/developers/`](docs/changelog/developers/) and

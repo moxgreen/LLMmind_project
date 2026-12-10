@@ -19,10 +19,12 @@ rule narratives_dependencies:
         spearman_summary = SPEARMAN_SUMMARY,
         alignment_summary = ALIGNMENT_SUMMARY
     output:
-        restricted_permutations = f"{OUTPUT_DIR}/restricted_permutations.tsv",
-        leave_out = f"{OUTPUT_DIR}/leave_out.tsv",
-        unit_distinctness = f"{OUTPUT_DIR}/unit_distinctness.tsv",
-        leave_out_nearest_neighbours = f"{OUTPUT_DIR}/leave_out_nearest_neighbours.tsv"
+        model_level_restricted_permutations = f"{OUTPUT_DIR}/model_level_restricted_permutations.tsv",
+        model_level_leave_out = f"{OUTPUT_DIR}/model_level_leave_out.tsv",
+        summary_leave_out = f"{OUTPUT_DIR}/summary_leave_out.tsv",
+        model_level_leave_out_nearest_neighbours = f"{OUTPUT_DIR}/model_level_leave_out_nearest_neighbours.tsv",
+        summary_leave_out_nearest_neighbours = f"{OUTPUT_DIR}/summary_leave_out_nearest_neighbours.tsv",
+        unit_distinctness = f"{OUTPUT_DIR}/unit_distinctness.tsv"
     params:
         models = LANGUAGE_MODELS,
         unit_blocks = [
@@ -50,8 +52,10 @@ rule narratives_dependencies:
                 --similarity_types {params.similarity_types} \
                 --number_of_relabellings {params.number_of_relabellings} \
                 --random_seed {params.random_seed} \
-                --restricted_permutations {output.restricted_permutations:q} \
-                --leave_out {output.leave_out:q} \
-                --unit_distinctness {output.unit_distinctness:q} \
-                --leave_out_nearest_neighbours {output.leave_out_nearest_neighbours:q}
+                --model_level_restricted_permutations {output.model_level_restricted_permutations:q} \
+                --model_level_leave_out {output.model_level_leave_out:q} \
+                --summary_leave_out {output.summary_leave_out:q} \
+                --model_level_leave_out_nearest_neighbours {output.model_level_leave_out_nearest_neighbours:q} \
+                --summary_leave_out_nearest_neighbours {output.summary_leave_out_nearest_neighbours:q} \
+                --unit_distinctness {output.unit_distinctness:q}
         """

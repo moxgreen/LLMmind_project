@@ -130,8 +130,11 @@ separately.** The families are:
 | Spearman | model-level Spearman p-value of every model, for one (dataset, similarity) | the two Spearman plots |
 
 There is no correction across *k* values, datasets or similarity types: the *k* values are a
-sensitivity analysis, and each configuration is reported on its own. The summary TSVs contain the
-uncorrected p-values only. The per-concept p-values are not corrected and not shown as asterisks.
+sensitivity analysis, and each configuration is reported on its own. The `all_*.tsv` summary
+tables contain the uncorrected p-values only. The `summary_*.tsv` tables, written by the
+`summarise_alignment_scores` rule, apply these same families: for each family they count the
+tests with p < 0.05 and q < 0.05, split by stimulus type (stimulus-type combination for model
+pairs), so their counts agree with the plots' asterisks. The per-concept p-values are not corrected and not shown as asterisks.
 
 The region analyses (language and visual region, see [`brain_regions.md`](brain_regions.md)) form
 families of their own: a region's brain-model and Spearman families hold only the models of its
@@ -649,3 +652,9 @@ Section 8, "Dependencies between the Narratives units", said that the nearest-ne
 not been repeated without the Shapes units. The Narratives dependency test now repeats the
 model-level nearest-neighbour test at *k* = 5 without them; its result and the shift of the null
 with fewer units are given after the leave-out table, and the opening paragraph summarises it.
+
+### 2026-12-10 16:05 — summary tables over the models
+
+Section 5: the new `summary_*.tsv` tables count the tests with p < 0.05 and q < 0.05 with the same
+Benjamini-Hochberg families as the plots; the statement that the summary tables hold uncorrected
+p-values only now applies to the `all_*.tsv` tables.

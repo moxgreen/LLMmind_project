@@ -345,14 +345,23 @@ The summary tables are in `results/tsv_summaries/`.
   column names the model's input; in the current workflow the two coincide by construction, but
   they are distinct quantities. The region tables come from similarities recomputed on the
   reduced vectors, not from filtering rows of the whole-cortex tables.
-- The tables have no brain-region text column and no stored number of parcels. They hold
-  empirical p-values but no q-values: Benjamini-Hochberg q-values, enrichment ratios, significance
+- The `all_*.tsv` tables have no brain-region text column and no stored number of parcels. They
+  hold empirical p-values but no q-values: Benjamini-Hochberg q-values, enrichment ratios, significance
   marks and plot transforms are computed downstream, with the functions of `compute_statistics.py`
   and `compute_alignment_enrichment.py` (section 11), so the figures and the article's numbers are
   all derived from the same stored outputs.
 - There are no region versions of the model-model table, since model-model alignment involves no
   brain representation. The model-model table is recognisable by its `model_1`, `model_2`,
   `stimuli_type_1` and `stimuli_type_2` columns.
+- **`alignment_summaries/`** ([`Snakefile`](../../workflow/alignment_summaries/Snakefile)): the
+  rule `summarise_alignment_scores` (wildcards `table` = `model_brain`, `spearman` or
+  `model_model`, and `region_suffix`) runs `summarise_alignment_scores.py` on
+  `all_<table>_alignment_scores<suffix>.tsv` and writes `summary_<table>_alignment_scores<suffix>.tsv`.
+  The script pivots the long table to one row per model (or model pair), computes BH q-values
+  within each family of [`statistics.md`](statistics.md), section 5, and writes one row per family
+  and stimulus type (for model pairs, the stimulus types sorted and joined, e.g.
+  `language-vision`): the median, minimum and maximum of the observed score and of the null mean,
+  `tests`, `tests_p05` and `tests_q05`.
 - Names such as `spearman_alignment` and `all_spearman_alignment_scores.tsv` refer to the RSA and
   are kept for compatibility; on these pages and in the article, "Spearman similarity" is one of
   the three similarity types, and the RSA is the Spearman rank correlation of two similarity
@@ -442,6 +451,9 @@ for brain, model and model-model comparisons.
   filesystem, avoiding a deadlock at interpreter exit.
 - **`spearman_scores.py`**: reads and validates the model- or stimulus-level RSA tables of one
   dataset for the plots, with a label naming each model and stimulus type.
+- **`summarise_model_level.py`**: `summarise_model_level()`, which summarises a model-level table
+  over its models (median, minimum and maximum of each statistic, tests, tests with p < 0.05 and
+  q < 0.05); used by the summary rule and the Narratives dependency test.
 - **`code_version.py`**: hashes the rule-writing functions and scripts, with the project libraries
   they import, so that Snakemake reruns a job when its code changes (see the
   [running guide](../guides/running_and_troubleshooting.md), section 2).
@@ -479,3 +491,8 @@ stimulus retention of both manifests, the field-of-view threshold, the boundary 
 relabelling of each null, the clipping and quantisation of the model side, the RSA null at both
 levels, the checks against the published results in the additional tests, and the plotting and
 library helpers. The section on the local script that ran the tests is removed.
+
+### 2026-12-10 16:05 — summary tables over the models
+
+Section 9 describes the new `alignment_summaries/` sub-project and its `summary_*.tsv` tables;
+section 11 the new library `summarise_model_level.py`.

@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -237,7 +237,7 @@ def main():
                         required = True)
     parser.add_argument("--stimuli",
                         required = True)
-    parser.add_argument("--models_output",
+    parser.add_argument("--model_level_partial_rsa",
                         required = True)
     parser.add_argument("--brain_duration",
                         required = True)
@@ -250,7 +250,7 @@ def main():
     )
     outputs = {
         args.stimuli: [],
-        args.models_output: [],
+        args.model_level_partial_rsa: [],
         args.brain_duration: [],
         args.mean_isc: [],
     }

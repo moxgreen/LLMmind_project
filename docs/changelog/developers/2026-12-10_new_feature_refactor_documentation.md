@@ -5,7 +5,9 @@
 - New reference page: workflow implementation and script inventory (documentation)
 - Narratives dependency test: nearest-neighbour alignment without the Shapes units (new_feature, documentation)
 - Similarity-type test reads the alignment summary path from the shared constant (refactor)
+- Additional tests: model-level and summary tables (new_feature, refactor, documentation)
 - Workflow implementation page: every description checked against the code (documentation)
+- Main pipeline: summary tables over the models (new_feature, refactor, documentation)
 - Local run scripts no longer mentioned in the documentation (documentation)
 - Documentation checked against the code and the results: five corrections (documentation)
 
@@ -112,6 +114,62 @@ Kind: refactor
 
 ---
 
+## 15:49 — Additional tests: model-level and summary tables
+
+Kind: new_feature, refactor, documentation
+
+Naming rule for the test outputs: `model_level_<name>.tsv` holds one row per model (and per check,
+condition, subset or draw), `summary_<name>.tsv` its aggregate over the models.
+
+- `narratives_dependencies.py`:
+  - `test_units` also returns `p`.
+  - `summarise(model_level, keys, statistics)` replaces the old per-check `summarise`: it groups
+    the model-level rows by `keys` and returns median / minimum / maximum of each statistic,
+    `tests` (non-empty p), `tests_p05` and `tests_q05`.
+  - `leave_out_checks` returns the model-level rows (`check`, `subset`, `similarity_type`, `model`,
+    `units`, `pairs`, `rho`, `p`, `q`; `subset` names the chosen block units of the 72
+    one-unit-per-block subsets; p and q are empty for the check without within-block pairs).
+  - `leave_out_nearest_neighbours` returns the model-level rows (`check`, `similarity_type`,
+    `model`, `units`, `alignment`, `null_mean_alignment`, `p`, `q`).
+  - Arguments `--restricted_permutations`, `--leave_out` and `--leave_out_nearest_neighbours` are
+    replaced by `--model_level_restricted_permutations`, `--model_level_leave_out`,
+    `--summary_leave_out`, `--model_level_leave_out_nearest_neighbours` and
+    `--summary_leave_out_nearest_neighbours`.
+- `similarity_type_check.py`: new `--model_level_alignment` (the per-model rows `condition`,
+  `draw`, `similarity_type`, `model`, `observed`, `p`, `q`); `--summary` renamed
+  `--summary_alignment`.
+- `duration_length_controls.py`: `--models_output` renamed `--model_level_partial_rsa`.
+- Snakefiles of the three tests: outputs renamed and added to match.
+- Summary column changes: `significant_tests` → `tests_q05` and new `tests_p05` in the leave-out RSA
+  summary; `models_p05` / `models_q05` → `tests_p05` / `tests_q05`, new `tests` and minimum /
+  maximum columns in the nearest-neighbour summary.
+- Output files: `restricted_permutations.tsv` → `model_level_restricted_permutations.tsv`,
+  `leave_out.tsv` → `model_level_leave_out.tsv` + `summary_leave_out.tsv`,
+  `leave_out_nearest_neighbours.tsv` → `model_level_…` + `summary_…`, `models.tsv` →
+  `model_level_partial_rsa.tsv`, `summary.tsv` → `model_level_alignment.tsv` +
+  `summary_alignment.tsv`. The five old files were deleted in this working copy after the
+  comparison below.
+- Documentation: `docs/guides/additional_tests.md` (naming rule in the introduction, output lists of
+  sections 2–4, run time of section 2, new "Leftover outputs from older versions" section).
+  `.claude/SUGGESTIONS/LLMmind_project.md` I23 points to the new file name.
+
+### Context
+
+- Request: the developer asked to save every model's result, not only medians, with existing file
+  names holding the per-model results and a separate set of summary files; then fixed the
+  `model_level_` / `summary_` names, also for the already per-model tables.
+- Files changed: the three scripts and three Snakefiles above, `docs/guides/additional_tests.md`,
+  `docs/AI_USAGE.md`, both changelogs of the day.
+- Verification: the three tests ran on the frontend (similarity type 58 s, duration 170 s,
+  dependencies 150 s). The renamed `model_level_restricted_permutations.tsv`,
+  `model_level_partial_rsa.tsv` and `summary_alignment.tsv` and all unchanged outputs are
+  byte-identical to the previous ones. Every check, unit, pair, median / minimum / maximum ρ and
+  count of `summary_leave_out.tsv` and every median and count of
+  `summary_leave_out_nearest_neighbours.tsv` equals the previous tables (78 and 6 rows).
+  Model-level sizes: 6,984, 144 and 1,656 rows.
+
+---
+
 ## 16:00 — Workflow implementation page: every description checked against the code
 
 Kind: documentation
@@ -152,6 +210,57 @@ Kind: documentation
   relabelling, RSA, the libraries those use), the code was read in full; the plotting scripts,
   `visualisation_utils.py` and the additional-test scripts were checked through their functions,
   comments and outputs.
+
+---
+
+## 16:05 — Main pipeline: summary tables over the models
+
+Kind: new_feature, refactor, documentation
+
+- New sub-project `workflow/alignment_summaries/`, included from `workflow/Snakefile` after
+  `spearman_alignment/`. Its `Snakefile` defines `ALIGNMENT_SUMMARIES` (added to `rule all` as
+  `alignment_summaries`) and the rule `summarise_alignment_scores`: input
+  `results/tsv_summaries/all_{table}_alignment_scores{region_suffix}.tsv`, output
+  `results/tsv_summaries/summary_{table}_alignment_scores{region_suffix}.tsv`, `table` constrained
+  to `model_brain|spearman|model_model`, `code = code_version(...)` param, environment
+  `llm_mind_alignment_environment.yaml`. Seven outputs: brain-model and Spearman for the whole
+  cortex and both regions, model-model for the whole cortex.
+- `scripts/summarise_alignment_scores.py`: `TABLES` holds per table the BH family (brain-model and
+  model-model: dataset, similarity type, *k*; Spearman: dataset, similarity type), the split
+  column (`stimuli_type`; for model pairs `stimuli_types`, the two stimulus types sorted and joined
+  with `-`), the model-level p-value (`model_level_empirical_p_value` /
+  `empirical_upper_tail_p_value`) and the summarised statistics (observed score and null mean).
+  `model_level_table()` pivots the long table; q-values come from
+  `compute_statistics.benjamini_hochberg` per family.
+- New library `workflow/libraries/summarise_model_level.py` with `summarise_model_level()`, moved
+  out of `narratives_dependencies.py` (which now imports it). It is a new module rather than an
+  addition to `compute_statistics.py` because `code_version` hashes every imported library file:
+  changing `compute_statistics.py` would rerun every rule whose script imports it.
+- No existing output or rule changed: the existing `all_*.tsv` tables and the plots are not
+  rerun.
+- Documentation: `README.md` (layout, module description, outputs), `docs/reference/statistics.md`
+  section 5, `docs/reference/workflow_implementation.md` sections 9 and 11,
+  `docs/reference/study_overview.md` section 6, `docs/reference/brain_regions.md` (table of region
+  outputs).
+
+### Context
+
+- Request: the developer asked whether the main pipeline should have summaries of its summary
+  tables, including model-model, mimicking the brain-model case, and approved the rule.
+- Files changed: `workflow/Snakefile`, the two new `alignment_summaries/` files, the new library,
+  `narratives_dependencies.py`, the documentation pages above, `docs/AI_USAGE.md`, both changelogs
+  of the day.
+- Verification: the seven summaries were built with
+  `snakemake <the seven summary files> --allowed-rules summarise_alignment_scores --use-conda --cores 1`
+  (2 min 45 s). A plain `snakemake -n` plans a full rerun on this working copy, because the
+  environment definition of six upstream rules changed since their last run (dataset processing,
+  `download_pretrained_llm`); this predates the change and was not acted on. Totals match the
+  manuscript: whole-cortex brain-model 333 of 612 with p < 0.05 and 267 with q < 0.05 (241 of them
+  Caption Scene), RSA 127 of 300 with p < 0.05; Narratives *k* = 5 gives 4 / 9 / 23 and
+  0 / 0 / 23, Narratives RSA 24 / 24 / 24, Nature Stories Spearman *k* = 3 gives 3. The region
+  totals (language 69, visual 122 with q < 0.05) were not compared with a documented value. The
+  Narratives dependency test was rerun with `--forceall` after moving the helper: all six outputs
+  are byte-identical.
 
 ---
 

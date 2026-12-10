@@ -98,6 +98,8 @@ are the same as for the whole cortex.
 | `results/spearman_alignment_scores/` | `results/spearman_alignment_scores_language/` | `results/spearman_alignment_scores_vision/` |
 | `results/tsv_summaries/all_model_brain_alignment_scores.tsv` | `..._language.tsv` | `..._vision.tsv` |
 | `results/tsv_summaries/all_spearman_alignment_scores.tsv` | `..._language.tsv` | `..._vision.tsv` |
+| `results/tsv_summaries/summary_model_brain_alignment_scores.tsv` | `..._language.tsv` | `..._vision.tsv` |
+| `results/tsv_summaries/summary_spearman_alignment_scores.tsv` | `..._language.tsv` | `..._vision.tsv` |
 | `results/pictures/<plot folder>/` | `results/pictures/<plot folder>_language/` | `results/pictures/<plot folder>_vision/` |
 
 - A `_language` result holds only the language models and the datasets with language stimuli; a
@@ -167,3 +169,7 @@ comparison is confounded by atlas fit. Raised by a collaborator; no code or resu
 
 The introduction now says, at the first mention, that the language region combines language and
 auditory parcels. Wording only.
+
+### 2026-12-10 16:05 — summary tables over the models
+
+The table of region outputs lists the region versions of the new `summary_*.tsv` tables.

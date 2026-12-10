@@ -95,6 +95,7 @@ workflow/
   llm_mind_alignment/       Brain-model alignment scoring and significance testing
   llm_llm_alignment/        Model-model alignment scoring
   spearman_alignment/       Spearman rank-correlation alignment (model- and concept-level)
+  alignment_summaries/      Summaries over the models of the model-level summary tables
   visualisation/            Plotting rules (heatmaps, line plots, boxplots)
   additional_tests/         Tests outside the main pipeline, one folder and
                              Snakefile per test: layer_depth/,
@@ -173,6 +174,12 @@ stimuli a language model is also compared with a vision model.
 A complementary alignment metric: the Spearman rank correlation between the
 brain's and the model's similarity structures, at model and concept level,
 with empirical significance testing.
+
+### `alignment_summaries/`
+
+Summarises each model-level summary table over its models: per configuration and stimulus type,
+the median, minimum and maximum score and the number of tests significant before and after
+Benjamini-Hochberg correction (see [`statistics.md`](docs/reference/statistics.md), section 5).
 
 ### `visualisation/`
 
@@ -436,6 +443,11 @@ combined summary tables have a `similarity_type` column instead.
   `model_level_empirical_p_value` in the two alignment tables and
   `empirical_upper_tail_p_value` in the Spearman table. Their columns and which p-values are tests
   are described in [`statistics.md`](docs/reference/statistics.md).
+- `results/tsv_summaries/summary_model_brain_alignment_scores.tsv`,
+  `summary_model_model_alignment_scores.tsv`, `summary_spearman_alignment_scores.tsv` (and the
+  `_language` / `_vision` versions of the brain-model and Spearman ones) — one row per
+  configuration and stimulus type: median, minimum and maximum score over the models, and the
+  number of tests with p < 0.05 and with Benjamini-Hochberg q < 0.05.
 - `results/tsv_summaries/model_size_within_family_spearman.tsv` — Spearman's ρ
   of the enrichment against parameter count within each model family, per
   dataset, similarity type and *k* (section 8 of

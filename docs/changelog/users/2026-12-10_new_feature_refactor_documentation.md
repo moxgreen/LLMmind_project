@@ -5,7 +5,9 @@
 - New page describing every script of the workflow (documentation)
 - Narratives: nearest-neighbour alignment without the two Shapes stories (new_feature, documentation)
 - Internal tidy-up of the similarity-type test (refactor)
+- Additional tests: every model's result saved, and summary tables renamed (new_feature, refactor, documentation)
 - The new page was checked against the code (documentation)
+- Main pipeline: summary tables over the models (new_feature, refactor, documentation)
 - How to run the additional tests (documentation)
 - Corrections after a check of the documentation (documentation)
 
@@ -59,6 +61,30 @@ same file and gives the same results, and there is nothing to rerun.
 
 ---
 
+## 15:49 — Additional tests: every model's result saved, and summary tables renamed
+
+Kind: new_feature, refactor, documentation
+
+The additional tests now save the result of every model, not only medians and counts, and their
+tables follow one naming rule: `model_level_<name>.tsv` has one row per model, and
+`summary_<name>.tsv` summarises it over the models (median, minimum, maximum, number of tests and
+how many have p < 0.05 and q < 0.05).
+
+What is new or renamed, in `results/tests/`:
+
+- Narratives dependency test: `model_level_leave_out.tsv` and `summary_leave_out.tsv` (was
+  `leave_out.tsv`); `model_level_leave_out_nearest_neighbours.tsv` and
+  `summary_leave_out_nearest_neighbours.tsv`; `model_level_restricted_permutations.tsv` (was
+  `restricted_permutations.tsv`).
+- Duration and length test: `model_level_partial_rsa.tsv` (was `models.tsv`).
+- Similarity-type test: `model_level_alignment.tsv` (new) and `summary_alignment.tsv` (was
+  `summary.tsv`).
+
+No number changed. Rerun the three tests to get the new files; the old files can then be deleted
+(listed in `docs/guides/additional_tests.md`, "Leftover outputs from older versions").
+
+---
+
 ## 16:00 — The new page was checked against the code
 
 Kind: documentation
@@ -67,6 +93,37 @@ Every description on [`docs/reference/workflow_implementation.md`](../../referen
 was compared with the script it describes. A few were wrong (for example, the brain-side table
 keeps each stimulus's 200 ISC values in one column, not one column per parcel) and are corrected;
 many now say more precisely what the script checks and when it stops.
+
+---
+
+## 16:05 — Main pipeline: summary tables over the models
+
+Kind: new_feature, refactor, documentation
+
+The main pipeline now also writes, next to each table in `results/tsv_summaries/`, a summary
+table over the models:
+
+- `summary_model_brain_alignment_scores.tsv` (and `_language`, `_vision`): nearest-neighbour
+  alignment;
+- `summary_spearman_alignment_scores.tsv` (and `_language`, `_vision`): RSA;
+- `summary_model_model_alignment_scores.tsv`: model-model alignment, split into language-language,
+  vision-vision and language-vision pairs.
+
+Each row is one configuration (dataset, similarity type and, for nearest-neighbour alignment, *k*)
+and stimulus type. It gives the median, minimum and maximum score over the models, the median,
+minimum and maximum chance level, the number of tests, and how many have p < 0.05 and q < 0.05
+after Benjamini-Hochberg correction. The correction is the one used for the asterisks in the plots,
+so the counts agree with the figures. Use these tables for counts such as "how many models survive
+correction" instead of counting by hand.
+
+To build only these tables without rerunning anything else:
+
+```bash
+snakemake results/tsv_summaries/summary_model_brain_alignment_scores.tsv --allowed-rules summarise_alignment_scores --use-conda --cores 1
+```
+
+(list the other summary files in the same command to build them too). A full run builds them
+automatically.
 
 ---
 

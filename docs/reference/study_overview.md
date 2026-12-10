@@ -149,6 +149,9 @@ Hardware and run time: one NVIDIA RTX A5000 (24 GB); a clean run takes about 33 
   `all_model_model_alignment_scores.tsv` (model-model) and `all_spearman_alignment_scores.tsv`
   (RSA), each also with `_language` and `_vision` versions for the regions; their columns and
   which p-values are tests: [`statistics.md`](statistics.md), section 3;
+- `results/tsv_summaries/summary_*.tsv`, the same results summarised over the models of each
+  configuration (median, minimum and maximum score, tests with p < 0.05 and q < 0.05): the source
+  for counts such as "how many models survive correction";
 - `results/tsv_summaries/model_size_within_family_spearman.tsv`, the model-size analysis
   ([`statistics.md`](statistics.md), section 8, "Model size");
 - the figures under `results/pictures/` ([`statistics.md`](statistics.md), section 7).
@@ -405,6 +408,10 @@ The additional tests are named as tests (robustness tests, regional crossover te
 ### 2026-12-10 12:00 — workflow implementation page
 
 Section 5 links to the new [`workflow_implementation.md`](workflow_implementation.md), which holds the workflow and script inventory that the manuscript's Appendix A held until it was taken out of the article.
+
+### 2026-12-10 16:05 — summary tables over the models
+
+Section 6 lists the new `summary_*.tsv` tables as the source of counts of significant models.
 
 ### 2026-12-10 17:00 — corrections from a check against the code and the results
 

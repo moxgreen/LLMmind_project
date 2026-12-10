@@ -1,0 +1,36 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+SUMMARISE_ALIGNMENT_SCORES_SCRIPT = "workflow/alignment_summaries/scripts/summarise_alignment_scores.py"
+
+# the summaries of the model-level tables: brain-model and Spearman on the whole cortex and
+# each region, model-model on the whole cortex only
+ALIGNMENT_SUMMARIES = [
+    f"{TSV_SUMMARIES_DIR}/summary_{table}_alignment_scores{region_suffix}.tsv"
+    for table, region_suffixes in [
+        ("model_brain", REGION_SUFFIXES),
+        ("spearman", REGION_SUFFIXES),
+        ("model_model", [""]),
+    ]
+    for region_suffix in region_suffixes
+]
+
+rule summarise_alignment_scores:
+    # the median, minimum and maximum of each model-level score over the models of one
+    # configuration and stimulus type, with the tests with p < 0.05 and BH q < 0.05
+    input:
+        model_level_scores = TSV_SUMMARIES_DIR + "/all_{table}_alignment_scores{region_suffix}.tsv"
+    output:
+        summary = TSV_SUMMARIES_DIR + "/summary_{table}_alignment_scores{region_suffix}.tsv"
+    wildcard_constraints:
+        table = "model_brain|spearman|model_model"
+    params:
+        code = code_version(SUMMARISE_ALIGNMENT_SCORES_SCRIPT)
+    conda:
+        "../llm_mind_alignment/envs/llm_mind_alignment_environment.yaml"
+    shell:
+        r"""
+            python3 {SUMMARISE_ALIGNMENT_SCORES_SCRIPT:q} \
+                --table {wildcards.table} \
+                --model_level_scores {input.model_level_scores:q} \
+                --summary {output.summary:q}
+        """

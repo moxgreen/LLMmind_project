@@ -24,7 +24,8 @@ rule similarity_type_check:
         ],
         alignment_summary = ALIGNMENT_SUMMARY
     output:
-        summary = f"{OUTPUT_DIR}/summary.tsv",
+        model_level_alignment = f"{OUTPUT_DIR}/model_level_alignment.tsv",
+        summary_alignment = f"{OUTPUT_DIR}/summary_alignment.tsv",
         isc_properties = f"{OUTPUT_DIR}/isc_properties.tsv"
     params:
         models = LANGUAGE_MODELS,
@@ -52,6 +53,7 @@ rule similarity_type_check:
                 --log_offset {params.log_offset} \
                 --number_of_relabellings {params.number_of_relabellings} \
                 --random_seed {params.random_seed} \
-                --summary {output.summary:q} \
+                --model_level_alignment {output.model_level_alignment:q} \
+                --summary_alignment {output.summary_alignment:q} \
                 --isc_properties {output.isc_properties:q}
         """

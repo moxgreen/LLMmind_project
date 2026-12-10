@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/duration_length_controls.yaml"
 
@@ -22,7 +22,7 @@ rule duration_length_controls:
         spearman_summary = SPEARMAN_SUMMARY
     output:
         stimuli = f"{OUTPUT_DIR}/stimuli.tsv",
-        models = f"{OUTPUT_DIR}/models.tsv",
+        model_level_partial_rsa = f"{OUTPUT_DIR}/model_level_partial_rsa.tsv",
         brain_duration = f"{OUTPUT_DIR}/brain_duration.tsv",
         mean_isc = f"{OUTPUT_DIR}/mean_isc_associations.tsv"
     params:
@@ -48,7 +48,7 @@ rule duration_length_controls:
                 --number_of_relabellings {params.number_of_relabellings} \
                 --random_seed {params.random_seed} \
                 --stimuli {output.stimuli:q} \
-                --models_output {output.models:q} \
+                --model_level_partial_rsa {output.model_level_partial_rsa:q} \
                 --brain_duration {output.brain_duration:q} \
                 --mean_isc {output.mean_isc:q}
         """

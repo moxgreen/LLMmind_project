@@ -12,7 +12,10 @@ Every test follows the same layout:
   `scripts/`;
 - **settings** in an overlay `config/<test>.yaml`, added on top of `config/config.yaml` (the image
   overlap has no settings of its own);
-- **outputs** only under `results/tests/`, so no main result is touched.
+- **outputs** only under `results/tests/`, so no main result is touched. A table with one row per
+  model (and per check, condition or draw) is named `model_level_<name>.tsv`; the table that
+  summarises it over the models (median, minimum and maximum of each score, number of tests,
+  tests with p < 0.05 and q < 0.05) is named `summary_<name>.tsv`, with the same `<name>`.
 
 Run each test from the project root, with the base environment active, by passing its Snakefile
 to Snakemake. The tests read the main pipeline's outputs (brain results, embeddings,
@@ -166,21 +169,27 @@ per block; without the pairs inside a block) and the mean similarity rank of eac
 runs the model-level nearest-neighbour test on all units, stops if its p-values differ from
 `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than 10⁻⁵, and repeats it
 without the Shapes units, with brain and model neighbours recomputed among the remaining units.
-Runs in about 10 min.
+Runs in 2.5 to 10 min on the frontend, depending on its load.
 
 **Outputs**, in `results/tests/narratives_dependencies/`:
 
-- `restricted_permutations.tsv`: one row per pairing, similarity type and model: the coefficient,
-  the published and restricted p-values, the restricted q-value, the null means and the counts at
-  least as large among the unswapped and swapped permutations;
-- `leave_out.tsv`: one row per check and similarity type: units, pairs, median, minimum and maximum
-  coefficient over the models, tests and tests with q < 0.05 (no test for the check without the
-  pairs inside a block);
+- `model_level_restricted_permutations.tsv`: one row per pairing, similarity type and model: the
+  coefficient, the published and restricted p-values, the restricted q-value, the null means and
+  the counts at least as large among the unswapped and swapped permutations;
+- `model_level_leave_out.tsv`: one row per check, similarity type and model: units, pairs, ρ, p and
+  q (BH across the models of a check, similarity type and, for the one-unit-per-block check, subset).
+  For that check, `subset` names the chosen unit of each block (the five unrelated units are always
+  kept); the check without the pairs inside a block has no test, so its p and q are empty;
+- `summary_leave_out.tsv`: one row per check and similarity type: units, pairs, median, minimum and
+  maximum ρ over the models, tests, and tests with p < 0.05 and q < 0.05 (for the one-unit-per-block
+  check, over every model and subset);
+- `model_level_leave_out_nearest_neighbours.tsv`: one row per check (all units, without Shapes),
+  similarity type and model: units, alignment, null mean alignment, p and q;
+- `summary_leave_out_nearest_neighbours.tsv`: one row per check and similarity type: units, median,
+  minimum and maximum alignment and null mean over the models, tests, and tests with p < 0.05 and
+  q < 0.05;
 - `unit_distinctness.tsv`: one row per unit: the mean rank of its similarities to the other units,
-  in the brain and in the median model ranks, per similarity type;
-- `leave_out_nearest_neighbours.tsv`: one row per check (all units, without Shapes) and similarity
-  type: units, median alignment and median null mean over the models, models with p < 0.05 and
-  with q < 0.05.
+  in the brain and in the median model ranks, per similarity type.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -211,7 +220,7 @@ the number of subjects. Runs in about 2 min.
 
 - `stimuli.tsv`: one row per story: scan length in volumes and minutes, subjects, mean ISC, mean
   token count over the models;
-- `models.tsv`: one row per dataset, similarity type and model: published, duration-model, and
+- `model_level_partial_rsa.tsv`: one row per dataset, similarity type and model: published, duration-model, and
   partial (duration, tokens) coefficients with p- and q-values (BH across the models of a dataset
   and similarity type);
 - `brain_duration.tsv`: the association of duration with the brain geometry, per dataset and
@@ -249,8 +258,11 @@ parcel time series must match the published ISC. Runs in about 1 min 30 s.
 
 **Outputs**, in `results/tests/similarity_type_check/`:
 
-- `summary.tsv`: one row per condition and similarity type: the median observed alignment and the
-  number of models with p < 0.05 and q < 0.05 (median, minimum and maximum over the draws);
+- `model_level_alignment.tsv`: one row per condition, draw, similarity type and model: the observed
+  alignment, p and q (BH across the models of a condition, draw and similarity type);
+- `summary_alignment.tsv`: one row per condition and similarity type: the median observed alignment
+  and the number of models with p < 0.05 and q < 0.05 (median, minimum and maximum over the
+  draws);
 - `isc_properties.tsv`: the median skewness of the ISC vectors before and after the log transform,
   the variance share of the highest-ISC parcels and their label IDs (1-based Schaefer IDs), the
   number of ISC values at most 0 and the smallest value, and the subsample size.
@@ -319,6 +331,17 @@ bootstrap intervals differ slightly from the collaborator's. Runs in about 1 min
 
 **Rerunning.** Add `--forceall` to the command above.
 
+## Leftover outputs from older versions
+
+Older versions of three tests wrote tables under other names; a rerun writes the new names and
+leaves the old files in place, out of date. They can be deleted:
+
+- `results/tests/narratives_dependencies/`: `restricted_permutations.tsv`, `leave_out.tsv` and
+  `leave_out_nearest_neighbours.tsv` (now `model_level_restricted_permutations.tsv`,
+  `summary_leave_out.tsv` and `summary_leave_out_nearest_neighbours.tsv`);
+- `results/tests/duration_length_controls/models.tsv` (now `model_level_partial_rsa.tsv`);
+- `results/tests/similarity_type_check/summary.tsv` (now `summary_alignment.tsv`).
+
 ## Changes
 
 ### 2026-11-25 17:30 — guide created
@@ -384,6 +407,16 @@ that includes. A wrong claim that the main run ends with the layer-depth test is
 Section 2: the test also runs the model-level nearest-neighbour test without the two Shapes units,
 after checking it against the published p-values on all units, and writes
 `leave_out_nearest_neighbours.tsv`. Its run time rises from about 8 to about 10 min.
+
+### 2026-12-10 15:49 — model-level and summary tables
+
+The test outputs follow one naming rule, described in the introduction: `model_level_<name>.tsv`
+for one row per model, `summary_<name>.tsv` for its summary over the models. The Narratives
+dependency test now saves the leave-out RSA and the nearest-neighbour check per model, with p- and
+q-values, next to their summaries; the similarity-type test saves its alignment per model and
+draw. `restricted_permutations.tsv`, `models.tsv` and `summary.tsv` are renamed; the old names are
+listed under "Leftover outputs from older versions". The dependency test's run time is given as a
+range, after a run of 2.5 min.
 
 ### 2026-12-10 16:00 — commands written as Snakemake commands
 

@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-27, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 
 from itertools import combinations
@@ -227,6 +227,7 @@ include: "llm_nearest_neighbours/Snakefile"
 include: "llm_mind_alignment/Snakefile"
 include: "llm_llm_alignment/Snakefile"
 include: "spearman_alignment/Snakefile"
+include: "alignment_summaries/Snakefile"
 include: "visualisation/Snakefile"
 
 rule all:
@@ -334,5 +335,6 @@ rule all:
             f"{TSV_SUMMARIES_DIR}/all_spearman_alignment_scores{region_suffix}.tsv"
             for region_suffix in REGION_SUFFIXES
         ], 
+        alignment_summaries = ALIGNMENT_SUMMARIES, 
         model_size_lineplots = MODEL_SIZE_LINEPLOTS, 
         model_size_spearman = MODEL_SIZE_SPEARMAN

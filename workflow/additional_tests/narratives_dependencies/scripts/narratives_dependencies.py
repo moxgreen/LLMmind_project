@@ -36,6 +36,7 @@ from libraries.relabelled_rsa import (
     to_square,
     unit_ranks,
 )
+from libraries.summarise_model_level import summarise_model_level
 
 DATASET = "narratives"
 
@@ -105,37 +106,16 @@ def test_units(matrices, kept, stream, args):
                     "similarity_type": similarity_type,
                     "model": model,
                     "rho": rho,
+                    "p": p,
                     "q": q,
                 }
             )
 
     return pd.DataFrame(results)
 
-def summarise(tests, check, units):
-    # one row per similarity type: the coefficients over models and the significant tests
-    # (none when the check has no test)
-    rows = []
-
-    for similarity_type, group in tests.groupby("similarity_type", sort = False):
-        tested = "q" in group
-        rows.append(
-            {
-                "check": check,
-                "similarity_type": similarity_type,
-                "units": units,
-                "pairs": number_of_pairs(units),
-                "median_rho": group["rho"].median(),
-                "minimum_rho": group["rho"].min(),
-                "maximum_rho": group["rho"].max(),
-                "tests": len(group) if tested else 0,
-                "significant_tests": int((group["q"] < 0.05).sum()) if tested else 0,
-            }
-        )
-
-    return rows
-
 def leave_out_checks(units, matrices, blocks, args):
-    # the RSA without single units and blocks, and with one unit per block
+    # the RSA of every model without single units and blocks, with one unit per block, and
+    # without the pairs inside a block
     position = {unit: i for i, unit in enumerate(units)}
     two_unit_blocks = [name for name, block in blocks.items() if len(block) == 2]
     exclusions = {"none": []}
@@ -146,7 +126,7 @@ def leave_out_checks(units, matrices, blocks, args):
         for name in two_unit_blocks
         for unit in blocks[name]
     ]
-    rows = []
+    tables = []
 
     for label, excluded in exclusions.items():
         kept = [position[unit] for unit in units if unit not in excluded]
@@ -155,33 +135,38 @@ def leave_out_checks(units, matrices, blocks, args):
             args.number_of_relabellings,
             args.random_seed,
         )
-        rows += summarise(
-            test_units(matrices, kept, stream, args),
-            f"without {label}",
-            len(kept),
+        tables.append(
+            test_units(matrices, kept, stream, args).assign(
+                check = f"without {label}",
+                units = len(kept),
+                pairs = number_of_pairs(len(kept)),
+            )
         )
 
-    # one unit per block with the unrelated units, every combination
+    # one unit per block with the unrelated units, every combination; the subset names the
+    # chosen block units
     subset_size = len(blocks) + len(args.unrelated_units)
     stream = draw_permutations(
         subset_size,
         args.number_of_relabellings,
         args.random_seed,
     )
-    subsets = [
-        test_units(
-            matrices,
-            [position[unit] for unit in list(chosen) + args.unrelated_units],
-            stream,
-            args,
+    subsets = list(product(*blocks.values()))
+
+    for chosen in subsets:
+        tables.append(
+            test_units(
+                matrices,
+                [position[unit] for unit in list(chosen) + args.unrelated_units],
+                stream,
+                args,
+            ).assign(
+                check = f"one unit per block ({len(subsets)} subsets)",
+                subset = ",".join(chosen),
+                units = subset_size,
+                pairs = number_of_pairs(subset_size),
+            )
         )
-        for chosen in product(*blocks.values())
-    ]
-    rows += summarise(
-        pd.concat(subsets, ignore_index = True),
-        f"one unit per block ({len(subsets)} subsets)",
-        subset_size,
-    )
 
     # the coefficient without the pairs inside a block, with no test
     block_of = np.full(len(units), -1)
@@ -198,22 +183,30 @@ def leave_out_checks(units, matrices, blocks, args):
         values = matrices[similarity_type, model][rows_all, columns_all][outside]
         coefficients.append(
             {
+                "check": "without the pairs inside a block",
                 "similarity_type": similarity_type,
                 "model": model,
+                "units": len(units),
+                "pairs": int(outside.sum()),
                 "rho": unit_ranks(brain) @ unit_ranks(values),
             }
         )
 
-    without_block_pairs = summarise(
-        pd.DataFrame(coefficients),
-        "without the pairs inside a block",
-        len(units),
-    )
+    tables.append(pd.DataFrame(coefficients))
 
-    for row in without_block_pairs:
-        row["pairs"] = int(outside.sum())
-
-    return pd.DataFrame(rows + without_block_pairs)
+    return pd.concat(tables, ignore_index = True)[
+        [
+            "check",
+            "subset",
+            "similarity_type",
+            "model",
+            "units",
+            "pairs",
+            "rho",
+            "p",
+            "q",
+        ]
+    ]
 
 def restricted_stream(units, first_block, second_block, unrelated_units):
     # the unrelated units permuted among themselves, and the two 2-unit blocks swapped or
@@ -421,8 +414,8 @@ def require_published_p_values(tests, args):
             )
 
 def leave_out_nearest_neighbours(blocks, args):
-    # one row per check and similarity type: the median alignment and null mean over
-    # models, and the models with p < 0.05 and q < 0.05
+    # the nearest-neighbour test of every model on all units, checked against the published
+    # p-values, and without the Shapes units
     checks = {"none": [], SHAPES_BLOCK: blocks[SHAPES_BLOCK]}
     tables = []
 
@@ -434,18 +427,18 @@ def leave_out_nearest_neighbours(blocks, args):
 
         tables.append(tests.assign(check = f"without {label}"))
 
-    return (
-        pd.concat(tables, ignore_index = True)
-        .groupby(["check", "similarity_type"], sort = False)
-        .agg(
-            units = ("units", "first"),
-            median_alignment = ("alignment", "median"),
-            median_null_mean_alignment = ("null_mean_alignment", "median"),
-            models_p05 = ("p", lambda p: int((p < 0.05).sum())),
-            models_q05 = ("q", lambda q: int((q < 0.05).sum())),
-        )
-        .reset_index()
-    )
+    return pd.concat(tables, ignore_index = True)[
+        [
+            "check",
+            "similarity_type",
+            "model",
+            "units",
+            "alignment",
+            "null_mean_alignment",
+            "p",
+            "q",
+        ]
+    ]
 
 def main():
     parser = argparse.ArgumentParser()
@@ -480,13 +473,17 @@ def main():
     parser.add_argument("--random_seed",
                         type = int,
                         required = True)
-    parser.add_argument("--restricted_permutations",
+    parser.add_argument("--model_level_restricted_permutations",
                         required = True)
-    parser.add_argument("--leave_out",
+    parser.add_argument("--model_level_leave_out",
+                        required = True)
+    parser.add_argument("--summary_leave_out",
+                        required = True)
+    parser.add_argument("--model_level_leave_out_nearest_neighbours",
+                        required = True)
+    parser.add_argument("--summary_leave_out_nearest_neighbours",
                         required = True)
     parser.add_argument("--unit_distinctness",
-                        required = True)
-    parser.add_argument("--leave_out_nearest_neighbours",
                         required = True)
     args = parser.parse_args()
 
@@ -527,9 +524,11 @@ def main():
             f"{DATASET} {similarity_type} {model}",
         )
 
-    # run the checks and save them
+    # run the checks, summarise the model-level results over the models and save them
+    leave_out = leave_out_checks(units, matrices, blocks, args)
+    nearest_neighbours = leave_out_nearest_neighbours(blocks, args)
     tables = {
-        args.restricted_permutations: restricted_tests(
+        args.model_level_restricted_permutations: restricted_tests(
             units,
             matrices,
             blocks,
@@ -537,8 +536,18 @@ def main():
             published,
             args,
         ),
-        args.leave_out: leave_out_checks(units, matrices, blocks, args),
-        args.leave_out_nearest_neighbours: leave_out_nearest_neighbours(blocks, args),
+        args.model_level_leave_out: leave_out,
+        args.summary_leave_out: summarise_model_level(
+            leave_out,
+            ["check", "similarity_type", "units", "pairs"],
+            ["rho"],
+        ),
+        args.model_level_leave_out_nearest_neighbours: nearest_neighbours,
+        args.summary_leave_out_nearest_neighbours: summarise_model_level(
+            nearest_neighbours,
+            ["check", "similarity_type", "units"],
+            ["alignment", "null_mean_alignment"],
+        ),
     }
 
     for path, table in tables.items():

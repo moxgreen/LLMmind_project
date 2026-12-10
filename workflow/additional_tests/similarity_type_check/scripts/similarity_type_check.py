@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -152,7 +152,9 @@ def main():
     parser.add_argument("--random_seed",
                         type = int,
                         required = True)
-    parser.add_argument("--summary",
+    parser.add_argument("--model_level_alignment",
+                        required = True)
+    parser.add_argument("--summary_alignment",
                         required = True)
     parser.add_argument("--isc_properties",
                         required = True)
@@ -252,6 +254,12 @@ def main():
     results = pd.DataFrame(rows)
     groups = ["condition", "draw", "similarity_type"]
     results["q"] = results.groupby(groups)["p"].transform(benjamini_hochberg)
+    results.to_csv(
+        args.model_level_alignment,
+        sep = "\t",
+        index = False,
+        float_format = "%.6g",
+    )
     summary = (
         results.groupby(groups)
         .agg(
@@ -273,7 +281,12 @@ def main():
         )
         .reset_index()
     )
-    summary.to_csv(args.summary, sep = "\t", index = False, float_format = "%.6g")
+    summary.to_csv(
+        args.summary_alignment,
+        sep = "\t",
+        index = False,
+        float_format = "%.6g",
+    )
 
     # the ISC properties behind the conditions: skew per story, the variance share of the
     # top parcels, and the values the log offset must lift

@@ -36,20 +36,30 @@ matches run-level fMRI data with their events, registers each participant's anat
 samples each run at precomputed atlas coordinates, cuts event windows from the parcel time series,
 computes the stimulus-level ISC, and writes the English captions used by the language models.
 
-- **`make_caption_scene_manifest.py`** builds the event-level manifest from the available BOLD
-  runs and their run tables. Unreadable runs, blank or unmatched events and entries without a
-  valid image identifier are left out.
-- **Rules `fetch_mni_template` and `register_caption_scene_t1w`** fetch the MNI152NLin6Asym
-  template from TemplateFlow and register each participant's T1-weighted image to it with ANTs
-  (rigid, affine and SyN), producing the transforms used to sample the BOLD data.
-- **`plot_caption_scene_registration_qc.py`** draws one registration quality-control plot per
-  participant, comparing the registered anatomy with the template.
-- **`compute_caption_scene_sampling_coordinates.py`** computes, from each participant's transforms,
-  the native BOLD coordinates of the Schaefer atlas voxels, reused for every run of that
-  participant.
-- **`extract_caption_scene_parcels.py`** samples each BOLD run at those coordinates with cubic
-  interpolation, averages the voxels of each parcel in memory, and cuts the event windows from the
-  parcel time series.
+- **`make_caption_scene_manifest.py`** builds the event-level manifest from the BOLD runs and
+  their run tables. Unreadable BOLD files, blank trials, non-matching caption–image trials and
+  entries without an image are left out. Each event's window starts at its onset (plus the
+  configured shift, 0) and lasts ceil(duration/TR) volumes. Stimuli seen by fewer than
+  `minimum_subjects_per_stimulus` participants are dropped, and every image of the release that
+  is not retained is written to the dataset's exclusion file. The script also writes one manifest
+  per run.
+- **Rule `fetch_mni_template`** downloads the MNI152NLin6Asym T1-weighted template from the
+  TemplateFlow server with `curl`.
+- **Rule `register_caption_scene_t1w`** registers each participant's T1-weighted image to that
+  template with `antsRegistrationSyNQuick.sh` (rigid, affine and SyN), keeping the transforms used
+  to sample the BOLD data, and then runs `plot_caption_scene_registration_qc.py`.
+- **`plot_caption_scene_registration_qc.py`** draws the registered T1-weighted image with the
+  template's edges on top, one quality-control plot per participant.
+- **`compute_caption_scene_sampling_coordinates.py`** warps the native BOLD voxel indices and a
+  field-of-view mask onto the grid of nilearn's Schaefer atlas with the participant's transforms,
+  and keeps, for every atlas voxel inside a parcel, the native coordinate to sample when the
+  warped mask reaches `inside_threshold` (0.999). It reports each parcel's coverage and stops if
+  a parcel has no voxel inside the field of view. All runs of a participant must share one BOLD
+  grid, so the coordinates serve every run.
+- **`extract_caption_scene_parcels.py`** samples the volumes of each run that fall inside an event
+  window at those coordinates, with spline interpolation of the configured order (3, cubic),
+  averages the sampled voxels of each parcel in memory, and saves one parcel time series per
+  event window.
 - **`compute_caption_scene_isc.py`** groups the windows of each stimulus, averages repeated
   presentations within participant, and computes the leave-one-subject-out ISC.
 - **`write_caption_scene_stimuli_transcripts.py`** writes one English text file per retained
@@ -71,9 +81,10 @@ labels are dropped, and which of the 18 retained tasks are related, is in
 [`fmri_preprocessing.md`](fmri_preprocessing.md) (section 2) and
 [`statistics.md`](statistics.md) (section 8, "Dependencies between the Narratives units").
 
-- **`extract_narratives_parcels.py`** loads the retained BOLD images and averages each scan within
-  the Schaefer parcels (the atlas is resampled to the BOLD grid with nearest-neighbour
-  interpolation), giving one time-by-parcel array per scan.
+- **`extract_narratives_parcels.py`** downloads the Schaefer atlas in MNI152NLin2009cAsym space
+  from the TemplateFlow server (nilearn's copy is in MNI152NLin6Asym), resamples it to each BOLD
+  grid with nearest-neighbour interpolation, and averages each retained scan within the parcels,
+  giving one time-by-parcel array per scan.
 - **`compute_narratives_isc.py`** groups the parcel time series by task and subject, truncates
   each task's runs to the shortest one through the shared ISC loader, averages repeated runs
   within subject, and computes the leave-one-subject-out ISC.
@@ -89,17 +100,22 @@ Stories story boundaries"); the transcripts and the check that both releases des
 stories, in [`nature_stories_stimuli.md`](nature_stories_stimuli.md).
 
 - **`derive_nature_stories_run_onsets.py`** derives the corrected boundaries of the ten training
-  stories in the concatenated `zRresp` matrix: around each boundary of the archive's
-  `run_onsets.json` it selects the one that leaves every story segment z-scored, requires all
-  participants to agree, and writes `responses/new_run_onsets.json`, which the parcel-extraction
-  step reads. The derivation is part of the workflow; the comparison of the corrected story
+  stories in the concatenated `zRresp` matrix. Walking the stories in order, it searches within
+  3 TRs of each boundary of the archive's `run_onsets.json` for the cut that leaves the story
+  segment z-scored (voxelwise mean 0 and standard deviation 1 within 1e-10, voxels containing NaN
+  left out), stops if none does, requires all participants to give the same boundaries, and
+  writes `responses/new_run_onsets.json`, which the parcel-extraction step reads. The derivation is part of the workflow; the comparison of the corrected story
   lengths with the ds003020 lengths was a one-off check and is not rebuilt by any rule.
 - **`extract_nature_stories_parcels.py`** maps each participant's responses from native voxels to
-  the parcels: non-finite voxels are removed, the sparse mapper weights renormalised, and only
-  the fsaverage vertices shared by every participant are averaged within each parcel.
-- **`compute_nature_stories_isc.py`** collects each story's parcel time series from every
-  expected participant (a missing participant, a duplicate or a length mismatch stops the run)
-  and computes the leave-one-subject-out ISC.
+  the parcels: voxels with a non-finite value in `zRresp` or `zPresp` are removed, each
+  fsaverage row of the sparse mapper is renormalised to its original total weight, and only the
+  fsaverage vertices supported in every participant are averaged within each parcel. Each story
+  is cut from its response matrix with the onset and length of the parcel manifest, without
+  building the full vertex-by-time matrix, and a table of removed voxels per participant is
+  written for quality control.
+- **`compute_nature_stories_isc.py`** collects each story's parcel time series, requires exactly
+  the expected number of participants without duplicates (a length mismatch stops the shared ISC
+  loader), and computes the leave-one-subject-out ISC.
 - **`convert_nature_stories_textgrids.py`** converts the word tier of each TextGrid into a
   lowercase, space-separated transcript, after removing empty and non-speech labels.
 - **`check_nature_stories_textgrids.py`** rebuilds the released per-volume word-count,
@@ -115,14 +131,17 @@ presentation, keeps the images whose usable presentations span at least
 time series, averages repeated presentations within participant, computes the ISC, and exports
 the images for the vision models.
 
-- **`make_nsd_manifest.py`** matches design and BOLD files by session and run, finds the valid
-  presentation onsets, keeps the stimuli shown to at least `minimum_subjects_per_stimulus`
-  participants (default 2), lists the others in the dataset's exclusion file, and writes the
-  occurrence, stimulus, quality-control and metadata manifests.
+- **`make_nsd_manifest.py`** matches design and BOLD files by session and run (a run may have at
+  most one BOLD volume more than its design), takes every nonzero design entry as an image onset
+  and its window as ceil(duration/TR) = 3 volumes from the onset (a window beyond the run stops
+  the script), keeps the stimuli shown to at least `minimum_subjects_per_stimulus` participants
+  (default 2), lists the others in the dataset's exclusion file, and writes the occurrence,
+  stimulus, run quality-control and metadata manifests.
 - **`assemble_nsd_bold.py`** crops each presentation window and maps it on its own from
-  `func1pt8` space to MNI with `NSDmapdata` (cubic interpolation), then extracts the parcel time
-  series in memory, without concatenating repetitions. A window that extends beyond its run
-  raises an error.
+  `func1pt8` space to MNI with NSD's own transform and `nsdcode`'s `interp_wrapper`, as
+  `NSDmapdata.fit()` does, with the interpolation set by `map_interpolation` (cubic); the
+  transform is loaded once per participant. It then averages the mapped volumes within the
+  volumetric Schaefer parcels in memory, without concatenating repetitions.
 - **`compute_nsd_isc.py`** groups the presentation windows of each retained image, requires equal
   window lengths, averages repeated presentations within subject, computes the
   leave-one-subject-out ISC and saves it as a NumPy array.
@@ -139,13 +158,16 @@ top-ranked neighbours, so no full stimulus-by-stimulus similarity matrix is stor
 similarity types and the tie rule at the k-th neighbour are in [`statistics.md`](statistics.md),
 section 1.
 
-- **`create_isc_manifest.py`** finds the ISC arrays written by a dataset branch and lists them in a
-  manifest, the interface between the dataset-specific and the dataset-independent steps.
-- **`create_isc_dataframe.py`** loads the ISC arrays into one table with one row per stimulus and
-  one column per parcel.
-- **`compute_isc_nearest_neighbours.py`** applies the shared normalisation of each similarity type,
-  computes cosine, Pearson and Spearman similarities block by block, leaves out each stimulus
-  itself, and keeps only the neighbours needed downstream.
+- **`create_isc_manifest.py`** lists the ISC file of every eligible stimulus, the interface
+  between the dataset-specific and the dataset-independent steps. The eligible stimuli are the
+  stimulus files of the dataset minus its exclusion file, selected as `get_embeddings.py` selects
+  them; the stimulus directories of a dataset must agree on them, every one must have an ISC
+  file, and ISC files of other stimuli are ignored.
+- **`create_isc_dataframe.py`** loads the ISC arrays into one Parquet table with one row per
+  stimulus and one column, `isc`, holding its 200-value vector.
+- **`compute_isc_nearest_neighbours.py`** computes, block by block, the k nearest neighbours of
+  every stimulus under cosine, Pearson and Spearman similarity with the shared functions of
+  `compute_nearest_neighbours.py`, and stores each neighbour with its similarity value.
 - **`extract_region_isc_dataframe.py`** restricts the 200-parcel ISC table to the configured
   language or visual parcels; the region analyses then reuse the same nearest-neighbour,
   brain-model and RSA rules. Where the region outputs go is in
@@ -165,13 +187,15 @@ token, the clipping of model values, the intermediate depths) is in
 
 - **`download_pretrained_llm.py`** downloads the checkpoint of each configured Hugging Face model
   into a local directory, from which the embeddings are extracted.
-- **`get_embeddings.py`** loads a model and extracts one vector per retained text or image, from
-  the final layer or, when `relative_depth` is set, from an intermediate block (section 8.1).
+- **`get_embeddings.py`** loads a model, quantised with `bitsandbytes` when the configuration says
+  so, and extracts one vector per retained text or image, from the final layer or, when
+  `relative_depth` is set, from an intermediate block (section 8.1).
   Stimuli listed in the dataset's exclusion file are skipped, and each job receives either text
   or image files, never both; the model's modality is checked against the stimulus type.
-- **`compute_llm_nearest_neighbours.py`** applies the shared normalisation and computes, block by
-  block, the k nearest neighbours of every stimulus under cosine, Pearson and Spearman similarity,
-  leaving out the stimulus itself and storing each neighbour with its similarity value.
+- **`compute_llm_nearest_neighbours.py`** clips the model's vectors (`capped_embedding_matrix()`,
+  section 11) and computes, block by block, the k nearest neighbours of every stimulus under
+  cosine, Pearson and Spearman similarity with the same shared functions as the brain side,
+  storing each neighbour with its similarity value.
 
 ## 5. Brain-model alignment
 
@@ -181,17 +205,21 @@ distributions and the p-values, and gathers them into the summary table used by 
 statistics, and the shared random stream behind every null, are in
 [`statistics.md`](statistics.md), sections 1–4.
 
-- **`compute_llm_mind_alignment_score.py`** compares the brain and model neighbour sets of every
-  stimulus.
+- **`compute_llm_mind_alignment_score.py`** reads the first k neighbours of every stimulus from
+  the brain and model files and counts, for every shared stimulus, the neighbours they have in
+  common.
 - **`relabel_llm_similarity_and_compute_relabelled_llm_alignment_score.py`** builds the relabelling
-  null distribution of brain-model alignment.
+  null distribution of brain-model alignment: the model's neighbours are recomputed within the
+  brain's stimulus set, the brain side stays fixed and the model side is relabelled, and each
+  permutation serves every k; the common-neighbour counts of all k are written to one file.
 - **`compute_empirical_p_value.py`** compares the observed stimulus-level scores with their null
   distributions and computes upper-tail empirical p-values.
 - **`compute_hypergeometric_p_value.py`** computes the exact upper-tail hypergeometric probability
   of each observed overlap under random neighbourhoods, a second reference for the stimulus-level
   test.
 - **`aggregate_all_p_value_outputs.py`** gathers the brain-model results over datasets, models,
-  stimulus types, similarity types and k into one summary table.
+  stimulus types, similarity types and k into one long summary table, including the model-level
+  test computed from the relabelled files (with `aggregate_alignment_scores.py`, section 11).
 
 ## 6. Model-model alignment
 
@@ -203,11 +231,13 @@ of the mean alignment and of the empirical p-values.
 - **`compute_llm_llm_alignment_score.py`** computes, for every shared stimulus, the share of
   neighbours that two models have in common.
 - **`relabel_llm_similarity_and_compute_relabelled_llm_llm_alignment_score.py`** builds the
-  relabelling null of model-model alignment on the stimuli shared by the two models, with the
-  common relabelling stream, recomputing the mean overlap after each permutation.
+  relabelling null of model-model alignment: both models' neighbours are recomputed on the
+  stimuli they share, the first model stays fixed and the second is relabelled with the common
+  relabelling stream, and each permutation serves every k.
 - **`aggregate_all_llm_llm_p_value_outputs.py`** gathers the observed and relabelled model-model
-  results over datasets, model pairs, similarity types and k, computes the empirical significance
-  summaries and writes the table read by the plots.
+  results over datasets, model pairs, similarity types and k, computes the model-level tests and
+  writes the table read by the plots. It checks that each unordered pair appears once, in the
+  configuration's model order.
 - **Rules `compute_llm_llm_empirical_p_value` and `compute_llm_llm_hypergeometric_p_value`** reuse
   `compute_empirical_p_value.py` and `compute_hypergeometric_p_value.py` of section 5 for each
   model pair.
@@ -221,12 +251,14 @@ similarity type. Its outputs are the model- and stimulus-level RSA plots and the
 the coefficients across similarity types. The statistic and its null are in
 [`statistics.md`](statistics.md), section 6.
 
-- **`compute_spearman_alignment_with_empirical_p_value.py`** computes the model-level and
-  stimulus-level RSA coefficients between the brain and model similarity matrices, with the
-  relabelling null of the model-level coefficient.
+- **`compute_spearman_alignment_with_empirical_p_value.py`** builds the full brain and (clipped)
+  model similarity matrices on the shared stimuli, computes the model-level and stimulus-level
+  RSA coefficients, and relabels the model side to obtain, at both levels, the null mean, the
+  null standard deviation and the upper-tail empirical p-value. It stops if one side's
+  similarities have constant ranks.
 - **`aggregate_all_spearman_outputs.py`** gathers the model-level results over datasets, models,
-  stimulus types and similarity types into one table with the observed coefficients, the null
-  statistics and the uncorrected empirical p-values.
+  stimulus types and similarity types into one long table (one row per statistic) with the
+  observed coefficients, the null statistics and the uncorrected empirical p-values.
 
 ## 8. Additional tests
 
@@ -284,8 +316,10 @@ files of the main workflow at their stored, largest k. The method and its limits
 ### 8.3 Other additional tests
 
 Each has one `Snakefile` and one script, and its settings in a file of `config/` with the test's
-name. What they compute, and their results, are in [`statistics.md`](statistics.md), section 8,
-and, for the image overlap, in [`fmri_preprocessing.md`](fmri_preprocessing.md).
+name. The three RSA and alignment tests first recompute the published results and stop if they
+differ from the main workflow's tables. What they compute, and their results, are in
+[`statistics.md`](statistics.md), section 8, and, for the image overlap, in
+[`fmri_preprocessing.md`](fmri_preprocessing.md).
 
 - **`narratives_dependencies`** (`narratives_dependencies.py`): the Narratives dependency checks of
   the whole-cortex RSA: the restricted permutations, the 72 representative subsets, the RSA
@@ -299,14 +333,6 @@ and, for the image overlap, in [`fmri_preprocessing.md`](fmri_preprocessing.md).
   and with the ISC recomputed from subsampled participants.
 - **`image_overlap`** (`image_overlap.py`): the COCO images shared by the retained NSD and Caption
   Scene stimuli, matched by COCO image identifier.
-
-### 8.4 Running the tests
-
-`run_additional_test.sh`, at the project root, runs one additional test, all of them, or the
-model-size analysis at the final layer and at every depth of the layer-depth test. An optional
-flag recomputes a test's results even when they are up to date; because each test's `Snakefile`
-defines only its own rules, this never recomputes the main workflow. The script is listed in
-`.gitignore`, so it is not in the published repository.
 
 ## 9. Summary tables
 
@@ -339,9 +365,11 @@ shows and its layout conventions (error bars, reference lines, asterisks, box pl
 model order and colours) are in [`statistics.md`](statistics.md), section 7.
 
 - **`plot_alignment_heatmap.py`** draws the heatmaps of the mean brain-model and model-model
-  alignment.
+  alignment, with the score written in each cell and the self-comparisons left blank.
 - **`plot_empirical_p_value_heatmap.py`** draws the heatmaps of the empirical p-values of
-  brain-model and model-model alignment for one dataset, similarity type and k.
+  brain-model and model-model alignment for one dataset, similarity type and k, coloured by
+  −log10(p), with the q-value asterisks of the families of [`statistics.md`](statistics.md),
+  section 5.
 - **`plot_concept_alignment_boxplot.py`** draws the stimulus-level raw alignment as box plots with
   deterministically jittered points and a dashed line at the chance level k/(N − 1).
 - **`plot_concept_alignment_enrichment_boxplot.py`** draws the stimulus-level enrichment relative
@@ -364,9 +392,13 @@ Functions used by more than one sub-project are in
 [`workflow/libraries/`](../../workflow/libraries/), so that equivalent analyses use the same code
 for brain, model and model-model comparisons.
 
-- **`compute_alignment.py`**: the neighbourhood-alignment functions.
-- **`compute_nearest_neighbours.py`**: the nearest-neighbour operations; ties at the k-th position
-  follow the order returned by `argpartition`.
+- **`compute_alignment.py`**: the neighbourhood-alignment functions: common-neighbour counts and
+  alignment scores, reading the observed and relabelled score files, and the mean and standard
+  error of each model's scores with their hypergeometric expectation k/(N − 1), for the plots.
+- **`compute_nearest_neighbours.py`**: the nearest-neighbour operations: the block-by-block top-k
+  search (ties at the k-th position follow the order returned by `argpartition`; a stimulus with
+  a non-finite or constant vector stops the search), writing and reading the neighbour files
+  (which hold the largest configured k, read as prefix slices), and relabelling neighbour sets.
 - **`compute_similarity.py`**: the similarity functions and their normalisations, and
   `capped_embedding_matrix()`, which clips every model vector to ±c before any similarity is
   computed (c is the mean over stimuli of each vector's 95th percentile of absolute values). It is
@@ -376,7 +408,8 @@ for brain, model and model-model comparisons.
 - **`compute_statistics.py`**: the upper-tail empirical p-value (1 + c)/(1 + R), where c is the
   number of relabelled statistics at least as large as the observed one, counted by the calling
   script; the Benjamini-Hochberg step-up procedure, with q-values capped at 1; and a validated
-  reader of the model-level empirical p-values of the summary table, used by the plots.
+  reader of the model-level empirical p-values of the summary table, with their q-values within a
+  family, used by the plots.
 - **`fmri_processing.py`**: the parcel-extraction operations shared by the dataset branches.
 - **`compute_isc.py`**: loads and validates the parcel time series, truncates them when the
   Narratives branch asks for it, averages repeated runs or presentations within subject, and
@@ -386,8 +419,9 @@ for brain, model and model-model comparisons.
   family from its identifier, builds model labels and orders the models by family and parameter
   count for the plots.
 - **`validate_data.py`**: validation of tabular and similarity data.
-- **`visualisation_utils.py`**: small helpers of the plotting scripts: q-value significance labels,
-  contrasting annotation colours and deterministic jitter.
+- **`visualisation_utils.py`**: the shared plot conventions and helpers: titles and axis labels,
+  stimulus-type colours and markers, significance asterisks and their legend, contrasting
+  annotation colours and deterministic jitter.
 - **`aggregate_alignment_scores.py`**: validates and combines the stimulus-level empirical and
   hypergeometric outputs, derives the model-level statistics from complete relabellings, and
   serves both the brain-model and the model-model tables.
@@ -403,9 +437,10 @@ for brain, model and model-model comparisons.
   within 1e-5.
 - **`path_metadata.py`**: parses dataset, model, stimulus type, similarity type and k from output
   paths and pairs observed with relabelled results.
-- **`parquet_io.py`**: reading and writing the Parquet tables of the ISC, similarity and region
-  intermediates.
-- **`spearman_scores.py`**: computes and validates RSA scores and their relabelled counterparts.
+- **`parquet_io.py`**: `read_parquet()`, which reads every Parquet table through a pyarrow
+  filesystem, avoiding a deadlock at interpreter exit.
+- **`spearman_scores.py`**: reads and validates the model- or stimulus-level RSA tables of one
+  dataset for the plots, with a label naming each model and stimulus type.
 - **`code_version.py`**: hashes the rule-writing functions and scripts, with the project libraries
   they import, so that Snakemake reruns a job when its code changes (see the
   [running guide](../guides/running_and_troubleshooting.md), section 2).
@@ -413,10 +448,11 @@ for brain, model and model-model comparisons.
 ## 12. Sources
 
 Taken from Appendix A ("Workflow Implementation and Script Inventory") of the manuscript draft of
-2026-12-09, which was written from the code. On 2026-12-10 the list of scripts was checked against
-the files tracked at commit `20d9d89` (the same code as `2ad6172`): every script and library is
-listed, and `relabelled_rsa.py`, missing from the appendix, was added from its code. The other
-descriptions were not checked against the code again.
+2026-12-09. On 2026-12-10 every description was checked against the code of commit `20d9d89`
+(the same code as `2ad6172`), and every script, rule and library module is listed. The dataset,
+nearest-neighbour, relabelling and RSA code was read in full; the plotting scripts, the plotting
+helpers and the additional-test scripts were checked through their functions, comments and
+outputs.
 
 ## Changes
 
@@ -424,5 +460,17 @@ descriptions were not checked against the code again.
 
 The workflow and script inventory moved here from Appendix A of the manuscript, which is to be
 removed from the article. Method details that already had a home are linked instead of copied.
-`relabelled_rsa.py` was added, and the page notes that `run_additional_test.sh` is not tracked
-in git.
+`relabelled_rsa.py` was added.
+
+### 2026-12-10 16:00 — descriptions checked against the code
+
+Every description was compared with its script. Corrected: `create_isc_manifest.py` lists the ISC
+files of the eligible stimuli instead of finding them; `create_isc_dataframe.py` stores each
+vector in one `isc` column, not one column per parcel; `spearman_scores.py` reads the RSA tables
+for the plots and computes nothing; `parquet_io.py` only reads; the NSD mapping uses `nsdcode`'s
+`interp_wrapper` with NSD's transform, not `NSDmapdata`; the template is downloaded with `curl`
+and the registration QC plot is drawn by the registration rule. Completed: the event windows and
+stimulus retention of both manifests, the field-of-view threshold, the boundary search, the
+relabelling of each null, the clipping and quantisation of the model side, the RSA null at both
+levels, the checks against the published results in the additional tests, and the plotting and
+library helpers. The section on the local script that ran the tests is removed.

@@ -495,7 +495,7 @@ was a sentence in the README, which now links here.
 Section 1 now describes the pilot as it is run: the 16 enabled Gemma models were added to the
 five BLOOMZ models in `config/layer_depth_pilot.yaml`, at the developer's request, and the pilot
 runs at 25%, 50%, 67% and 75% depth, one working directory per depth under `results/tests/`,
-launched by the loop in `run_snakemake_workflow.sh`. The section described a single 75% run in
+launched one after the other. The section described a single 75% run in
 `results/layer_depth_pilot/`, which has been removed. Added a warning that quantised models and
 Gemma 3n have not been checked at intermediate depths.
 
@@ -518,7 +518,7 @@ versions" warns that model-side results computed before the cap are uncapped.
 ### 2026-11-23 10:00 — pilot covers five depths and two datasets
 
 Section 1: the layer-depth pilot now runs at 25%, 50%, 67%, 75% and 100% depth on Narratives and
-Nature Stories, as `run_snakemake_workflow.sh` and `config/layer_depth_pilot.yaml` already did;
+Nature Stories, as `config/layer_depth_pilot.yaml` already did;
 the setup commands copy the brain results of both datasets, and the expected job list and run
 time are given. The warning about quantised models is replaced by the check that the 100% pilot
 embeddings equal the main ones for every model.
@@ -526,7 +526,7 @@ embeddings equal the main ones for every model.
 ### 2026-11-23 16:30 — pilot run by its own Snakefile
 
 Section 1: the pilot is now run by `workflow/layer_depth_pilot/Snakefile`, one job per depth,
-instead of directories set up by hand and the loop in `run_snakemake_workflow.sh`. The section
+instead of directories set up by hand and run one after the other. The section
 describes the command, the depth list in `config/layer_depth_pilot.yaml`, the links to the main
 brain results (which replace the copies), the `--allowed-rules` safeguard, the outputs and how to
 rerun; the hand-made setup commands and the per-depth dry-run check are gone.

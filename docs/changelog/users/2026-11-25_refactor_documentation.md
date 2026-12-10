@@ -82,8 +82,8 @@ Kind: refactor, documentation
   folder per test, so it is clear they never run with the main pipeline. For now this holds the
   layer-depth pilot; more tests will be added there.
 - The pilot is now run with
-  `snakemake -s workflow/additional_tests/layer_depth_pilot/Snakefile --cores 4 --resources gpu=1`
-  (or `run_snakemake_workflow.sh`, already updated). Its results stay in `results/tests/` and
+  `snakemake -s workflow/additional_tests/layer_depth_pilot/Snakefile --cores 4 --resources gpu=1`.
+  Its results stay in `results/tests/` and
   nothing needs to be recomputed.
 - The new guide `docs/guides/additional_tests.md` explains how to run each test, its settings, its
   outputs and how to rerun it.

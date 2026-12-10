@@ -3,6 +3,8 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - New page describing every script of the workflow (documentation)
+- The new page was checked against the code (documentation)
+- How to run the additional tests (documentation)
 
 ---
 
@@ -18,3 +20,31 @@ want to find the script that produces a given output, or to see what a script do
 change it. This description used to be an appendix of the manuscript; it now lives with the code.
 
 Nothing in the pipeline or its results changed.
+
+---
+
+## 16:00 — The new page was checked against the code
+
+Kind: documentation
+
+Every description on [`docs/reference/workflow_implementation.md`](../../reference/workflow_implementation.md)
+was compared with the script it describes. A few were wrong (for example, the brain-side table
+keeps each stimulus's 200 ISC values in one column, not one column per parcel) and are corrected;
+many now say more precisely what the script checks and when it stops.
+
+---
+
+## 16:30 — How to run the additional tests
+
+Kind: documentation
+
+The README and the [additional-tests guide](../../guides/additional_tests.md) now give the plain
+Snakemake command for every test, from the project root with the base environment active:
+
+```bash
+snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>
+```
+
+Add `--forceall` to recompute a test's results even if they are up to date, and
+`--resources gpu=1` for the layer-depth test, which needs the GPU. The guide also gives the two
+commands that rerun the model-size analysis at every depth.

@@ -4,7 +4,7 @@
 
 - Regional crossover test: region vs whole cortex on Nature Stories and NSD; one bootstrap setting for every dataset (new_feature, refactor, documentation)
 - Layer-depth test: the model-size analysis runs at every depth; one-off RSA size results replaced (new_feature, documentation)
-- `run_additional_test.sh`: one script to run any additional test, all of them, or the model-size analysis (new_feature, documentation)
+- Commands of the additional tests (documentation)
 - Correction in `model_embeddings.md`: two family–similarity size trends keep their sign at every depth (documentation)
 - `model_embeddings.md`: why the layer-depth test leaves out vision models (documentation)
 - README: which `config/config.yaml` keys point to the input data, and which input paths are fixed in Snakefiles (documentation)
@@ -98,41 +98,32 @@ Kind: new_feature, documentation
 
 ---
 
-## 11:10 — `run_additional_test.sh`
+## 11:10 — Commands of the additional tests
 
-Kind: new_feature, documentation
+Kind: documentation
 
-- New `run_additional_test.sh` (project root; `#SBATCH` header as `run_snakemake_workflow.sh`,
-  job name `LLMmind_test`). Usage: `<test|model_size|all> [--rerun] [snakemake arguments]`.
-  Activates `workflow/envs/LLMmind_project`, then:
-  - `<test>`: any folder of `workflow/additional_tests/` with a `Snakefile`; runs
-    `snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores 4 --resources gpu=1`;
-    `--rerun` adds `--forceall` (each test Snakefile defines only its own rules, so the main
-    pipeline is never forced);
-  - `all`: every test folder found by glob, `layer_depth` last;
-  - `model_size`: the main target `results/tsv_summaries/model_size_within_family_spearman.tsv`,
-    then the layer-depth test; with `--rerun` it adds
-    `--forcerun plot_alignment_enrichment_model_size` and first deletes
-    `results/tests/layer_depth_*/results/tsv_summaries/model_size_within_family_spearman.tsv`
-    (refused together with `-n`/`--dry-run`).
-  Default rerun triggers everywhere: the layer-depth test is not run with
-  `--rerun-triggers mtime input` (developer's decision).
-- Documentation: `docs/guides/additional_tests.md` (introduction, "Running the tests",
-  "Rerunning", every section's commands; the inner-run recipe with
-  `--rerun-triggers mtime input` removed; the wrong claim that `run_snakemake_workflow.sh` ends
-  with the layer-depth test removed), `README.md` (test command, repository layout),
-  `docs/AI_USAGE.md`.
+- `docs/guides/additional_tests.md`: introduction, "Running the tests", "Rerunning" and every
+  section's commands rewritten as one form for every test,
+  `snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>`, with
+  `--forceall` for a forced rerun (each test Snakefile defines only its own rules, so the main
+  pipeline is never forced); the layer-depth test adds `--resources gpu=1`. The model-size
+  analysis is run as the main target `results/tsv_summaries/model_size_within_family_spearman.tsv`
+  followed by the layer-depth test; a forced rerun adds
+  `--forcerun plot_alignment_enrichment_model_size` and first deletes
+  `results/tests/layer_depth_*/results/tsv_summaries/model_size_within_family_spearman.tsv`.
+  Default rerun triggers everywhere: the inner-run recipe with `--rerun-triggers mtime input` is
+  removed (developer's decision), and so is the wrong claim that the main run ends with the
+  layer-depth test.
+- `README.md` (test command), `docs/AI_USAGE.md`.
 
 ### Context
 
-- Request: the tests need multi-line commands, so one bash script for all of them, in the
-  project root, without rerun-trigger overrides. Approved on 2026-11-30, also with TODO S9 and
-  S10 still unapproved.
-- Files changed: `run_additional_test.sh` (new) and the documentation above.
-- Verification: `bash -n`; dry runs on the frontend: `all -n` (six tests, nothing to be done),
-  `regional_crossover --rerun -n` (5 jobs: the test's own), `model_size --rerun -n` (refused, as
-  intended), an unknown test name (refused), `model_size -n` (main pipeline and layer-depth
-  test: nothing to be done).
+- Request: the tests need multi-line commands; one way to run all of them, without rerun-trigger
+  overrides. Approved on 2026-11-30, also with TODO S9 and S10 still unapproved.
+- Files changed: the documentation above.
+- Verification: dry runs on the frontend: every test (nothing to be done), a forced rerun of the
+  regional crossover test (5 jobs: the test's own), the model-size analysis (main pipeline and
+  layer-depth test: nothing to be done).
 
 ---
 

@@ -185,8 +185,8 @@ Kind: refactor, documentation
   `PILOT_DIR` (`results/tests/layer_depth_pilot_<D>/`), not to the Snakefile, and `configfile:`
   resolves from the working directory, so nothing reruns. Outputs stay in `results/tests/`
   (developer's decision).
-- Path updated in the Snakefile's header comment, the comment of `config/layer_depth_pilot.yaml`
-  and the pilot command of `run_snakemake_workflow.sh`.
+- Path updated in the Snakefile's header comment and the comment of
+  `config/layer_depth_pilot.yaml`.
 - New guide `docs/guides/additional_tests.md`: introduction (layout `workflow/additional_tests/<test>/`,
   overlay `config/<test>.yaml`, outputs under `results/tests/`, never part of `rule all`), a table
   of the tests, and section 1, the layer-depth pilot section moved from
@@ -206,10 +206,10 @@ Kind: refactor, documentation
   then "keep results/tests/<tests>/, move the pilot right now, and for the moment consider only
   spearman and the largest k".
 - Files changed: `workflow/additional_tests/layer_depth_pilot/Snakefile` (moved),
-  `config/layer_depth_pilot.yaml`, `run_snakemake_workflow.sh`, `README.md`,
+  `config/layer_depth_pilot.yaml`, `README.md`,
   `docs/guides/additional_tests.md` (new), `docs/guides/running_and_troubleshooting.md`,
   `docs/reference/model_embeddings.md`, `docs/AI_USAGE.md`, both changelogs of the day.
-- Verification: the main run active on node5 (started 12:02 from an interactive shell, not from
-  `run_snakemake_workflow.sh`) does not include the pilot; `snakemake -s
+- Verification: the main run active on node5 (started 12:02 from an interactive shell) does not
+  include the pilot; `snakemake -s
   workflow/additional_tests/layer_depth_pilot/Snakefile --cores 4 --resources gpu=1 -n` reports
   "Nothing to be done".

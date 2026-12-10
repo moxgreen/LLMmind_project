@@ -29,7 +29,7 @@ Kind: new_feature, documentation
   intermediate `hidden_states` may have an extra leading dimension.
 - `docs/guides/running_and_troubleshooting.md`, section 1 "Layer-depth pilot": rewritten to the
   current layout (four depths, one directory per depth under `results/tests/`,
-  `--config relative_depth=0.<D>`, the loop in `run_snakemake_workflow.sh`; the old
+  `--config relative_depth=0.<D>`, one depth after the other; the old
   `results/layer_depth_pilot/` instructions removed), model list and job breakdown updated,
   warning on quantised models and Gemma 3n added.
 - `docs/reference/model_embeddings.md`, section 3: the pilot's models and depths updated.

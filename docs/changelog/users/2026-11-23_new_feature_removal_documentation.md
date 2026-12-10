@@ -34,7 +34,7 @@ The whole layer-depth pilot now runs with one command from the project root:
 snakemake -s workflow/layer_depth_pilot/Snakefile --cores 4 --resources gpu=1
 ```
 
-or by submitting `run_snakemake_workflow.sh` on node5. It sets up the folder of each depth by
+on node5. It sets up the folder of each depth by
 itself and runs the depths one after the other. The depths are listed in
 `config/layer_depth_pilot.yaml` (`relative_depths`). The pilot folders now link to the main brain
 results instead of holding copies of them, which frees about 1.7 GB; the pilot cannot change the

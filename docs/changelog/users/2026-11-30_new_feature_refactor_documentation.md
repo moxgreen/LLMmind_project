@@ -4,7 +4,7 @@
 
 - The regional crossover test now also covers Nature Stories and NSD, and uses one bootstrap setting (new_feature, refactor, documentation)
 - The layer-depth test now runs the model-size analysis at every depth (new_feature, documentation)
-- New `run_additional_test.sh` runs any additional test, all of them, or the model-size analysis (new_feature, documentation)
+- The additional tests all run with the same command (documentation)
 - Correction: two families keep a negative size trend at every layer depth (documentation)
 - The documentation now explains why the layer-depth test covers language models only (documentation)
 - The README now lists the settings to change when the data are stored elsewhere (documentation)
@@ -50,18 +50,15 @@ Kind: new_feature, documentation
 
 ---
 
-## 11:10 — One script to run the additional tests
+## 11:10 — How to run the additional tests
 
-Kind: new_feature, documentation
+Kind: documentation
 
-- `run_additional_test.sh`, in the project root, replaces the long Snakemake commands of the
-  additional tests:
-  - `bash run_additional_test.sh regional_crossover` runs one test (any folder of
-    `workflow/additional_tests/`) where its results are missing or outdated;
-  - add `--rerun` to recompute it anyway, or `-n` for a dry run;
-  - `all` runs every test, the layer-depth test last; `model_size` reruns the model-size analysis
-    at the last layer and at every depth;
-  - `sbatch run_additional_test.sh layer_depth` runs on node5, needed for the GPU test.
+- Every additional test now runs with the same command, from the project root:
+  `snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>`, where
+  `<test>` is any folder of `workflow/additional_tests/`; it computes the results that are
+  missing or outdated. Add `--forceall` to recompute them anyway, or `-n` for a dry run. The
+  layer-depth test needs the GPU, so run it on node5 with `--resources gpu=1`.
 - A rerun of the layer-depth test now recomputes everything Snakemake sees as outdated, which
   currently means every embedding of every depth (about 5 h 30 min on the GPU).
 - Details: `docs/guides/additional_tests.md`.

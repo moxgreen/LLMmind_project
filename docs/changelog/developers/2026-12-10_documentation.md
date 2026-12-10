@@ -3,6 +3,8 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - New reference page: workflow implementation and script inventory (documentation)
+- Workflow implementation page: every description checked against the code (documentation)
+- Local run scripts no longer mentioned in the documentation (documentation)
 
 ---
 
@@ -19,8 +21,7 @@ Kind: documentation
   `brain_regions.md`, `regional_crossover.md`, `study_overview.md`) are linked, not copied.
 - Additions over the manuscript appendix it comes from: `workflow/libraries/relabelled_rsa.py`
   (the RSA helpers of the additional tests, with the 1e-5 check against the published
-  coefficients); a note that `run_additional_test.sh` is listed in `.gitignore` and therefore
-  absent from the published repository; a note that the comparison of the corrected Nature
+  coefficients); a note that the comparison of the corrected Nature
   Stories story lengths with ds003020 was a one-off check, not a rule.
 - `README.md`: index line for the new page. `docs/reference/study_overview.md`, section 5: row
   pointing to it, and an entry in its `## Changes`.
@@ -38,3 +39,75 @@ Kind: documentation
   commit `20d9d89` appears on the page (checked with `git ls-files`); every page it links to
   exists and holds the linked topic. The script descriptions were taken from the appendix, which
   was written from the code, and were not rechecked one by one against the code.
+
+---
+
+## 16:00 — Workflow implementation page: every description checked against the code
+
+Kind: documentation
+
+- `docs/reference/workflow_implementation.md`: every script, rule and library description compared
+  with the code of `20d9d89` (code identical to `2ad6172`; `git diff 2ad6172 HEAD -- workflow
+  config` is empty).
+- Wrong descriptions corrected (they came from the manuscript's Appendix A, which had the same
+  errors): `create_isc_manifest.py` builds the list from the eligible stimuli (stimulus files minus
+  the exclusion file, as `get_embeddings.load_stimuli()` selects them) and requires an ISC file
+  for each, instead of discovering ISC files; `create_isc_dataframe.py` writes one `isc` column
+  holding each 200-value vector, not one column per parcel; `spearman_scores.py` only reads and
+  validates the RSA TSVs for the plots (`read_spearman_scores()`); `parquet_io.py` has only
+  `read_parquet()`; `assemble_nsd_bold.py` calls `nsdcode.interp_wrapper.interp_wrapper` with the
+  cached func1pt8-to-MNI transform, as `NSDmapdata.fit()` does, not `NSDmapdata`;
+  `fetch_mni_template` downloads with `curl` from the TemplateFlow S3 URL; the QC plot is drawn by
+  `register_caption_scene_t1w` (`antsRegistrationSyNQuick.sh -t s`).
+- Descriptions completed from the code: window and retention logic of
+  `make_caption_scene_manifest.py` and `make_nsd_manifest.py`; `inside_threshold` and the
+  empty-parcel stop of `compute_caption_scene_sampling_coordinates.py`; configurable spline order
+  of `extract_caption_scene_parcels.py`; TemplateFlow download in `extract_narratives_parcels.py`;
+  `MAX_SHIFT = 3` and `TOLERANCE = 1e-10` of `derive_nature_stories_run_onsets.py`; mapper
+  renormalisation and voxel QC table of `extract_nature_stories_parcels.py`; the expected-subject
+  check of `compute_nature_stories_isc.py`; clipping in `compute_llm_nearest_neighbours.py`;
+  `bitsandbytes` loading in `get_embeddings.py`; which side is fixed and relabelled in both relabel
+  scripts; pair-order check in `aggregate_all_llm_llm_p_value_outputs.py`; null at both levels in
+  the RSA script and long format of its aggregate; the checks against the published tables in
+  the additional tests; heatmap contents; the helpers of `compute_alignment.py`,
+  `compute_nearest_neighbours.py`, `compute_statistics.py` and `visualisation_utils.py`.
+
+### Context
+
+- Request: the developer asked to check the script descriptions against the code one by one.
+- Files changed: `docs/reference/workflow_implementation.md` (body, Sources, `## Changes`),
+  `docs/AI_USAGE.md`, this changelog and the user changelog of the day.
+- Verified: the 67 tracked Python files and the Snakefile rules named on the page were checked
+  one by one. Where a description makes a specific claim (dataset processing, nearest neighbours,
+  relabelling, RSA, the libraries those use), the code was read in full; the plotting scripts,
+  `visualisation_utils.py` and the additional-test scripts were checked through their functions,
+  comments and outputs.
+
+---
+
+## 16:30 — Local run scripts no longer mentioned in the documentation
+
+Kind: documentation
+
+- The two local batch scripts of the lab's server, listed in `.gitignore` and never part of the
+  repository, are no longer named anywhere in the documentation:
+  - `README.md`: the two lines of the repository layout removed; the additional-tests command is
+    now `snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>`.
+  - `docs/guides/additional_tests.md`: every command rewritten as a Snakemake command on the test's
+    Snakefile, `--forceall` for a forced rerun, `--resources gpu=1` for the layer-depth test; the
+    model-size analysis as two commands, with the per-depth tables to delete before a forced
+    rerun; `## Changes` entry of 2026-11-30 11:10 reworded, new entry added.
+  - `docs/guides/running_and_troubleshooting.md`: three `## Changes` entries reworded.
+  - `docs/reference/workflow_implementation.md`: section 8.4 removed.
+  - Past changelogs reworded without the names: developers 2026-11-19, 2026-11-23, 2026-11-25 and
+    2026-11-30 (its 11:10 section now records the documentation change only), users 2026-11-23,
+    2026-11-25 and 2026-11-30.
+  - `docs/AI_USAGE.md`: the two scripts' rows removed.
+- `.gitignore` still lists both scripts, so that they stay untracked.
+
+### Context
+
+- Request: the developer said these are local files for running the workflow and the tests on the
+  lab's server, and should not be mentioned anywhere in the project or the manuscript.
+- Files changed: those listed above, this changelog and the user changelog of the day.
+- Verified: `grep -rn` over the project (outside `.gitignore`) finds no mention left.

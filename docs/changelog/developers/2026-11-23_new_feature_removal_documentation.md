@@ -20,7 +20,7 @@ Kind: documentation
   Gemma models included, so f = 1 reproduces the default embedding and the 100% summary tables
   differ from the main ones only by the cap.
 - `docs/guides/running_and_troubleshooting.md`, section 1 "Layer-depth pilot": five depths
-  including 100% (`--config relative_depth=<D/100>`, as in `run_snakemake_workflow.sh`), both
+  including 100% (`--config relative_depth=<D/100>`), both
   datasets (copy loop over `narratives` and `nature_stories`), expected job count (1352), run time
   per depth (~1 h 20 min); the unchecked-quantisation warning replaced by the f = 1 check.
 - `docs/reference/model_embeddings.md`: section 3 states the pilot scope (two datasets,
@@ -67,8 +67,6 @@ Kind: new_feature, removal, documentation
     the links, are never scheduled.
 - `config/layer_depth_pilot.yaml`: new key `relative_depths: [0.25, 0.5, 0.67, 0.75, 1]`
   (ignored by the main Snakefile).
-- `run_snakemake_workflow.sh`: the per-depth loop replaced by one call of the new Snakefile
-  (`"$@"` passed on).
 - Removed: the brain-result copies `results/tests/layer_depth_pilot_<D>/results/{mind,
   language_mind}/{narratives,nature_stories}` in the five pilot directories (2.4 GB → 652 MB for
   `results/tests/`), replaced by links to the main ones; the hand-made setup commands in the
@@ -89,7 +87,7 @@ Kind: new_feature, removal, documentation
   copy-pasted file no longer needed by the pilot)") and "add the instructions to run the pilot to
   README.md and all the relevant documentation".
 - Files changed: `workflow/layer_depth_pilot/Snakefile` (new), `config/layer_depth_pilot.yaml`,
-  `run_snakemake_workflow.sh`, the three docs above, this file and its user counterpart,
+  the three docs above, this file and its user counterpart,
   `docs/AI_USAGE.md`.
 - Verified on the frontend (Snakemake 9.27.0): the outer dry run has nothing to do; with
   `--forcerun run_layer_depth_pilot -p` it prints the expected shell block (`relative_depth=1`

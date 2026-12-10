@@ -117,8 +117,6 @@ docs/
   reference/                Methods: fMRI processing, embeddings, statistics; run duration
   changelog/                Developer- and user-facing changelogs, one file per day
   AI_USAGE.md               AI assistance policy and per-file AI edit list
-run_snakemake_workflow.sh   Runs the main pipeline on node5 (sbatch)
-run_additional_test.sh      Runs one additional test, all of them, or the model-size analysis
 ```
 
 ## Modules
@@ -398,13 +396,11 @@ snakemake --use-conda --cores <N>
 ```
 
 The additional tests are outside the main pipeline and have their own
-Snakefiles in `workflow/additional_tests/`. `run_additional_test.sh` runs one
-of them, or all of them one after the other (the layer-depth test last; it
-needs the GPU):
+Snakefiles in `workflow/additional_tests/`; each runs on its own (the
+layer-depth test needs the GPU):
 
 ```bash
-bash run_additional_test.sh regional_crossover   # one test (any folder of workflow/additional_tests/)
-sbatch run_additional_test.sh all                # every test, on node5
+snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>
 ```
 
 How to run each one, its settings and its outputs are in the

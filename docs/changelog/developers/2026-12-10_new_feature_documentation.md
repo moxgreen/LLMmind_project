@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - New reference page: workflow implementation and script inventory (documentation)
+- Narratives dependency test: nearest-neighbour alignment without the Shapes units (new_feature, documentation)
 - Workflow implementation page: every description checked against the code (documentation)
 - Local run scripts no longer mentioned in the documentation (documentation)
 - Documentation checked against the code and the results: five corrections (documentation)
@@ -40,6 +41,52 @@ Kind: documentation
   commit `20d9d89` appears on the page (checked with `git ls-files`); every page it links to
   exists and holds the linked topic. The script descriptions were taken from the appendix, which
   was written from the code, and were not rechecked one by one against the code.
+
+---
+
+## 15:15 — Narratives dependency test: nearest-neighbour alignment without the Shapes units
+
+Kind: new_feature, documentation
+
+- `workflow/additional_tests/narratives_dependencies/scripts/narratives_dependencies.py`: new
+  functions `nearest_neighbour_tests(excluded, args)` (brain top-*k* recomputed on the kept rows of
+  the ISC matrix with `compute_blockwise_topk_from_embeddings`, model top-*k* with
+  `compute_topk_on_concept_subset` (cap on the whole file), observed sum of common neighbours with
+  `compute_common_neighbours`, null sums with `compute_relabelled_common_neighbours_for_all_k`
+  (model side relabelled, same seed and stream as the pipeline), p-value from integer sums with
+  `empirical_upper_tail_p_value`, BH per similarity type), `require_published_p_values` (the
+  all-unit p-values must match `model_level_significance` on the published table within
+  `PUBLISHED_TOLERANCE` = 1e-5) and `leave_out_nearest_neighbours` (checks `none` and the block
+  named by the new constant `SHAPES_BLOCK = "shapes"`, aggregated per check and similarity type).
+  New arguments `--alignment_summary`, `--number_of_neighbours`, `--leave_out_nearest_neighbours`.
+- `workflow/additional_tests/narratives_dependencies/Snakefile`: new input `alignment_summary`, new
+  param `number_of_neighbours` (`config["narratives"]["number_of_neighbours"]`, 5), new output
+  `results/tests/narratives_dependencies/leave_out_nearest_neighbours.tsv`.
+- `workflow/additional_tests/additional_tests.smk`: new constant `ALIGNMENT_SUMMARY`.
+- Result (cosine / Pearson / Spearman, 24 language models): all 18 units, median alignment
+  0.350 / 0.378 / 0.461, q < 0.05 for 0 / 0 / 23; without both Shapes units (16 units, null mean
+  ≈ 0.334 instead of ≈ 0.294), median alignment 0.363 / 0.388 / 0.456, p < 0.05 for 0 / 0 / 17,
+  q < 0.05 for 0 / 0 / 14.
+- Documentation: `docs/reference/statistics.md` section 8 (new paragraph and table, opening
+  paragraph, sentence "not repeated without Shapes" removed), `docs/guides/additional_tests.md`
+  section 2 (what it does, settings, outputs, run time), `docs/reference/workflow_implementation.md`
+  (`narratives_dependencies` entry).
+- `run_additional_test.sh` needs no change: it runs a test by its folder name.
+
+### Context
+
+- Request: after the history of the Narratives result was written up for the supervisor, the
+  developer asked whether the nearest-neighbour alignment could be computed without the two Shapes
+  tasks, and approved adding it to the Narratives dependency test (option A, step 1 of IS23,
+  nearest-neighbour part only).
+- Files changed: the three workflow files above, the three documentation pages above,
+  `docs/AI_USAGE.md`, and both changelogs of the day (renamed from `2026-12-10_documentation.md`).
+- Verification: the test ran on the frontend in 9 min 44 s
+  (`snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores 1`);
+  the all-unit run reproduced the published model-level p-values (the script stops otherwise), and
+  the medians and counts match the "Published ISC" row of the similarity-type test (4 / 9 / 23 with
+  p < 0.05, 0 / 0 / 23 with q < 0.05); `restricted_permutations.tsv`, `leave_out.tsv` and
+  `unit_distinctness.tsv` are byte-identical to the outputs of 2026-11-30.
 
 ---
 

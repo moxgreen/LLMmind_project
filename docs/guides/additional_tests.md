@@ -140,7 +140,8 @@ that each inner run rebuilds it.
 ## 2. Narratives dependency test
 
 Tests whether the whole-cortex Spearman RSA of the language models on Narratives survives the
-dependencies between the 18 units (shared story, speaker or source). Method and results:
+dependencies between the 18 units (shared story, speaker or source), and whether their
+nearest-neighbour alignment survives without the two Shapes units. Method and results:
 [`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the Narratives
 units".
 
@@ -152,16 +153,20 @@ snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-c
 
 **Settings.** `config/narratives_dependencies.yaml` lists the four blocks of related units
 (`unit_blocks`) and the five unrelated units (`unrelated_units`); together they must name every
-unit once. The relabellings and the seed are the main config's `number_of_relabellings` and
-`random_seed`, so the tests reuse the pipeline's permutation stream.
+unit once; the nearest-neighbour test leaves out the block named `shapes`. The relabellings and
+the seed are the main config's `number_of_relabellings` and `random_seed`, and *k* is the main
+config's `narratives: number_of_neighbours`, so the tests reuse the pipeline's permutation stream.
 
 **What it does.** One rule, `narratives_dependencies`. It rebuilds the brain and model similarity
 matrices as the Spearman RSA rule does (capped model embeddings) and first checks every full RSA
 coefficient against `results/tsv_summaries/all_spearman_alignment_scores.tsv`, stopping if one
 differs by more than 10⁻⁵. Then it computes the restricted permutations (240 per pairing of the two
 2-unit blocks), the leave-out RSA (without each unit, each block and both 2-unit blocks; one unit
-per block; without the pairs inside a block) and the mean similarity rank of each unit. Runs in
-about 8 min.
+per block; without the pairs inside a block) and the mean similarity rank of each unit. Last, it
+runs the model-level nearest-neighbour test on all units, stops if its p-values differ from
+`results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than 10⁻⁵, and repeats it
+without the Shapes units, with brain and model neighbours recomputed among the remaining units.
+Runs in about 10 min.
 
 **Outputs**, in `results/tests/narratives_dependencies/`:
 
@@ -172,7 +177,10 @@ about 8 min.
   coefficient over the models, tests and tests with q < 0.05 (no test for the check without the
   pairs inside a block);
 - `unit_distinctness.tsv`: one row per unit: the mean rank of its similarities to the other units,
-  in the brain and in the median model ranks, per similarity type.
+  in the brain and in the median model ranks, per similarity type;
+- `leave_out_nearest_neighbours.tsv`: one row per check (all units, without Shapes) and similarity
+  type: units, median alignment and median null mean over the models, models with p < 0.05 and
+  with q < 0.05.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -370,6 +378,12 @@ Every test was run the same way, with a forced rerun in place of the per-test `-
 names. The recipe for adding models with `--rerun-triggers mtime input` is removed: a rerun of the
 layer-depth test now recomputes whatever Snakemake sees as outdated, and the section says what
 that includes. A wrong claim that the main run ends with the layer-depth test is removed.
+
+### 2026-12-10 15:15 — Narratives dependency test: nearest-neighbour alignment without Shapes
+
+Section 2: the test also runs the model-level nearest-neighbour test without the two Shapes units,
+after checking it against the published p-values on all units, and writes
+`leave_out_nearest_neighbours.tsv`. Its run time rises from about 8 to about 10 min.
 
 ### 2026-12-10 16:00 — commands written as Snakemake commands
 

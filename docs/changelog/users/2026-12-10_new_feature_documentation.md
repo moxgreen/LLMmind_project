@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - New page describing every script of the workflow (documentation)
+- Narratives: nearest-neighbour alignment without the two Shapes stories (new_feature, documentation)
 - The new page was checked against the code (documentation)
 - How to run the additional tests (documentation)
 - Corrections after a check of the documentation (documentation)
@@ -21,6 +22,29 @@ want to find the script that produces a given output, or to see what a script do
 change it. This description used to be an appendix of the manuscript; it now lives with the code.
 
 Nothing in the pipeline or its results changed.
+
+---
+
+## 15:15 — Narratives: nearest-neighbour alignment without the two Shapes stories
+
+Kind: new_feature, documentation
+
+The Narratives dependency test now also checks whether the nearest-neighbour alignment (*k* = 5)
+of the language models still holds without the two Shapes units, `shapesphysical` and
+`shapessocial`, on which the Narratives RSA depends. Rerun the test with
+
+```bash
+snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores <N>
+```
+
+and read the new table `results/tests/narratives_dependencies/leave_out_nearest_neighbours.tsv`.
+
+Result: under Spearman similarity, 14 of the 24 models stay significant after correction without
+Shapes (23 with all units), so this result does not rest on Shapes as the RSA does. Under cosine
+and Pearson similarity no model was significant after correction with all units, and none is
+without Shapes. With fewer units the chance level is higher (about 0.33 instead of 0.29), so
+compare the scores with their own null. The other results of the test are unchanged. Details:
+`docs/reference/statistics.md`, section 8.
 
 ---
 

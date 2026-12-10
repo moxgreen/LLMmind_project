@@ -324,7 +324,8 @@ differ from the main workflow's tables. What they compute, and their results, ar
 - **`narratives_dependencies`** (`narratives_dependencies.py`): the Narratives dependency checks of
   the whole-cortex RSA: the restricted permutations, the 72 representative subsets, the RSA
   without within-block pairs or after leaving out tasks or blocks, and how far each task stands
-  apart from the others.
+  apart from the others; and the model-level nearest-neighbour test without the two Shapes tasks,
+  after reproducing the published p-values on all tasks.
 - **`duration_length_controls`** (`duration_length_controls.py`): partial RSA controlling for story
   duration and token count in both story datasets, and the association of duration with the
   brain and model geometries and with mean ISC.
@@ -461,6 +462,10 @@ outputs.
 The workflow and script inventory moved here from Appendix A of the manuscript, which is to be
 removed from the article. Method details that already had a home are linked instead of copied.
 `relabelled_rsa.py` was added.
+
+### 2026-12-10 15:15 — Narratives dependency test: nearest-neighbour alignment without Shapes
+
+The `narratives_dependencies` entry lists the new nearest-neighbour test without the Shapes tasks.
 
 ### 2026-12-10 16:00 — descriptions checked against the code
 

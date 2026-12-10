@@ -305,8 +305,10 @@ The relabelling null treats the 18 Narratives units as exchangeable, but several
 story, a speaker or a source, and dependent units can inflate an RSA coefficient. A permutation test
 that respects these dependencies leaves no model significant, and leaving units out shows why: the
 Narratives RSA rests on the two Shapes units, which stand apart from the other units in both the
-brain and the model geometries. Without them no model survives correction. The leave-out checks were
-chosen after seeing the restricted-permutation result, so they are exploratory.
+brain and the model geometries. Without them no model survives correction. Nearest-neighbour
+alignment under Spearman similarity is weaker without them but remains significant for 14 of 24
+models. The leave-out checks were chosen after seeing the restricted-permutation result, so they are
+exploratory.
 
 **Blocks.** Units sharing a story, speaker or production source form four blocks: {`pieman`,
 `piemanpni`, `bronx`, `slumlordreach`, `notthefallintact`, `black`}, Milky Way (3 units),
@@ -380,7 +382,26 @@ leaves the result in place; removing both Shapes units removes it, so the RSA la
 Shapes units standing apart in both geometries. Every 72-subset test keeps one Shapes unit, so its
 stable coefficient does not show independence from them. Its low significance rates also reflect its
 36 pairs. Keeping 16 units leaves 120 pairs, so the loss without Shapes is a fall in the coefficient,
-not only a loss of power. The nearest-neighbour results were not repeated without Shapes.
+not only a loss of power.
+
+**Nearest-neighbour alignment without Shapes.** The model-level nearest-neighbour test at *k* = 5
+(section 3) was repeated without both Shapes units. Brain and model neighbours are recomputed among
+the 16 remaining units, the model side is relabelled with the pipeline's stream (same seed,
+*N* = 10,000, ties counted), and BH runs across the 24 language models. The same code run on all 18
+units reproduces the published model-level p-values. With 16 units each neighbour set holds 5 of 15
+candidates instead of 5 of 17, so the null mean rises from about 0.29 to 0.33: compare each
+alignment with its own null, not with the published scores.
+
+| Units | Median alignment | Median null mean | Models with p < 0.05 | Models with q < 0.05 |
+|---|---|---|---|---|
+| All 18 (published) | 0.350 / 0.378 / 0.461 | 0.294 / 0.294 / 0.293 | 4 / 9 / 23 | 0 / 0 / 23 |
+| Without both Shapes units (16) | 0.363 / 0.388 / 0.456 | 0.334 / 0.334 / 0.333 | 0 / 0 / 17 | 0 / 0 / 14 |
+
+Under Spearman similarity, local alignment depends on Shapes much less than the RSA does: the median
+alignment exceeds the median null mean by 0.123 instead of 0.168, and 14 of 24 models still survive
+correction. Under
+cosine and Pearson similarity, where no model survived correction with all units, none reaches
+even p < 0.05 without them. The regional and layer-depth analyses were not repeated without Shapes.
 
 ### Duration and length
 
@@ -621,3 +642,10 @@ Section 8 is called "Robustness tests of the whole-cortex results" and calls eac
 ### 2026-11-30 10:40 — model size at every layer depth
 
 Section 8, "Model size": the layer-depth test runs the model-size analysis at every depth.
+
+### 2026-12-10 15:15 — nearest-neighbour alignment without Shapes
+
+Section 8, "Dependencies between the Narratives units", said that the nearest-neighbour results had
+not been repeated without the Shapes units. The Narratives dependency test now repeats the
+model-level nearest-neighbour test at *k* = 5 without them; its result and the shift of the null
+with fewer units are given after the leave-out table, and the opening paragraph summarises it.

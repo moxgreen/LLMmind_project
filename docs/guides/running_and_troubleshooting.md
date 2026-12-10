@@ -356,9 +356,13 @@ code no longer produces or reads. They are safe to delete:
   only printed now);
 - `results/tests/layer_depth_pilot_100/` (the layer-depth test no longer runs the last layer,
   whose results are the main ones);
-- `results/tests/layer_depth_pilot_<D>/` for the other depths: the layer-depth test now writes to
-  `results/tests/layer_depth_<D>/`. Rename the directories (`mv`) to keep their results; the links
-  inside them stay valid;
+- `results/tests/layer_depth_pilot_<D>/` and `results/tests/layer_depth_<D>/` for the other
+  depths, and `results/tests/layer_depth_model_size_within_family_spearman.tsv`: the layer-depth
+  test now writes to `results/tests/layer_depth/depth_<D>/` and
+  `results/tests/layer_depth/model_size_within_family_spearman.tsv`. To keep their results, move
+  them there (`mv`) and add one `../` to each link inside a depth directory (`config`,
+  `resources`, `workflow` and the links in `results/mind/` and `results/language_mind/`): the test
+  recreates the links only when a depth's summary table is missing;
 - in `.snakemake/metadata/` and `.snakemake/incomplete/`, the records of files that no longer
   exist (each file name is the base64-encoded path of an output). Snakemake reads a record only
   when its file exists, so removing them changes nothing.
@@ -582,3 +586,8 @@ behind the reported numbers can be found even after later changes.
 
 The entries of 2026-11-26 16:40 and 17:30 were in the wrong order; they are now oldest first. No
 other change.
+
+### 2026-12-10 17:10 — layer-depth results in one folder
+
+"Leftover outputs from older versions": the old layer-depth directories and the combined table
+directly in `results/tests/` are listed, with how to move them into `results/tests/layer_depth/`.

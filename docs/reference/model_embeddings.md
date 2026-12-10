@@ -114,8 +114,8 @@ the main result.
 the three OpenLLaMA models were added on 2026-11-27 without recomputing the other 21. 24 models
 (5 BLOOMZ, 16 Gemma, 3 OpenLLaMA), depths 25/50/67/75% from the test and the last layer from the
 main results. No correction across depths, similarity types or families. Outputs:
-`results/tests/layer_depth_<D>/results/tsv_summaries/`, and the model-size table of every depth
-and of the last layer, `results/tests/layer_depth_model_size_within_family_spearman.tsv`.
+`results/tests/layer_depth/depth_<D>/results/tsv_summaries/`, and the model-size table of every
+depth and of the last layer, `results/tests/layer_depth/model_size_within_family_spearman.tsv`.
 
 - **Narratives, Spearman RSA by depth** (mean over models, similarity types, whole cortex and
   language region; 25 / 50 / 67 / 75% and the last layer):
@@ -399,3 +399,9 @@ Section 3: a paragraph explains that vision models are left out of the layer-dep
 design (the depths rest on studies of decoder language models; the test uses only text
 datasets), and that `final_norm()` would not find the final norm of DINOv2 or the timm ViTs, so
 an intermediate depth would currently fail for them.
+
+### 2026-12-10 17:10 — layer-depth results in one folder
+
+Section 3: the output paths of the layer-depth test now sit in one folder,
+`results/tests/layer_depth/` (`depth_<D>/` per depth, `model_size_within_family_spearman.tsv` for
+the combined table).

@@ -80,7 +80,7 @@ on top of `config/config.yaml` without changing it.
 depth *D* (in percent). Each job reserves 4 cores and the GPU, so the depths run one after the
 other, and:
 
-1. links `results/tests/layer_depth_<D>/` to the project's `config/`, `resources/` and
+1. links `results/tests/layer_depth/depth_<D>/` to the project's `config/`, `resources/` and
    `workflow/`, and its `results/mind/<dataset>` and `results/language_mind/<dataset>` to the main
    brain results of every dataset of the test, so the brain side is reused, not recomputed or copied
    (`ln -T` stops the job if a real directory is in the way);
@@ -99,13 +99,14 @@ A full depth is 1540 jobs (24 models, two datasets), all model-side. Without Ope
 jobs) a depth took 1 h 10 min to 1 h 25 min on node5, and the three OpenLLaMA models add 3–6 min
 per depth; the four depths run one after the other, about 5 h 30 min in all.
 
-**Outputs.** Each depth's results go to `results/tests/layer_depth_<D>/results/` with the
+**Outputs.** All the test's outputs are in `results/tests/layer_depth/`. Each depth's results
+go to `results/tests/layer_depth/depth_<D>/results/` with the
 main workflow's file names (the depth is only in the directory name); its summary tables are in
-`results/tests/layer_depth_<D>/results/tsv_summaries/`, its model-size line plots in
-`results/tests/layer_depth_<D>/results/pictures/model_size_lineplots/`. A second rule,
+`results/tests/layer_depth/depth_<D>/results/tsv_summaries/`, its model-size line plots in
+`results/tests/layer_depth/depth_<D>/results/pictures/model_size_lineplots/`. A second rule,
 `layer_depth_model_size`, gathers the model-size table of every depth and the last-layer rows of
 the main one (the test's datasets, language models) into
-`results/tests/layer_depth_model_size_within_family_spearman.tsv`, with a `relative_depth` column
+`results/tests/layer_depth/model_size_within_family_spearman.tsv`, with a `relative_depth` column
 (1 for the last layer). No main result is touched. The last
 layer (depth 1) is not run: its embeddings, and every value of its four summary tables, are
 identical to the main pipeline's (checked for the 21 BLOOMZ and Gemma models, quantised Gemma
@@ -121,9 +122,9 @@ the 21 BLOOMZ and Gemma models were computed before the `get_embeddings` rule re
 flag as a parameter, so their Snakemake records differ from the current rule. Edits to a script
 that Snakemake does not see, such as `get_embeddings.py`, are not picked up that way: first delete
 the outputs of the first affected rule in each depth directory, for example
-`results/tests/layer_depth_*/results/language_models/*/embeddings/*.parquet` after a change
+`results/tests/layer_depth/depth_*/results/language_models/*/embeddings/*.parquet` after a change
 to `get_embeddings.py`, which recomputes every embedding and everything downstream. Copy
-`results/tests/layer_depth_<D>/results/tsv_summaries/` elsewhere first to keep the previous
+`results/tests/layer_depth/depth_<D>/results/tsv_summaries/` elsewhere first to keep the previous
 numbers.
 
 **Model size only.** Build the main pipeline's model-size table (last layer), then run this
@@ -137,7 +138,7 @@ snakemake -s workflow/additional_tests/layer_depth/Snakefile --use-conda --cores
 
 To recompute them even if up to date, add `--forcerun plot_alignment_enrichment_model_size` to
 the first command and, before the second, delete each depth's table,
-`results/tests/layer_depth_*/results/tsv_summaries/model_size_within_family_spearman.tsv`, so
+`results/tests/layer_depth/depth_*/results/tsv_summaries/model_size_within_family_spearman.tsv`, so
 that each inner run rebuilds it.
 
 ## 2. Narratives dependency test
@@ -423,3 +424,10 @@ range, after a run of 2.5 min.
 Every command is now a plain Snakemake command on the test's Snakefile, with `--forceall` for a
 forced rerun. The model-size analysis is run as two commands, with the files to delete before a
 forced rerun.
+
+### 2026-12-10 17:10 — layer-depth results in one folder
+
+The test now writes everything to one folder, `results/tests/layer_depth/`: each depth to
+`depth_<D>/` (was `results/tests/layer_depth_<D>/`) and the combined model-size table to
+`model_size_within_family_spearman.tsv` (was `results/tests/layer_depth_model_size_within_family_spearman.tsv`,
+the only file directly in `results/tests/`). Every path above follows.

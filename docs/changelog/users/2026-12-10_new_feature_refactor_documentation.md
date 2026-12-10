@@ -10,6 +10,7 @@
 - Main pipeline: summary tables over the models (new_feature, refactor, documentation)
 - How to run the additional tests (documentation)
 - Corrections after a check of the documentation (documentation)
+- The layer-depth test keeps all its results in one folder (refactor, documentation)
 
 ---
 
@@ -159,3 +160,21 @@ fixed:
 - The study overview's list of numbers that no rule rebuilds is up to date: the Nature Stories
   story boundaries are now computed by the workflow, and the BOS-token check is listed.
 - The running guide's change history is in date order.
+
+---
+
+## 17:10 — The layer-depth test keeps all its results in one folder
+
+Kind: refactor, documentation
+
+The layer-depth test used to leave four folders (`results/tests/layer_depth_25/` to `_75/`) and
+one loose table (`results/tests/layer_depth_model_size_within_family_spearman.tsv`) in
+`results/tests/`. Everything now sits in one folder, like the other tests:
+
+- `results/tests/layer_depth/depth_<D>/`: the results of depth D (in percent);
+- `results/tests/layer_depth/model_size_within_family_spearman.tsv`: the model-size table of every
+  depth and of the last layer.
+
+The existing results were moved there; nothing was recomputed and the numbers are unchanged. The
+command to run the test is the same. If you have a copy with the old folders, the running guide
+("Leftover outputs from older versions") says how to move them.

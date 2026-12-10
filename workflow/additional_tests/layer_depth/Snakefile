@@ -1,9 +1,9 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 configfile: "config/layer_depth.yaml"
 
 # the layer-depth test: one job per depth runs the main workflow (workflow/Snakefile) in its own
-# directory, results/tests/layer_depth_<D>/, on the datasets and models of
+# directory, results/tests/layer_depth/depth_<D>/, on the datasets and models of
 # config/layer_depth.yaml; run from the project root with
 #     snakemake -s workflow/additional_tests/layer_depth/Snakefile --cores 4 --resources gpu=1
 
@@ -12,13 +12,15 @@ configfile: "config/layer_depth.yaml"
 # would rerun every embedding of that depth
 LAYER_DEPTHS = [round(100*relative_depth) for relative_depth in config["relative_depths"]]
 
-DEPTH_DIR = "results/tests/layer_depth_{depth}"
+TEST_DIR = "results/tests/layer_depth"
+
+DEPTH_DIR = TEST_DIR + "/depth_{depth}"
 
 # the within-family model-size table of the main workflow, relative to a run's directory
 MODEL_SIZE_TABLE = "results/tsv_summaries/model_size_within_family_spearman.tsv"
 
 # the model-size tables of every depth and of the last layer, in one table
-MODEL_SIZE_BY_DEPTH = "results/tests/layer_depth_model_size_within_family_spearman.tsv"
+MODEL_SIZE_BY_DEPTH = TEST_DIR + "/model_size_within_family_spearman.tsv"
 
 # the summary tables each depth produces, relative to its directory
 DEPTH_TARGETS = [
@@ -77,11 +79,11 @@ rule run_layer_depth:
         r"""
             mkdir -p {params.depth_dir}/results/mind {params.depth_dir}/results/language_mind
             for folder in config resources workflow; do
-                ln -sfnT "../../../$folder" "{params.depth_dir}/$folder"
+                ln -sfnT "../../../../$folder" "{params.depth_dir}/$folder"
             done
             for dataset in {params.datasets}; do
                 for mind in mind language_mind; do
-                    ln -sfnT "../../../../../results/$mind/$dataset" "{params.depth_dir}/results/$mind/$dataset"
+                    ln -sfnT "../../../../../../results/$mind/$dataset" "{params.depth_dir}/results/$mind/$dataset"
                 done
             done
 

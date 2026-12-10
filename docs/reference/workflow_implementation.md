@@ -273,7 +273,8 @@ their settings and their outputs are in the [additional-tests guide](../guides/a
 with its settings in [`config/layer_depth.yaml`](../../config/layer_depth.yaml): the relative
 depths, the two story datasets and the 24 language models. Every other setting comes from
 `config/config.yaml`. The test adds no analysis script: it runs the main workflow once per depth,
-in its own working directory `results/tests/layer_depth_<D>/` (`<D>` is the depth in percent).
+in its own working directory `results/tests/layer_depth/depth_<D>/` (`<D>` is the depth in
+percent).
 
 - **Rule `run_layer_depth`** links the working directory of one depth to the project's `config/`,
   `resources/` and `workflow/` folders and to the existing whole-cortex and language-region brain
@@ -286,7 +287,7 @@ in its own working directory `results/tests/layer_depth_<D>/` (`<D>` is the dept
   own `results/tsv_summaries/`.
 - **Rule `layer_depth_model_size`** gathers the model-size tables of the four depths, with the
   final-layer rows of the main table for the two story datasets and the language models, into
-  `results/tests/layer_depth_model_size_within_family_spearman.tsv`, with a `relative_depth`
+  `results/tests/layer_depth/model_size_within_family_spearman.tsv`, with a `relative_depth`
   column equal to 1 for the final layer.
 - **Configuration key `relative_depth`** is `null` in the main analysis and set only by this test.
   When it is a number f in (0, 1], the `get_embeddings` rule passes it to `get_embeddings.py`,
@@ -496,3 +497,9 @@ library helpers. The section on the local script that ran the tests is removed.
 
 Section 9 describes the new `alignment_summaries/` sub-project and its `summary_*.tsv` tables;
 section 11 the new library `summarise_model_level.py`.
+
+### 2026-12-10 17:10 — layer-depth results in one folder
+
+Section 8.1: the depth directories are now `results/tests/layer_depth/depth_<D>/` and the
+combined model-size table `results/tests/layer_depth/model_size_within_family_spearman.tsv`, so
+that the test has one folder in `results/tests/`.

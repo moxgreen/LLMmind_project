@@ -10,6 +10,7 @@
 - Main pipeline: summary tables over the models (new_feature, refactor, documentation)
 - Local run scripts no longer mentioned in the documentation (documentation)
 - Documentation checked against the code and the results: five corrections (documentation)
+- Layer-depth test: every output in one folder, `results/tests/layer_depth/` (refactor, documentation)
 
 ---
 
@@ -331,3 +332,40 @@ Every page of the README, `docs/guides/` and `docs/reference/` was checked again
   recomputed with Benjamini-Hochberg; `git diff da29acf 2ad6172` read for the dataset processing,
   libraries and top-level Snakefile; every backticked path and identifier in the doc bodies
   checked for existence.
+
+---
+
+## 17:10 — Layer-depth test: every output in one folder, `results/tests/layer_depth/`
+
+Kind: refactor, documentation
+
+- `workflow/additional_tests/layer_depth/Snakefile`: new constant `TEST_DIR =
+  "results/tests/layer_depth"`; `DEPTH_DIR` is now `TEST_DIR + "/depth_{depth}"` (was
+  `results/tests/layer_depth_{depth}`) and `MODEL_SIZE_BY_DEPTH` is
+  `TEST_DIR + "/model_size_within_family_spearman.tsv"` (was
+  `results/tests/layer_depth_model_size_within_family_spearman.tsv`, the only file directly in
+  `results/tests/`, next to the four depth directories). The depth directory is one level deeper,
+  so the `ln -sfnT` targets in `run_layer_depth` gain one `../`: `../../../../$folder` for
+  `config`, `resources` and `workflow`, `../../../../../../results/$mind/$dataset` for the brain
+  results. No rule, input or statistic changes.
+- `config/layer_depth.yaml`: comment updated to the new directory name.
+- Existing results moved, not recomputed: `results/tests/layer_depth_<D>/` →
+  `results/tests/layer_depth/depth_<D>/` for D = 25, 50, 67, 75 (each with its own `.snakemake/`),
+  and the combined table renamed into the folder. The 28 links inside the depth directories were
+  re-pointed by hand, since `run_layer_depth` recreates them only when a summary table is missing.
+- Docs: `docs/guides/additional_tests.md` (section 1, paths), `docs/reference/workflow_implementation.md`
+  (section 8.1), `docs/reference/model_embeddings.md` (section 3, outputs),
+  `docs/guides/running_and_troubleshooting.md` ("Leftover outputs from older versions": the old
+  paths and how to move them); a `## Changes` entry in each.
+
+### Context
+
+- Request: the developer noticed a TSV directly under `results/tests/` and asked that every test
+  keep its results in its own directory.
+- Files changed: the Snakefile, `config/layer_depth.yaml`, the four pages above, `docs/AI_USAGE.md`,
+  both changelogs of the day.
+- Verified: every link in `results/tests/layer_depth/depth_*/` resolves; `snakemake -s
+  workflow/additional_tests/layer_depth/Snakefile -n` reports "Nothing to be done". An inner dry
+  run in `depth_25/` without `--allowed-rules` schedules 729 jobs, all caused by the main
+  `results/mind/nature_stories/isc_dataframe.parquet` (2026-10-05) being older than its ISC inputs
+  (2026-10-09); this predates the move and affects the main results too. No pipeline was run.

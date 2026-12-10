@@ -4,6 +4,7 @@
 
 - New page describing every script of the workflow (documentation)
 - Narratives: nearest-neighbour alignment without the two Shapes stories (new_feature, documentation)
+- Internal tidy-up of the similarity-type test (refactor)
 - The new page was checked against the code (documentation)
 - How to run the additional tests (documentation)
 - Corrections after a check of the documentation (documentation)
@@ -45,6 +46,16 @@ and Pearson similarity no model was significant after correction with all units,
 without Shapes. With fewer units the chance level is higher (about 0.33 instead of 0.29), so
 compare the scores with their own null. The other results of the test are unchanged. Details:
 `docs/reference/statistics.md`, section 8.
+
+---
+
+## 15:19 — Internal tidy-up of the similarity-type test
+
+Kind: refactor
+
+The similarity-type test now takes the location of the alignment summary table from the same
+shared setting as the Narratives dependency test. Nothing changes for users: the test reads the
+same file and gives the same results, and there is nothing to rerun.
 
 ---
 

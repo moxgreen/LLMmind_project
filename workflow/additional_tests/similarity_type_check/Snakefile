@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/similarity_type_check.yaml"
 
@@ -22,7 +22,7 @@ rule similarity_type_check:
             for similarity_type in config["similarity_types"]
             for model in LANGUAGE_MODELS
         ],
-        alignment_summary = "results/tsv_summaries/all_model_brain_alignment_scores.tsv"
+        alignment_summary = ALIGNMENT_SUMMARY
     output:
         summary = f"{OUTPUT_DIR}/summary.tsv",
         isc_properties = f"{OUTPUT_DIR}/isc_properties.tsv"

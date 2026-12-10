@@ -4,6 +4,7 @@
 
 - New reference page: workflow implementation and script inventory (documentation)
 - Narratives dependency test: nearest-neighbour alignment without the Shapes units (new_feature, documentation)
+- Similarity-type test reads the alignment summary path from the shared constant (refactor)
 - Workflow implementation page: every description checked against the code (documentation)
 - Local run scripts no longer mentioned in the documentation (documentation)
 - Documentation checked against the code and the results: five corrections (documentation)
@@ -80,13 +81,34 @@ Kind: new_feature, documentation
   tasks, and approved adding it to the Narratives dependency test (option A, step 1 of IS23,
   nearest-neighbour part only).
 - Files changed: the three workflow files above, the three documentation pages above,
-  `docs/AI_USAGE.md`, and both changelogs of the day (renamed from `2026-12-10_documentation.md`).
+  `docs/AI_USAGE.md`, and both changelogs of the day (renamed from `2026-12-10_documentation.md`, then again at 15:19).
 - Verification: the test ran on the frontend in 9 min 44 s
   (`snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores 1`);
   the all-unit run reproduced the published model-level p-values (the script stops otherwise), and
   the medians and counts match the "Published ISC" row of the similarity-type test (4 / 9 / 23 with
   p < 0.05, 0 / 0 / 23 with q < 0.05); `restricted_permutations.tsv`, `leave_out.tsv` and
   `unit_distinctness.tsv` are byte-identical to the outputs of 2026-11-30.
+
+---
+
+## 15:19 — Similarity-type test reads the alignment summary path from the shared constant
+
+Kind: refactor
+
+- `workflow/additional_tests/similarity_type_check/Snakefile`: the input `alignment_summary` is
+  now `ALIGNMENT_SUMMARY` from `workflow/additional_tests/additional_tests.smk` (added at 15:15)
+  instead of the literal `"results/tsv_summaries/all_model_brain_alignment_scores.tsv"`, so the
+  path is defined once for the additional tests. Same file, no behaviour change.
+- Not changed: `workflow/additional_tests/layer_depth/Snakefile` still lists this path and the
+  Spearman summary path literally in `DEPTH_TARGETS`.
+
+### Context
+
+- Request: the developer approved replacing the duplicated path after the 15:15 change.
+- Files changed: the Snakefile above, `docs/AI_USAGE.md`, both changelogs of the day (renamed to
+  `2026-12-10_new_feature_refactor_documentation.md`).
+- Verification: `snakemake -s workflow/additional_tests/similarity_type_check/Snakefile
+  --use-conda --cores 1 -n` reports nothing to be done, so the input is unchanged.
 
 ---
 

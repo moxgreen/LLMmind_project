@@ -5,6 +5,7 @@
 - New page describing every script of the workflow (documentation)
 - The new page was checked against the code (documentation)
 - How to run the additional tests (documentation)
+- Corrections after a check of the documentation (documentation)
 
 ---
 
@@ -48,3 +49,21 @@ snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N>
 Add `--forceall` to recompute a test's results even if they are up to date, and
 `--resources gpu=1` for the layer-depth test, which needs the GPU. The guide also gives the two
 commands that rerun the model-size analysis at every depth.
+
+---
+
+## 17:00 — Corrections after a check of the documentation
+
+Kind: `documentation`
+
+The documentation was checked against the code and the results, and five small errors were
+fixed:
+
+- The README now says which column holds the model-level p-value in each summary table:
+  `model_level_empirical_p_value` in the two alignment tables, `empirical_upper_tail_p_value` in
+  the Spearman table.
+- The README's repository layout lists every reference page.
+- The study overview now names the same code version as the running guide, `2ad6172`.
+- The study overview's list of numbers that no rule rebuilds is up to date: the Nature Stories
+  story boundaries are now computed by the workflow, and the BOS-token check is listed.
+- The running guide's change history is in date order.

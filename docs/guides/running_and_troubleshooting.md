@@ -552,17 +552,17 @@ Section 1: the layer-depth pilot section moved to the new guide
 pipeline; its Snakefile moved to `workflow/additional_tests/layer_depth_pilot/`. A short
 "Additional tests" section links to it.
 
+### 2026-11-26 16:40 — pilot directory at 100% depth listed as leftover
+
+"Leftover outputs from older versions" now lists `results/tests/layer_depth_pilot_100/`, since
+the layer-depth pilot no longer runs the last layer.
+
 ### 2026-11-26 17:30 — concept boxplot rules renamed; model-size plots
 
 The command that redraws every plot uses the renamed rules `plot_concept_alignment_boxplot` and
 `plot_concept_alignment_enrichment_boxplot` and includes the new `plot_alignment_enrichment_model_size`.
 The old `*_scatterplots*` plot folders were deleted from `results/pictures/` the same day, so they
 are not listed under "Leftover outputs from older versions".
-
-### 2026-11-26 16:40 — pilot directory at 100% depth listed as leftover
-
-"Leftover outputs from older versions" now lists `results/tests/layer_depth_pilot_100/`, since
-the layer-depth pilot no longer runs the last layer.
 
 ### 2026-11-27 13:40 — layer-depth test
 
@@ -577,3 +577,8 @@ layer-depth test writes to `results/tests/layer_depth_<D>/`, and says how to kee
 
 Section 1 now names the commit that produced the manuscript's results (`2ad6172`), so that the code
 behind the reported numbers can be found even after later changes.
+
+### 2026-12-10 17:00 — Changes entries in date order
+
+The entries of 2026-11-26 16:40 and 17:30 were in the wrong order; they are now oldest first. No
+other change.

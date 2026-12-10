@@ -5,6 +5,7 @@
 - New reference page: workflow implementation and script inventory (documentation)
 - Workflow implementation page: every description checked against the code (documentation)
 - Local run scripts no longer mentioned in the documentation (documentation)
+- Documentation checked against the code and the results: five corrections (documentation)
 
 ---
 
@@ -111,3 +112,44 @@ Kind: documentation
   lab's server, and should not be mentioned anywhere in the project or the manuscript.
 - Files changed: those listed above, this changelog and the user changelog of the day.
 - Verified: `grep -rn` over the project (outside `.gitignore`) finds no mention left.
+
+---
+
+## 17:00 — Documentation checked against the code and the results: five corrections
+
+Kind: `documentation`
+
+Every page of the README, `docs/guides/` and `docs/reference/` was checked against the code,
+`config/*.yaml`, `results/tsv_summaries/` and `results/tests/`. Five errors were fixed:
+
+- `README.md`, "Outputs": the three summary tables were said to carry
+  `model_level_empirical_p_value`; `all_spearman_alignment_scores*.tsv` has
+  `empirical_upper_tail_p_value` instead. Both columns are now named.
+- `README.md`, "Repository layout": the `docs/reference/` line listed four topics; it now lists
+  all nine pages.
+- `docs/reference/study_overview.md`, sections 2 and 3: commit `da29acf` replaced by `2ad6172`,
+  the version named in the run guide. Between the two, `git diff` shows only input paths moved to
+  the config, the onset derivation moved into a rule (same boundaries, per the 2026-11-30 developer
+  changelog), renamed plots and comments, so the manifests and the model list are unchanged.
+- `docs/reference/study_overview.md`, section 6, "Not reproduced by the repository": the Nature
+  Stories item described the corrected run onsets as a one-off check and pointed to a README
+  section that no longer covers them; since `2ad6172` they come from rule
+  `derive_nature_stories_run_onsets`. The item now names the comparison with the `ds003020`
+  lengths, the part that is still one-off. Added the BOS-token check
+  (`model_embeddings.md`, section 3), run once on 2026-11-26.
+- `docs/guides/running_and_troubleshooting.md`, `## Changes`: the 2026-11-26 16:40 and 17:30
+  entries swapped into date order.
+
+### Context
+
+- Request: the developer asked for a check of all local documentation against the code and the
+  results, then for the errors found to be fixed (without mentioning a release tag).
+- Files changed: `README.md`, `docs/reference/study_overview.md`,
+  `docs/guides/running_and_troubleshooting.md`, this changelog and the user changelog of the day
+  (`docs/AI_USAGE.md` already carried today's date for all of them).
+- Verified: the summary-table columns and statistics read with pandas; model counts (38, 24
+  language, 14 vision) and Narratives counts (18 tasks, 324 subjects, 681 scans) recomputed from
+  the config and `isc_manifest.tsv`; the Narratives language-region significance (24/24/21)
+  recomputed with Benjamini-Hochberg; `git diff da29acf 2ad6172` read for the dataset processing,
+  libraries and top-level Snakefile; every backticked path and identifier in the doc bodies
+  checked for existence.

@@ -114,7 +114,9 @@ resources/                  Inputs — not tracked in git
 results/                    Pipeline outputs — not tracked in git
 docs/
   guides/                   How to run the pipeline and fix failed runs
-  reference/                Methods: fMRI processing, embeddings, statistics; run duration
+  reference/                How the study and the workflow work: study overview, fMRI processing, stimuli,
+                             embeddings, brain regions, statistics, regional crossover, workflow
+                             implementation, run duration
   changelog/                Developer- and user-facing changelogs, one file per day
   AI_USAGE.md               AI assistance policy and per-file AI edit list
 ```
@@ -430,8 +432,9 @@ combined summary tables have a `similarity_type` column instead.
 - `results/tsv_summaries/all_model_brain_alignment_scores.tsv`,
   `results/tsv_summaries/all_model_model_alignment_scores.tsv`,
   `results/tsv_summaries/all_spearman_alignment_scores.tsv` — combined summary tables
-  across all configurations, in long format, with the model-level test
-  `model_level_empirical_p_value`. Their columns and which p-values are tests
+  across all configurations, in long format. The model-level test is
+  `model_level_empirical_p_value` in the two alignment tables and
+  `empirical_upper_tail_p_value` in the Spearman table. Their columns and which p-values are tests
   are described in [`statistics.md`](docs/reference/statistics.md).
 - `results/tsv_summaries/model_size_within_family_spearman.tsv` — Spearman's ρ
   of the enrichment against parameter count within each model family, per

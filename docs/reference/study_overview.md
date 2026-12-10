@@ -56,8 +56,9 @@ whole cortex and on the region of the model's modality (language or visual,
 
 ## 2. Datasets
 
-Counted from the workflow's manifests (`results/mind/<dataset>/manifests/`) on 2026-11-25, at
-commit `da29acf`, with the current `config/config.yaml`. A "concept" is one stimulus that enters
+Counted from the workflow's manifests (`results/mind/<dataset>/manifests/`) on 2026-11-25. The
+code and configuration of commit `2ad6172`, the version used for the manuscript, give the same
+manifests. A "concept" is one stimulus that enters
 the analysis.
 
 | Dataset | Task | Stimuli given to the models | Concepts *n* | Subjects | TR | Time points per concept | *k* |
@@ -81,8 +82,7 @@ the analysis.
 ## 3. Models
 
 38 models, 24 language and 14 vision, from `config/config.yaml` (`models:`) at commit
-`da29acf`. All are loaded
-without their task head, from Hugging Face. "Parameters" is `parameters_millions` in the config,
+`2ad6172`. All are loaded without their task head, from Hugging Face. "Parameters" is `parameters_millions` in the config,
 the value used for ordering the figures and for the model-size analysis; for the Gemma 3n and
 Gemma 4 "E" models it is the total, not the "effective" 2B or 4B of their names.
 
@@ -183,9 +183,15 @@ workflow's outputs; no rule or script in the repository rebuilds them:
 - the NSD trial-history figures (81% of preceding trials subject-specific; 178 of 1000 images with
   the same preceding trial in all subjects) in [`fmri_preprocessing.md`](fmri_preprocessing.md),
   "Limitation: the hemodynamic delay";
-- the check of the Nature Stories corrected run onsets (README, "Input files that are not plain
-  downloads"). The TextGrid word-level check, in contrast, is a workflow rule
-  ([`nature_stories_stimuli.md`](nature_stories_stimuli.md), section 4).
+- the comparison of the corrected Nature Stories story lengths with the OpenNeuro `ds003020`
+  lengths ([`nature_stories_stimuli.md`](nature_stories_stimuli.md)). The corrected boundaries
+  themselves, and the check that every story is z-scored with them, are a workflow rule
+  (`derive_nature_stories_run_onsets`, [`fmri_preprocessing.md`](fmri_preprocessing.md),
+  "Corrected Nature Stories story boundaries"), and so is the TextGrid word-level check
+  ([`nature_stories_stimuli.md`](nature_stories_stimuli.md), section 4);
+- the effect of leaving the BOS token out of the mean of each language-model chunk (89–100% of
+  the nearest neighbours kept, alignment changed by at most 0.011), run once on 2026-11-26 on all
+  24 language models ([`model_embeddings.md`](model_embeddings.md), section 3).
 
 ## 7. Limitations
 
@@ -399,3 +405,12 @@ The additional tests are named as tests (robustness tests, regional crossover te
 ### 2026-12-10 12:00 — workflow implementation page
 
 Section 5 links to the new [`workflow_implementation.md`](workflow_implementation.md), which holds the workflow and script inventory that the manuscript's Appendix A held until it was taken out of the article.
+
+### 2026-12-10 17:00 — corrections from a check against the code and the results
+
+Sections 2 and 3 named commit `da29acf`, while the run guide names `2ad6172` as the version used
+for the manuscript; they now name `2ad6172`, which gives the same manifests and the same model
+list. In section 6, the Nature Stories item of "Not reproduced by the repository" still described
+the corrected run onsets as a one-off check, but they have been a workflow rule since `2ad6172`;
+the item now names only what is still one-off, the comparison with the `ds003020` lengths. The
+BOS-token check of `model_embeddings.md`, also run only once, is now listed there too.

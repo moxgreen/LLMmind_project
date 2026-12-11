@@ -356,10 +356,14 @@ units in the model geometry, and among the lowest in the brain geometry (only `l
 them under cosine). What makes them stand apart in the brain has not been tested.
 
 **How far the Shapes units sit from each other unit.** For each source (the brain and each of the
-24 language models) and similarity type, every one of the 153 unit pairs is ranked and the rank
-scaled to 0–100 (0 the least similar pair). Each Shapes unit's rank with each of the 16 other
-units is compared with a reference: the mean rank of that unit with the 15 other non-Shapes units
-(for the models, averaged over the models). The ranks are taken among all 153 pairs of the
+24 language models) and similarity type, every one of the 153 unit pairs, the Shapes pairs
+included, is ranked from the least to the most similar (tied pairs share the mean of the positions
+they occupy) and the rank scaled to 0–100 (0 the least similar pair). Each Shapes unit's rank with
+each of the 16 other units is compared with a reference for that unit *c*, built from the same
+ranks: the mean of the ranks of *c* with the 15 other non-Shapes units (neither Shapes unit, nor
+*c* itself), computed per source; for the models, this mean is then averaged over the 24 models.
+Raw similarities are never averaged, only ranks, so the reference lies on the same scale as the
+Shapes ranks and does not depend on the Shapes unit. The ranks are taken among all 153 pairs of the
 matrix, not among the 17 other units of each Shapes unit's row: the raw ranks 1–153 are rescaled as
 100 × (rank − 1)/152, a change of scale only. A ranking within each row would always give each
 Shapes unit a nearest unit at its top rank and a reference fixed at the middle rank for every unit,
@@ -724,3 +728,10 @@ Section 8: the paragraph on how far the Shapes units sit from each other unit no
 rank is the rank of the pair among all 153 pairs, rescaled from 1–153 to 0–100, and why a ranking
 within each unit's row would not answer the question. Added after the developer asked why the
 scale is 0–100.
+
+### 2026-12-11 12:20 — how the Shapes reference is computed
+
+Section 8: the Shapes paragraph now gives the order of the steps (rank all 153 pairs, Shapes pairs
+included, then average the ranks of each unit with the other non-Shapes units, then average over
+the models), that raw similarities are never averaged, and how ties are ranked. Added after the
+developer asked how the reference line is computed.

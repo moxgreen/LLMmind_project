@@ -5,6 +5,7 @@
 - Shapes checks: enrichment and duration control without the Shapes units (new_feature, documentation)
 - Shapes checks: how far the Shapes units sit from every other story (new_feature, documentation)
 - Shapes ranks: scale explained (documentation)
+- Shapes ranks: how the reference line is computed (documentation)
 
 ---
 
@@ -67,3 +68,15 @@ pair of stories among all 153 pairs, from the least to the most similar, rescale
 not a rank among the 17 stories other than the Shapes unit, which would always put some story at the
 top and so could not show that a Shapes unit is far from all of them. See
 [`statistics.md`](../../reference/statistics.md), section 8.
+
+---
+
+## 12:20 — Shapes ranks: how the reference line is computed
+
+Kind: documentation
+
+The documentation now spells out the reference lines of the Shapes figures: for each story, its
+pairs with the other non-Shapes stories are ranked together with all the other pairs, their ranks
+are averaged, and for the models that average is then averaged over the 24 models. Similarity
+values themselves are never averaged. Pairs with exactly the same similarity share the same rank.
+See [`statistics.md`](../../reference/statistics.md), section 8.

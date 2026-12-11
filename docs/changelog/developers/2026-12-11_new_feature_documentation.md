@@ -5,6 +5,7 @@
 - Shapes checks: nearest-neighbour enrichment and duration control without the Shapes units (new_feature, documentation)
 - Shapes checks: similarity ranks of the Shapes units, heatmaps and line plots (new_feature, documentation)
 - Shapes ranks: scale explained (documentation)
+- Shapes ranks: reference computation and ties explained (documentation)
 
 ---
 
@@ -108,3 +109,23 @@ Kind: documentation
 - Files changed: the two pages above and the
   changelogs of the day.
 - Verified: the formula matches `shapes_similarity_ranks()` in `narratives_dependencies.py`.
+
+---
+
+## 12:20 — Shapes ranks: reference computation and ties explained
+
+Kind: documentation
+
+- `docs/reference/statistics.md`, section 8: the Shapes paragraph states that the 153 pairs are
+  ranked with the Shapes pairs included (`rankdata`, average ranks for ties), that the reference of
+  unit *c* is the mean of its ranks with the 15 other non-Shapes units, per source, then averaged
+  over the 24 models (`reference.loc[models].mean()` in `plot_lines()`), and that raw similarities
+  are never averaged. New `## Changes` entry.
+
+### Context
+
+- Request: the developer asked what "average ranks for ties" means and how the reference line is
+  computed, then asked that it be in the documentation.
+- Files changed: the page above and the changelogs of the day.
+- Verified: against `shapes_similarity_ranks()` in `narratives_dependencies.py` and `plot_lines()`
+  in `plot_shapes_similarity.py`.

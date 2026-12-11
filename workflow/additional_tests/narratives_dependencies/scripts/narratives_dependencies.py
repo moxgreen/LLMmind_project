@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
 import argparse
 from itertools import permutations, product
 
@@ -338,6 +338,54 @@ def unit_distinctness(units, matrices, args):
 
     return distinctness
 
+def shapes_similarity_ranks(units, matrices, blocks, args):
+    # the similarity of each Shapes unit to every other unit, as the rank of the pair among
+    # all pairs of its source (brain or model) scaled to 0-100; and, as a reference, the mean
+    # such rank of each other unit with the other non-Shapes units
+    rows, columns = np.triu_indices(len(units), k = 1)
+    shapes_units = blocks[SHAPES_BLOCK]
+    other_units = [
+        unit
+        for name, block in blocks.items()
+        if name != SHAPES_BLOCK
+        for unit in block
+    ] + args.unrelated_units
+    shapes_positions = [list(units).index(unit) for unit in shapes_units]
+    other_positions = [list(units).index(unit) for unit in other_units]
+    results = []
+
+    for similarity_type, source in product(args.similarity_types, ["brain"] + args.models):
+        ranks = rankdata(matrices[similarity_type, source][rows, columns])
+        percentile = to_square(
+            100*(ranks - 1)/(len(ranks) - 1),
+            len(units),
+            rows,
+            columns,
+        )
+        among_others = percentile[np.ix_(other_positions, other_positions)]
+
+        # the diagonal is 0, so each row sum covers the other non-Shapes units only
+        reference =among_others.sum(axis = 1)/(len(other_units) - 1)
+
+        for shapes_unit, shapes_position in zip(shapes_units, shapes_positions):
+            for unit, position, unit_reference in zip(
+                other_units,
+                other_positions,
+                reference,
+            ):
+                results.append(
+                    {
+                        "similarity_type": similarity_type,
+                        "source": source,
+                        "shapes_unit": shapes_unit,
+                        "unit": unit,
+                        "percentile_rank": percentile[shapes_position, position],
+                        "reference_percentile_rank": unit_reference,
+                    }
+                )
+
+    return pd.DataFrame(results)
+
 def nearest_neighbour_tests(excluded, args):
     # the published model-level nearest-neighbour test without the excluded units: brain
     # and model neighbours recomputed among the kept units, the model side relabelled, BH
@@ -374,6 +422,7 @@ def nearest_neighbour_tests(excluded, args):
                 args.number_of_relabellings,
                 args.random_seed,
             )[k].sum(axis = 1, dtype = np.int64)
+            # enrichment as in the pipeline: observed over the mean relabelled alignment
             results.append(
                 {
                     "similarity_type": similarity_type,
@@ -381,6 +430,7 @@ def nearest_neighbour_tests(excluded, args):
                     "units": int(kept.sum()),
                     "alignment": observed/(kept.sum()*k),
                     "null_mean_alignment": null.mean()/(kept.sum()*k),
+                    "enrichment": observed/null.mean(),
                     "p": empirical_upper_tail_p_value(
                         (null >= observed).sum(),
                         len(null),
@@ -435,6 +485,7 @@ def leave_out_nearest_neighbours(blocks, args):
             "units",
             "alignment",
             "null_mean_alignment",
+            "enrichment",
             "p",
             "q",
         ]
@@ -484,6 +535,8 @@ def main():
     parser.add_argument("--summary_leave_out_nearest_neighbours",
                         required = True)
     parser.add_argument("--unit_distinctness",
+                        required = True)
+    parser.add_argument("--shapes_similarity_ranks",
                         required = True)
     args = parser.parse_args()
 
@@ -546,7 +599,13 @@ def main():
         args.summary_leave_out_nearest_neighbours: summarise_model_level(
             nearest_neighbours,
             ["check", "similarity_type", "units"],
-            ["alignment", "null_mean_alignment"],
+            ["alignment", "null_mean_alignment", "enrichment"],
+        ),
+        args.shapes_similarity_ranks: shapes_similarity_ranks(
+            units,
+            matrices,
+            blocks,
+            args,
         ),
     }
 

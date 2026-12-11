@@ -144,8 +144,9 @@ that each inner run rebuilds it.
 ## 2. Narratives dependency test
 
 Tests whether the whole-cortex Spearman RSA of the language models on Narratives survives the
-dependencies between the 18 units (shared story, speaker or source), and whether their
-nearest-neighbour alignment survives without the two Shapes units. Method and results:
+dependencies between the 18 units (shared story, speaker or source), whether their
+nearest-neighbour alignment survives without the two Shapes units, and how far the Shapes units
+sit from every other unit in the brain and in each language model. Method and results:
 [`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the Narratives
 units".
 
@@ -160,8 +161,10 @@ snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-c
 unit once; the nearest-neighbour test leaves out the block named `shapes`. The relabellings and
 the seed are the main config's `number_of_relabellings` and `random_seed`, and *k* is the main
 config's `narratives: number_of_neighbours`, so the tests reuse the pipeline's permutation stream.
+The order of the blocks and of the units in them is the column order of the Shapes figures.
 
-**What it does.** One rule, `narratives_dependencies`. It rebuilds the brain and model similarity
+**What it does.** Two rules (target rule `all_narratives_dependencies`, the default).
+`narratives_dependencies` It rebuilds the brain and model similarity
 matrices as the Spearman RSA rule does (capped model embeddings) and first checks every full RSA
 coefficient against `results/tsv_summaries/all_spearman_alignment_scores.tsv`, stopping if one
 differs by more than 10⁻⁵. Then it computes the restricted permutations (240 per pairing of the two
@@ -170,7 +173,10 @@ per block; without the pairs inside a block) and the mean similarity rank of eac
 runs the model-level nearest-neighbour test on all units, stops if its p-values differ from
 `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than 10⁻⁵, and repeats it
 without the Shapes units, with brain and model neighbours recomputed among the remaining units.
-Runs in 2.5 to 10 min on the frontend, depending on its load.
+Last, it ranks every unit pair of each source (the brain and each language model) and similarity
+type, and keeps the ranks of the pairs of a Shapes unit with another unit. `plot_shapes_similarity`
+(visualisation environment, one job per similarity type) draws them. Runs in 2.5 to 11 min on the
+frontend, depending on its load.
 
 **Outputs**, in `results/tests/narratives_dependencies/`:
 
@@ -185,19 +191,33 @@ Runs in 2.5 to 10 min on the frontend, depending on its load.
   maximum ρ over the models, tests, and tests with p < 0.05 and q < 0.05 (for the one-unit-per-block
   check, over every model and subset);
 - `model_level_leave_out_nearest_neighbours.tsv`: one row per check (all units, without Shapes),
-  similarity type and model: units, alignment, null mean alignment, p and q;
+  similarity type and model: units, alignment, null mean alignment, enrichment (alignment over its
+  null mean, as in the main pipeline), p and q;
 - `summary_leave_out_nearest_neighbours.tsv`: one row per check and similarity type: units, median,
-  minimum and maximum alignment and null mean over the models, tests, and tests with p < 0.05 and
-  q < 0.05;
+  minimum and maximum alignment, null mean and enrichment over the models, tests, and tests with
+  p < 0.05 and q < 0.05;
 - `unit_distinctness.tsv`: one row per unit: the mean rank of its similarities to the other units,
-  in the brain and in the median model ranks, per similarity type.
+  in the brain and in the median model ranks, per similarity type;
+- `shapes_similarity_ranks.tsv`: one row per similarity type, source (`brain` or a model), Shapes
+  unit and other unit: `percentile_rank`, the rank of the pair among all 153 pairs of that source
+  (not among the 17 other units of the Shapes unit's row), rescaled from 1–153 to 0–100 (0 the
+  least similar pair; why, in [`statistics.md`](../reference/statistics.md), section 8), and `reference_percentile_rank`, the mean such rank of
+  the other unit with the 15 other non-Shapes units;
+- `shapes_similarity_heatmap_<similarity_type>.png`: one heatmap per similarity type, with two rows
+  (physical, social) for the brain and for each language model, in family and size order, and the
+  16 other units as columns, coloured by `percentile_rank`;
+- `shapes_similarity_lineplot_<similarity_type>.png`: one figure per similarity type, with a panel
+  per Shapes unit: the 16 other units on the x-axis, `percentile_rank` on the y-axis, one line per
+  model (one Okabe-Ito colour per family, lighter for smaller models), the brain in thick black,
+  and two reference lines: the brain's `reference_percentile_rank` (dotted black) and the mean of
+  the models' (dashed grey). The lines only help reading: the units have no order.
 
 **Rerunning.** Add `--forceall` to the command above.
 
 ## 3. Duration and length test
 
 Tests whether story duration or length explains the whole-cortex Spearman RSA of the language models
-on Narratives and Nature Stories. Method and results: [`statistics.md`](../reference/statistics.md),
+on Narratives and Nature Stories, and repeats the Narratives tests without the two Shapes units. Method and results: [`statistics.md`](../reference/statistics.md),
 section 8, "Duration and length".
 
 **Running it.**
@@ -208,25 +228,34 @@ snakemake -s workflow/additional_tests/duration_length_controls/Snakefile --use-
 
 **Settings.** `config/duration_length_controls.yaml` lists the datasets with the repetition time
 of their scans (`repetition_times`: Narratives 1.5 s, Nature Stories 2.0 s), which turns a scan
-length in volumes into minutes. Relabellings and seed come from the main config.
+length in volumes into minutes. The Shapes units are the block named `shapes` in
+`config/narratives_dependencies.yaml`, which this test also loads, so they are listed in one place.
+Relabellings and seed come from the main config.
 
 **What it does.** One rule, `duration_length_controls`. For each dataset it reads each story's
 shortest scan from the parcel time series listed in `results/mind/<dataset>/manifests/isc_manifest.tsv`,
 checks every published RSA coefficient as the dependency test does, and computes the partial RSA
 controlling for duration and for each model's token count, the association of duration with the
 brain and model geometries, and the association of mean ISC with duration, tokens and (Narratives)
-the number of subjects. Runs in about 2 min.
+the number of subjects. It runs every analysis a second time without the Shapes units on each
+dataset that has them (Narratives); there, brain and model geometries, ranks and permutations are
+recomputed on the 16 remaining units, and no published coefficient exists to check. Runs in about
+2 min.
 
 **Outputs**, in `results/tests/duration_length_controls/`:
 
 - `stimuli.tsv`: one row per story: scan length in volumes and minutes, subjects, mean ISC, mean
   token count over the models;
-- `model_level_partial_rsa.tsv`: one row per dataset, similarity type and model: published, duration-model, and
-  partial (duration, tokens) coefficients with p- and q-values (BH across the models of a dataset
-  and similarity type);
-- `brain_duration.tsv`: the association of duration with the brain geometry, per dataset and
+- `model_level_partial_rsa.tsv`: one row per dataset, check (`without none`: all units;
+  `without shapes`), similarity type and model: plain, duration-model, and partial (duration,
+  tokens) coefficients with p- and q-values (BH across the models of a dataset, check and
+  similarity type). `published_p` and `published_q` are filled only on all units, where the plain
+  coefficient is the published one; the plain RSA without Shapes is tested in the Narratives
+  dependency test;
+- `brain_duration.tsv`: the association of duration with the brain geometry, per dataset, check and
   similarity type;
-- `mean_isc_associations.tsv`: the two-sided permutation tests of mean ISC against each property.
+- `mean_isc_associations.tsv`: the two-sided permutation tests of mean ISC against each property,
+  per dataset and check.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -431,3 +460,21 @@ The test now writes everything to one folder, `results/tests/layer_depth/`: each
 `depth_<D>/` (was `results/tests/layer_depth_<D>/`) and the combined model-size table to
 `model_size_within_family_spearman.tsv` (was `results/tests/layer_depth_model_size_within_family_spearman.tsv`,
 the only file directly in `results/tests/`). Every path above follows.
+
+### 2026-12-11 10:30 — Shapes checks: enrichment and duration control without Shapes
+
+Section 2: the nearest-neighbour tables of the Narratives dependency test give the enrichment of
+each model, so the local result without Shapes can be read on the same scale as the main
+pipeline's. Section 3: the duration and length test also runs without the Shapes units on
+Narratives, and its three model and association tables gain a `check` column; it reads the Shapes
+units from `config/narratives_dependencies.yaml`. Both follow a supervisor's request to repeat
+these checks without the Shapes units.
+
+### 2026-12-11 11:30 — Shapes similarity ranks and figures
+
+Section 2: the Narratives dependency test also writes `shapes_similarity_ranks.tsv` and draws, per
+similarity type, a heatmap and a line plot of how the two Shapes units rank against every other
+unit in the brain and in each language model, with reference lines for a typical unit. It now has
+a target rule and a second rule in the visualisation environment; the plain command builds both.
+This answers a supervisor's request to see whether the Shapes units are far from every other unit
+alike, and whether both are or mainly the physical version.

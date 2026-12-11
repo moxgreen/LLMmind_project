@@ -1,14 +1,16 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/duration_length_controls.yaml"
+configfile: "config/narratives_dependencies.yaml"
 
 include: "../additional_tests.smk"
 
 # the duration and length controls of the whole-cortex Spearman RSA on the story datasets:
 # partial RSA controlling for story duration and token count, and the associations of
-# duration with the brain and model geometries and with mean ISC; run from the project root
-# with
+# duration with the brain and model geometries and with mean ISC, on Narratives also without
+# the Shapes units (the block named shapes in config/narratives_dependencies.yaml); run from
+# the project root with
 #     snakemake -s workflow/additional_tests/duration_length_controls/Snakefile --use-conda --cores 1
 
 DATASETS = list(config["repetition_times"])
@@ -29,6 +31,7 @@ rule duration_length_controls:
         datasets = DATASETS,
         repetition_times = list(config["repetition_times"].values()),
         models = LANGUAGE_MODELS,
+        excluded_units = config["unit_blocks"]["shapes"],
         similarity_types = config["similarity_types"],
         number_of_relabellings = config["number_of_relabellings"],
         random_seed = config["random_seed"]
@@ -42,6 +45,7 @@ rule duration_length_controls:
                 --brain_embeddings {input.brain_embeddings:q} \
                 --manifests {input.manifests:q} \
                 --models {params.models} \
+                --excluded_units {params.excluded_units} \
                 --model_embeddings {input.model_embeddings:q} \
                 --spearman_summary {input.spearman_summary:q} \
                 --similarity_types {params.similarity_types} \

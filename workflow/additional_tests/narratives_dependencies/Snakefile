@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/narratives_dependencies.yaml"
 
@@ -7,10 +7,19 @@ include: "../additional_tests.smk"
 
 # the Narratives dependency checks of the whole-cortex Spearman RSA: restricted permutations,
 # leave-out RSA and how far each unit stands apart; and the nearest-neighbour test without the
-# Shapes units; run from the project root with
+# Shapes units; and the similarity ranks of the Shapes units to the other units, drawn as one
+# heatmap and one line plot per similarity type; run from the project root with
 #     snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores 1
 
 OUTPUT_DIR = f"{TESTS_DIR}/narratives_dependencies"
+SHAPES_SIMILARITY_HEATMAP = f"{OUTPUT_DIR}/shapes_similarity_heatmap_{{similarity_type}}.png"
+SHAPES_SIMILARITY_LINEPLOT = f"{OUTPUT_DIR}/shapes_similarity_lineplot_{{similarity_type}}.png"
+
+rule all_narratives_dependencies:
+    # the plots read the rank table, so this also runs narratives_dependencies
+    input:
+        heatmaps = expand(SHAPES_SIMILARITY_HEATMAP, similarity_type = config["similarity_types"]),
+        lineplots = expand(SHAPES_SIMILARITY_LINEPLOT, similarity_type = config["similarity_types"])
 
 rule narratives_dependencies:
     input:
@@ -24,7 +33,8 @@ rule narratives_dependencies:
         summary_leave_out = f"{OUTPUT_DIR}/summary_leave_out.tsv",
         model_level_leave_out_nearest_neighbours = f"{OUTPUT_DIR}/model_level_leave_out_nearest_neighbours.tsv",
         summary_leave_out_nearest_neighbours = f"{OUTPUT_DIR}/summary_leave_out_nearest_neighbours.tsv",
-        unit_distinctness = f"{OUTPUT_DIR}/unit_distinctness.tsv"
+        unit_distinctness = f"{OUTPUT_DIR}/unit_distinctness.tsv",
+        shapes_similarity_ranks = f"{OUTPUT_DIR}/shapes_similarity_ranks.tsv"
     params:
         models = LANGUAGE_MODELS,
         unit_blocks = [
@@ -57,5 +67,31 @@ rule narratives_dependencies:
                 --summary_leave_out {output.summary_leave_out:q} \
                 --model_level_leave_out_nearest_neighbours {output.model_level_leave_out_nearest_neighbours:q} \
                 --summary_leave_out_nearest_neighbours {output.summary_leave_out_nearest_neighbours:q} \
-                --unit_distinctness {output.unit_distinctness:q}
+                --unit_distinctness {output.unit_distinctness:q} \
+                --shapes_similarity_ranks {output.shapes_similarity_ranks:q}
+        """
+
+rule plot_shapes_similarity:
+    # one heatmap (brain and models by Shapes unit, other units as columns) and one line plot
+    # (a panel per Shapes unit, with reference lines) per similarity type
+    input:
+        shapes_similarity_ranks = rules.narratives_dependencies.output.shapes_similarity_ranks
+    output:
+        heatmap = SHAPES_SIMILARITY_HEATMAP,
+        lineplot = SHAPES_SIMILARITY_LINEPLOT
+    params:
+        model_parameters = [
+            f"{model}={config['models'][model]['parameters_millions']}"
+            for model in LANGUAGE_MODELS
+        ]
+    conda:
+        "../../visualisation/envs/visualisation_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/additional_tests/narratives_dependencies/scripts/plot_shapes_similarity.py \
+                --shapes_similarity_ranks {input.shapes_similarity_ranks:q} \
+                --model_parameters {params.model_parameters:q} \
+                --similarity_type {wildcards.similarity_type:q} \
+                --heatmap {output.heatmap:q} \
+                --lineplot {output.lineplot:q}
         """

@@ -278,7 +278,9 @@ embeddings and neighbour files; they change no pipeline result. The model-size a
 the main pipeline; every other one is an additional test with its own Snakefile, outside the main
 pipeline; how to run them and their output tables are in the
 [additional-tests guide](../guides/additional_tests.md). Their numbers below come from the
-run of 2026-11-26 on the outputs of the main run of 2026-11-25. Unless stated, each permutation
+run of 2026-11-26 on the outputs of the main run of 2026-11-25; the checks without the Shapes units
+were added on 2026-12-10 and 2026-12-11, on the same main outputs, and leave the earlier numbers
+unchanged. Unless stated, each permutation
 null uses the pipeline's relabelling stream (*N* = 10,000, seed 37), and Benjamini-Hochberg (BH)
 q-values use the families given below. Every RSA test first reproduces the published coefficients
 to within 10⁻⁵ and stops otherwise. Numbers below give cosine / Pearson / Spearman.
@@ -353,6 +355,32 @@ moving-shapes animation ("When Heider Met Simmel") in physical or in social term
 units in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
 them under cosine). What makes them stand apart in the brain has not been tested.
 
+**How far the Shapes units sit from each other unit.** For each source (the brain and each of the
+24 language models) and similarity type, every one of the 153 unit pairs is ranked and the rank
+scaled to 0–100 (0 the least similar pair). Each Shapes unit's rank with each of the 16 other
+units is compared with a reference: the mean rank of that unit with the 15 other non-Shapes units
+(for the models, averaged over the models). The ranks are taken among all 153 pairs of the
+matrix, not among the 17 other units of each Shapes unit's row: the raw ranks 1–153 are rescaled as
+100 × (rank − 1)/152, a change of scale only. A ranking within each row would always give each
+Shapes unit a nearest unit at its top rank and a reference fixed at the middle rank for every unit,
+so it could not show whether a unit is far from all the others; the ranks among all pairs are also
+those the Spearman RSA correlates. Medians over the 16 units (cosine / Pearson / Spearman):
+
+| | Brain | Models (median over models and units) | Reference, brain | Reference, models |
+|---|---|---|---|---|
+| `shapesphysical` | 8.2 / 5.6 / 4.9 | 5.3 / 5.3 / 5.3 | 64.4 / 64.8 / 64.2 | 60.7 / 60.7 / 60.4 |
+| `shapessocial` | 23.0 / 14.8 / 15.5 | 17.1 / 17.1 / 17.8 | as above | as above |
+
+`shapesphysical` is far from every other unit, alike, in both geometries: its highest rank with any
+unit is 17.8 / 17.8 / 12.5 in the brain and, for half of the models, at most 10–11. `shapessocial` is also far
+from every unit in the brain (highest rank 29.6 / 20.4 / 24.3), but in the models it comes closer to
+some units: half of the models reach a rank of 44–48 with at least one unit, up to 78 / 78 / 70,
+mostly with the Milky Way versions, `merlin`, `21styear` and `forgot`. So both Shapes units stand
+apart in the brain, the physical version more; in the models the physical version stands apart
+uniformly and the social one less, unevenly across units. Figures:
+`results/tests/narratives_dependencies/shapes_similarity_heatmap_<similarity_type>.png` and
+`shapes_similarity_lineplot_<similarity_type>.png`.
+
 **Restricted permutations** on all 18 units use the 240 permutations that permute the five unrelated
 units and optionally swap {`merlin`, `sherlock`} with the Shapes block; the other two blocks stay
 fixed, so 36 of the 153 pairs never change. No model reaches q < 0.05 (uncorrected p < 0.05: 1 / 2 / 1
@@ -393,15 +421,16 @@ the 16 remaining units, the model side is relabelled with the pipeline's stream 
 *N* = 10,000, ties counted), and BH runs across the 24 language models. The same code run on all 18
 units reproduces the published model-level p-values. With 16 units each neighbour set holds 5 of 15
 candidates instead of 5 of 17, so the null mean rises from about 0.29 to 0.33: compare each
-alignment with its own null, not with the published scores.
+alignment with its own null, not with the published scores. Enrichment (section 4: the alignment
+divided by its own null mean) makes the two unit sets comparable.
 
-| Units | Median alignment | Median null mean | Models with p < 0.05 | Models with q < 0.05 |
-|---|---|---|---|---|
-| All 18 (published) | 0.350 / 0.378 / 0.461 | 0.294 / 0.294 / 0.293 | 4 / 9 / 23 | 0 / 0 / 23 |
-| Without both Shapes units (16) | 0.363 / 0.388 / 0.456 | 0.334 / 0.334 / 0.333 | 0 / 0 / 17 | 0 / 0 / 14 |
+| Units | Median alignment | Median null mean | Median enrichment (range) | Models with p < 0.05 | Models with q < 0.05 |
+|---|---|---|---|---|---|
+| All 18 (published) | 0.350 / 0.378 / 0.461 | 0.294 / 0.294 / 0.293 | 1.19 / 1.29 / 1.57 (1.06–1.36 / 1.13–1.36 / 1.32–1.74) | 4 / 9 / 23 | 0 / 0 / 23 |
+| Without both Shapes units (16) | 0.363 / 0.388 / 0.456 | 0.334 / 0.334 / 0.333 | 1.09 / 1.16 / 1.37 (0.97–1.20 / 1.01–1.23 / 1.20–1.50) | 0 / 0 / 17 | 0 / 0 / 14 |
 
 Under Spearman similarity, local alignment depends on Shapes much less than the RSA does: the median
-alignment exceeds the median null mean by 0.123 instead of 0.168, and 14 of 24 models still survive
+enrichment falls from 1.57 to 1.37, every model stays above 1.2, and 14 of 24 models still survive
 correction. Under
 cosine and Pearson similarity, where no model survived correction with all units, none reaches
 even p < 0.05 without them. The regional and layer-depth analyses were not repeated without Shapes.
@@ -425,6 +454,21 @@ with duration (ρ = 0.18, p = 0.48 and ρ = −0.12, p = 0.73) or with mean toke
 and ρ = 0.15, p = 0.66); in Narratives its association with the number of subjects is ρ = 0.43,
 p = 0.075. Duration and length therefore do not explain the Narratives RSA or its contrast with
 Nature Stories. This is a pairwise control: it does not exclude every effect of duration on the ISC.
+
+**Without the Shapes units.** The same tests on the 16 other Narratives units (geometries, ranks and
+permutations recomputed on them; BH across the 24 models of each similarity type). The plain RSA is
+already null there (median ρ 0.018 / 0.006 / 0.155, no model with q < 0.05; tested in the
+dependency section above), so no effect is left for duration or length to explain:
+
+| Narratives, 16 units | Plain ρ | ρ controlling for duration | ρ controlling for tokens | Models with q < 0.05: duration, tokens |
+|---|---|---|---|---|
+| Median over the 24 models | 0.018 / 0.006 / 0.155 | 0.029 / 0.038 / 0.167 | 0.033 / 0.038 / 0.168 | 0 / 0 / 0 in both |
+
+Under Spearman similarity 7 of 24 models have uncorrected p < 0.05 in each partial RSA, none after
+correction. Duration similarity does not predict the brain geometry (ρ −0.097 / −0.165 / −0.123,
+p ≥ 0.73) or any model's geometry (no q < 0.05), and mean ISC is not associated with duration
+(ρ = 0.28, p = 0.30), mean tokens (ρ = 0.24, p = 0.37) or the number of subjects (ρ = 0.33,
+p = 0.22).
 
 ### Why the similarity types differ on Narratives
 
@@ -658,3 +702,25 @@ with fewer units are given after the leave-out table, and the opening paragraph 
 Section 5: the new `summary_*.tsv` tables count the tests with p < 0.05 and q < 0.05 with the same
 Benjamini-Hochberg families as the plots; the statement that the summary tables hold uncorrected
 p-values only now applies to the `all_*.tsv` tables.
+
+### 2026-12-11 10:30 — Shapes checks: enrichment and duration control without Shapes
+
+Section 8: the table of nearest-neighbour alignment without the Shapes units gains the median
+enrichment and its range, and the comparison in the text uses enrichment instead of the difference
+between alignment and null mean. The duration and length controls gain a paragraph and a table for
+the 16 Narratives units without Shapes. Both answer a supervisor's request to repeat these checks
+without the Shapes units; the published numbers did not change.
+
+### 2026-12-11 11:30 — how far the Shapes units sit from each other unit
+
+Section 8, "Dependencies between the Narratives units": new paragraph and table on the rank of each
+Shapes unit's similarity to every other unit in the brain and in the language models, against a
+reference for a typical unit, from the new output of the Narratives dependency test. Added at a
+supervisor's request.
+
+### 2026-12-11 12:00 — why the Shapes ranks are taken among all pairs
+
+Section 8: the paragraph on how far the Shapes units sit from each other unit now says that each
+rank is the rank of the pair among all 153 pairs, rescaled from 1–153 to 0–100, and why a ranking
+within each unit's row would not answer the question. Added after the developer asked why the
+scale is 0–100.

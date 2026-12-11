@@ -382,8 +382,8 @@ some units: half of the models reach a rank of 44–48 with at least one unit, u
 mostly with the Milky Way versions, `merlin`, `21styear` and `forgot`. So both Shapes units stand
 apart in the brain, the physical version more; in the models the physical version stands apart
 uniformly and the social one less, unevenly across units. Figures:
-`results/tests/narratives_dependencies/shapes_similarity_heatmap_<similarity_type>.png` and
-`shapes_similarity_lineplot_<similarity_type>.png`.
+`results/tests/narratives_dependencies/pictures/shapes_similarity_heatmaps/` and
+`pictures/shapes_similarity_lineplots/`.
 
 **Restricted permutations** on all 18 units use the 240 permutations that permute the five unrelated
 units and optionally swap {`merlin`, `sherlock`} with the Shapes block; the other two blocks stay
@@ -735,3 +735,8 @@ Section 8: the Shapes paragraph now gives the order of the steps (rank all 153 p
 included, then average the ranks of each unit with the other non-Shapes units, then average over
 the models), that raw similarities are never averaged, and how ties are ranked. Added after the
 developer asked how the reference line is computed.
+
+### 2026-12-11 14:00 — Shapes figure paths
+
+Section 8: the Shapes figures are now in subdirectories of
+`results/tests/narratives_dependencies/pictures/`.

@@ -13,6 +13,7 @@ from libraries.manage_model_metadata import (
     parse_model_parameters,
 )
 from libraries.visualisation_utils import (
+    CONCEPT_LEVEL,
     FIGURE_DPI,
     SEQUENTIAL_COLOURMAP,
     plot_title,
@@ -39,8 +40,11 @@ FAMILY_COLOURS = {
 LIGHTEST_SHADE = 0.35
 DARKEST_SHADE = 0.45
 
-RANK_LABEL = "Similarity rank among all unit pairs (0-100)"
-QUANTITY = "similarity rank of the Shapes units to the other units"
+RANK_LABEL = "Similarity percentile rank among all task pairs (0-100)"
+QUANTITY = (
+    "brain and model similarity percentile rank of the Shapes tasks to the other tasks"
+)
+OTHER_TASK_LABEL = "Other Narratives task"
 
 def shade(colour, position):
     # position 0 gives the lightest shade, 1 the darkest
@@ -106,8 +110,15 @@ def plot_heatmap(ranks, sources, shapes_units, units, similarity_type, path):
         [f"{source}, {short_name(shapes_unit)}" for source, shapes_unit in row_keys],
         fontsize = 7,
     )
-    ax.set_xlabel("Other Narratives unit")
-    ax.set_title(plot_title("Brain and model", QUANTITY, DATASET, similarity_type))
+    ax.set_xlabel(OTHER_TASK_LABEL)
+    ax.set_title(
+        plot_title(
+            CONCEPT_LEVEL,
+            f"heatmap of the {QUANTITY}",
+            DATASET,
+            similarity_type,
+        )
+    )
     colourbar = fig.colorbar(image, ax = ax, fraction = 0.046, pad = 0.04)
     colourbar.set_label(RANK_LABEL)
 
@@ -169,12 +180,12 @@ def plot_lines(ranks, models, shapes_units, units, similarity_type, path):
         ax.set_xticks(positions)
         ax.set_xticklabels(units, rotation = 90)
         ax.set_ylim(0, 100)
-        ax.set_xlabel("Other Narratives unit")
+        ax.set_xlabel(OTHER_TASK_LABEL)
         ax.set_title(shapes_unit)
 
     axes[0].set_ylabel(RANK_LABEL)
     axes[-1].legend(loc = "center left", bbox_to_anchor = (1.02, 0.5), fontsize = 7)
-    fig.suptitle(plot_title("Brain and model", QUANTITY, DATASET, similarity_type))
+    fig.suptitle(plot_title(CONCEPT_LEVEL, QUANTITY, DATASET, similarity_type))
 
     # save the plot as a png file
     fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")

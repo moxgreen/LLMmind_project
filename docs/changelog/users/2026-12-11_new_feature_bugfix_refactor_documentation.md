@@ -6,6 +6,9 @@
 - Shapes checks: how far the Shapes units sit from every other story (new_feature, documentation)
 - Shapes ranks: scale explained (documentation)
 - Shapes ranks: how the reference line is computed (documentation)
+- Shapes figures: titles and labels (bugfix)
+- Narratives dependency pictures in their own directory (refactor)
+- Shapes checks: enrichment with and without the Shapes units in one plot (new_feature, documentation)
 
 ---
 
@@ -80,3 +83,41 @@ pairs with the other non-Shapes stories are ranked together with all the other p
 are averaged, and for the models that average is then averaged over the 24 models. Similarity
 values themselves are never averaged. Pairs with exactly the same similarity share the same rank.
 See [`statistics.md`](../../reference/statistics.md), section 8.
+
+---
+
+## 13:50 — Shapes figures: titles and labels
+
+Kind: bugfix
+
+The Shapes heatmap and line plot have clearer titles and labels. The titles now read like the
+other plots ("Concept-level ..."), the heatmap title says it is a heatmap, the value is called a
+percentile rank (the pair's position among all 153 pairs on a 0–100 scale, not a rank), and the
+Narratives stories are called tasks. The values shown are unchanged.
+
+---
+
+## 13:55 — Shapes checks: enrichment with and without the Shapes units in one plot
+
+Kind: new_feature, documentation
+
+The **Narratives dependency test** now also draws, for each similarity type,
+`nearest_neighbour_enrichment_lineplot_<similarity_type>.png` in
+`results/tests/narratives_dependencies/`. It looks like the main pipeline's enrichment line plot,
+but shows two lines: the enrichment of each language model on all 18 stories (open circles) and
+without the two Shapes stories (filled circles), with an arrow per model showing how much it drops.
+The asterisks are the p- and q-values of the test without Shapes. The plain command of the test
+builds it; the test's tables are unchanged. See
+[`additional_tests.md`](../../guides/additional_tests.md), section 2.
+
+---
+
+## 14:00 — Narratives dependency pictures in their own directory
+
+Kind: refactor
+
+The pictures of the Narratives dependency test are now in
+`results/tests/narratives_dependencies/pictures/`, in one folder per kind of plot:
+`shapes_similarity_heatmaps/`, `shapes_similarity_lineplots/` and
+`nearest_neighbour_enrichment_lineplots/`. The tables stay where they were. See
+[`additional_tests.md`](../../guides/additional_tests.md), section 2.

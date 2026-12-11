@@ -163,7 +163,7 @@ the seed are the main config's `number_of_relabellings` and `random_seed`, and *
 config's `narratives: number_of_neighbours`, so the tests reuse the pipeline's permutation stream.
 The order of the blocks and of the units in them is the column order of the Shapes figures.
 
-**What it does.** Two rules (target rule `all_narratives_dependencies`, the default).
+**What it does.** Three rules (target rule `all_narratives_dependencies`, the default).
 `narratives_dependencies` It rebuilds the brain and model similarity
 matrices as the Spearman RSA rule does (capped model embeddings) and first checks every full RSA
 coefficient against `results/tsv_summaries/all_spearman_alignment_scores.tsv`, stopping if one
@@ -175,7 +175,9 @@ runs the model-level nearest-neighbour test on all units, stops if its p-values 
 without the Shapes units, with brain and model neighbours recomputed among the remaining units.
 Last, it ranks every unit pair of each source (the brain and each language model) and similarity
 type, and keeps the ranks of the pairs of a Shapes unit with another unit. `plot_shapes_similarity`
-(visualisation environment, one job per similarity type) draws them. Runs in 2.5 to 11 min on the
+(visualisation environment, one job per similarity type) draws them, and
+`plot_nearest_neighbour_enrichment` (same environment and jobs) draws the nearest-neighbour
+enrichment with and without Shapes. Runs in 2.5 to 11 min on the
 frontend, depending on its load.
 
 **Outputs**, in `results/tests/narratives_dependencies/`:
@@ -202,15 +204,26 @@ frontend, depending on its load.
   unit and other unit: `percentile_rank`, the rank of the pair among all 153 pairs of that source
   (not among the 17 other units of the Shapes unit's row), rescaled from 1–153 to 0–100 (0 the
   least similar pair; why, in [`statistics.md`](../reference/statistics.md), section 8), and `reference_percentile_rank`, the mean such rank of
-  the other unit with the 15 other non-Shapes units;
-- `shapes_similarity_heatmap_<similarity_type>.png`: one heatmap per similarity type, with two rows
+  the other unit with the 15 other non-Shapes units.
+
+The **pictures** are in `results/tests/narratives_dependencies/pictures/`, one subdirectory per
+kind of plot:
+
+- `shapes_similarity_heatmaps/shapes_similarity_heatmap_<similarity_type>.png`: one heatmap per similarity type, with two rows
   (physical, social) for the brain and for each language model, in family and size order, and the
-  16 other units as columns, coloured by `percentile_rank`;
-- `shapes_similarity_lineplot_<similarity_type>.png`: one figure per similarity type, with a panel
+  16 other units as columns, coloured by `percentile_rank`; both figures call the units "tasks",
+  the Narratives name for them, and label the value "similarity percentile rank";
+- `shapes_similarity_lineplots/shapes_similarity_lineplot_<similarity_type>.png`: one figure per similarity type, with a panel
   per Shapes unit: the 16 other units on the x-axis, `percentile_rank` on the y-axis, one line per
   model (one Okabe-Ito colour per family, lighter for smaller models), the brain in thick black,
   and two reference lines: the brain's `reference_percentile_rank` (dotted black) and the mean of
-  the models' (dashed grey). The lines only help reading: the units have no order.
+  the models' (dashed grey). The lines only help reading: the units have no order;
+- `nearest_neighbour_enrichment_lineplots/nearest_neighbour_enrichment_lineplot_<similarity_type>.png`: one figure per similarity type,
+  laid out like the main pipeline's enrichment line plot (models in family and size order,
+  enrichment = 1 dashed) but without error bars: the enrichment on all 18 units (open circles) and
+  without the Shapes units (filled circles), an arrow per model from the first to the second, and
+  the p- and q-value asterisks of the test without Shapes. The y-axis is linear and fitted to the
+  values, not the main plot's symlog axis from 0, so that the drops stay visible.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -478,3 +491,23 @@ unit in the brain and in each language model, with reference lines for a typical
 a target rule and a second rule in the visualisation environment; the plain command builds both.
 This answers a supervisor's request to see whether the Shapes units are far from every other unit
 alike, and whether both are or mainly the physical version.
+
+### 2026-12-11 13:50 — Shapes figures: titles and labels
+
+Section 2: the titles of the Shapes heatmap and line plot now follow the "<level> <quantity>"
+pattern of the other plots (concept-level), the heatmap title says it is a heatmap, the value is
+called a percentile rank (it is the rank rescaled to 0–100, not a rank), and the units are called
+tasks, as in Narratives.
+
+### 2026-12-11 13:55 — enrichment line plot with and without Shapes
+
+The Narratives dependency test has a third rule, `plot_nearest_neighbour_enrichment`, which draws
+one figure per similarity type with the nearest-neighbour enrichment of every language model on all
+units and without the Shapes units, joined by an arrow per model. It reads the existing
+model-level table, so the test itself does not rerun.
+
+### 2026-12-11 14:00 — Narratives dependency pictures in their own directory
+
+Section 2: the nine pictures of the Narratives dependency test moved from the test directory to
+`pictures/`, in one subdirectory per kind of plot (Shapes heatmaps, Shapes line plots,
+nearest-neighbour enrichment line plots), so that the tables and the pictures are kept apart.

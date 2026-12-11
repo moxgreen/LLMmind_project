@@ -7,19 +7,23 @@ include: "../additional_tests.smk"
 
 # the Narratives dependency checks of the whole-cortex Spearman RSA: restricted permutations,
 # leave-out RSA and how far each unit stands apart; and the nearest-neighbour test without the
-# Shapes units; and the similarity ranks of the Shapes units to the other units, drawn as one
-# heatmap and one line plot per similarity type; run from the project root with
+# Shapes units, drawn as one enrichment line plot per similarity type; and the similarity ranks
+# of the Shapes units to the other units, drawn as one heatmap and one line plot per similarity
+# type; run from the project root with
 #     snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda --cores 1
 
 OUTPUT_DIR = f"{TESTS_DIR}/narratives_dependencies"
-SHAPES_SIMILARITY_HEATMAP = f"{OUTPUT_DIR}/shapes_similarity_heatmap_{{similarity_type}}.png"
-SHAPES_SIMILARITY_LINEPLOT = f"{OUTPUT_DIR}/shapes_similarity_lineplot_{{similarity_type}}.png"
+PICTURES_DIR = f"{OUTPUT_DIR}/pictures"
+SHAPES_SIMILARITY_HEATMAP = f"{PICTURES_DIR}/shapes_similarity_heatmaps/shapes_similarity_heatmap_{{similarity_type}}.png"
+SHAPES_SIMILARITY_LINEPLOT = f"{PICTURES_DIR}/shapes_similarity_lineplots/shapes_similarity_lineplot_{{similarity_type}}.png"
+NEAREST_NEIGHBOUR_ENRICHMENT_LINEPLOT = f"{PICTURES_DIR}/nearest_neighbour_enrichment_lineplots/nearest_neighbour_enrichment_lineplot_{{similarity_type}}.png"
 
 rule all_narratives_dependencies:
     # the plots read the rank table, so this also runs narratives_dependencies
     input:
         heatmaps = expand(SHAPES_SIMILARITY_HEATMAP, similarity_type = config["similarity_types"]),
-        lineplots = expand(SHAPES_SIMILARITY_LINEPLOT, similarity_type = config["similarity_types"])
+        lineplots = expand(SHAPES_SIMILARITY_LINEPLOT, similarity_type = config["similarity_types"]),
+        enrichment_lineplots = expand(NEAREST_NEIGHBOUR_ENRICHMENT_LINEPLOT, similarity_type = config["similarity_types"])
 
 rule narratives_dependencies:
     input:
@@ -69,6 +73,31 @@ rule narratives_dependencies:
                 --summary_leave_out_nearest_neighbours {output.summary_leave_out_nearest_neighbours:q} \
                 --unit_distinctness {output.unit_distinctness:q} \
                 --shapes_similarity_ranks {output.shapes_similarity_ranks:q}
+        """
+
+rule plot_nearest_neighbour_enrichment:
+    # the model-level enrichment on all units and without the Shapes units, an arrow per model
+    # from the first to the second
+    input:
+        model_level_leave_out_nearest_neighbours = rules.narratives_dependencies.output.model_level_leave_out_nearest_neighbours
+    output:
+        plot = NEAREST_NEIGHBOUR_ENRICHMENT_LINEPLOT
+    params:
+        model_parameters = [
+            f"{model}={config['models'][model]['parameters_millions']}"
+            for model in LANGUAGE_MODELS
+        ],
+        number_of_neighbours = config["narratives"]["number_of_neighbours"]
+    conda:
+        "../../visualisation/envs/visualisation_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/additional_tests/narratives_dependencies/scripts/plot_nearest_neighbour_enrichment.py \
+                --model_level_leave_out_nearest_neighbours {input.model_level_leave_out_nearest_neighbours:q} \
+                --model_parameters {params.model_parameters:q} \
+                --similarity_type {wildcards.similarity_type:q} \
+                --number_of_neighbours {params.number_of_neighbours} \
+                --plot {output.plot:q}
         """
 
 rule plot_shapes_similarity:

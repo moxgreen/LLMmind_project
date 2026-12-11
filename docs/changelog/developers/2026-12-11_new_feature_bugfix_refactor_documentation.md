@@ -6,6 +6,9 @@
 - Shapes checks: similarity ranks of the Shapes units, heatmaps and line plots (new_feature, documentation)
 - Shapes ranks: scale explained (documentation)
 - Shapes ranks: reference computation and ties explained (documentation)
+- Shapes figures: titles and labels (bugfix)
+- Narratives dependency pictures in their own directory (refactor)
+- Shapes checks: enrichment line plot with and without the Shapes units (new_feature, documentation)
 
 ---
 
@@ -129,3 +132,97 @@ Kind: documentation
 - Files changed: the page above and the changelogs of the day.
 - Verified: against `shapes_similarity_ranks()` in `narratives_dependencies.py` and `plot_lines()`
   in `plot_shapes_similarity.py`.
+
+---
+
+## 13:50 — Shapes figures: titles and labels
+
+Kind: bugfix
+
+- `workflow/additional_tests/narratives_dependencies/scripts/plot_shapes_similarity.py`: the
+  titles used the level `"Brain and model"`, which is none of the shared levels; both now call
+  `plot_title(CONCEPT_LEVEL, ...)` (imported from `libraries.visualisation_utils`), and
+  `plot_heatmap()` prefixes the quantity with `"heatmap of the "`. `QUANTITY` becomes "brain and
+  model similarity percentile rank of the Shapes tasks to the other tasks", `RANK_LABEL`
+  "Similarity percentile rank among all task pairs (0-100)", and the new constant
+  `OTHER_TASK_LABEL` ("Other Narratives task") replaces the x-axis label "Other Narratives unit"
+  in both plots. The plotted values, the TSV columns (`shapes_unit`, `unit`) and the config key
+  `unit_blocks` are unchanged.
+- `docs/guides/additional_tests.md`, section 2: the figure entries say the plots call the units
+  tasks; new `## Changes` entry.
+
+### Context
+
+- Request: the developer asked for the titles of the new plots to follow the construction of the
+  other plots, then pointed out that the heatmap shows a percentile rank rather than a rank, that
+  its title did not say it is a heatmap, and that "tasks" is the Narratives term for the units.
+- Files changed: the script and the guide above, and the changelogs of the day (renamed to add
+  `bugfix`).
+- Verified: `plot_shapes_similarity` rerun for the three similarity types (`--forcerun`); the
+  cosine heatmap and Spearman line plot were inspected. The run also drew the three
+  `nearest_neighbour_enrichment_lineplot_*.png` of the new `plot_nearest_neighbour_enrichment` rule,
+  which was being added to the same Snakefile at the same time and is not part of this change.
+
+---
+
+## 13:55 — Shapes checks: enrichment line plot with and without the Shapes units
+
+Kind: new_feature, documentation
+
+- New `workflow/additional_tests/narratives_dependencies/scripts/plot_nearest_neighbour_enrichment.py`
+  (visualisation environment): reads `model_level_leave_out_nearest_neighbours.tsv`, keeps one
+  similarity type, sorts the `without none` and `without shapes` rows with `sort_models()` and
+  checks that both cover the same models. One figure in the main enrichment line plot's layout
+  (`create_model_figure`, `add_null_line` at 1, `style_model_axes` with family annotations and the
+  p/q asterisks of the `without shapes` rows): the two enrichment lines (open and filled circles,
+  `NEUTRAL_COLOUR`), an `annotate` arrow per model from the all-units to the without-Shapes value,
+  no error bars, linear y-axis from `data_fitted_ylim()` over both lines and 1.
+- `workflow/additional_tests/narratives_dependencies/Snakefile`: new constant
+  `NEAREST_NEIGHBOUR_ENRICHMENT_LINEPLOT`, new rule `plot_nearest_neighbour_enrichment` (wildcard
+  `similarity_type`, params `model_parameters` and `narratives: number_of_neighbours`), its outputs
+  added to `all_narratives_dependencies`.
+- No change to `narratives_dependencies.py` or to its tables.
+- Documentation: `docs/guides/additional_tests.md`, section 2 (rules and outputs, new `## Changes`
+  entry).
+
+### Context
+
+- Request: check 7 of the supervisor's checks; the developer asked for a line plot of the
+  enrichment as in the main pipeline, then chose both enrichments in one plot, no error bars, an
+  arrow per model from the all-units to the without-Shapes value (rather than a plot of the
+  difference, which would lose the significance and the enrichment = 1 reference).
+- Files changed: the two workflow files above, the guide, `docs/AI_USAGE.md` and the changelogs of
+  the day.
+- Verified: the dry run scheduled only the three plot jobs; the three figures were built and the
+  Spearman and cosine ones inspected: every model drops without Shapes, and the Spearman asterisks
+  give 17 models at p < 0.05 and 14 at q < 0.05, as in `summary_leave_out_nearest_neighbours.tsv`.
+
+---
+
+## 14:00 — Narratives dependency pictures in their own directory
+
+Kind: refactor
+
+- `workflow/additional_tests/narratives_dependencies/Snakefile`: new constant
+  `PICTURES_DIR = f"{OUTPUT_DIR}/pictures"`; `SHAPES_SIMILARITY_HEATMAP`,
+  `SHAPES_SIMILARITY_LINEPLOT` and `NEAREST_NEIGHBOUR_ENRICHMENT_LINEPLOT` now point to
+  `PICTURES_DIR/shapes_similarity_heatmaps/`, `shapes_similarity_lineplots/` and
+  `nearest_neighbour_enrichment_lineplots/` (plural subdirectory names, as in the main
+  `results/pictures/`). File names are unchanged; the tables stay in `OUTPUT_DIR`.
+- The layer-depth test is unchanged: its model-size plots are written by the inner run of the main
+  workflow to `depth_<D>/results/pictures/model_size_lineplots/`, and the developer chose to leave
+  them there. The other tests draw no pictures.
+- Documentation: `docs/guides/additional_tests.md`, section 2 (outputs split into tables and
+  pictures), and `docs/reference/statistics.md`, section 8 (figure paths); new `## Changes`
+  entries in both.
+
+### Context
+
+- Request: the developer asked that every test keep its pictures in a `pictures/` directory of the
+  test folder, in one subdirectory per kind of plot; approved for the Narratives dependency test,
+  declined for the layer-depth test.
+- Files changed: the Snakefile and the two pages above, `docs/AI_USAGE.md` and the changelogs of
+  the day.
+- Verified: `snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda`
+  drew the nine pictures at the new paths (only the two plotting rules ran); the nine old PNGs in
+  `results/tests/narratives_dependencies/` were deleted.

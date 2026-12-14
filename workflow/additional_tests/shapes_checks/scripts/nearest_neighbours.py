@@ -1,20 +1,11 @@
-# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
 # last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
 import pandas as pd
 
-from libraries.compute_alignment import compute_common_neighbours
-from libraries.compute_nearest_neighbours import (
-    compute_blockwise_topk_from_embeddings,
-    create_neighbour_mask,
-)
-from libraries.compute_relabelled_alignment import (
-    compute_relabelled_common_neighbours_for_all_k,
-    compute_topk_on_concept_subset,
-)
-from libraries.compute_similarity import normalize_fn_for_similarity_type
+from libraries.compute_relabelled_alignment import total_common_neighbours_and_null
 from libraries.compute_statistics import (
     benjamini_hochberg,
     empirical_upper_tail_p_value,
@@ -37,32 +28,16 @@ def nearest_neighbour_tests(excluded, args):
     results = []
 
     for similarity_type in args.similarity_types:
-        brain_neighbours, _ = compute_blockwise_topk_from_embeddings(
-            isc[kept],
-            k,
-            normalize_fn_for_similarity_type(similarity_type),
-        )
-        mask, concept_indices = create_neighbour_mask(brain_neighbours)
-
         for model, path in zip(args.models, args.model_embeddings):
-            model_neighbours = compute_topk_on_concept_subset(
-                read_parquet(path),
-                units[kept],
-                k,
-                similarity_type,
+            observed, null = total_common_neighbours_and_null(
+                isc[kept], 
+                read_parquet(path), 
+                units[kept], 
+                k, 
+                similarity_type, 
+                args.number_of_relabellings, 
+                args.random_seed, 
             )
-            observed = compute_common_neighbours(
-                model_neighbours,
-                mask,
-                concept_indices,
-            ).sum()
-            null = compute_relabelled_common_neighbours_for_all_k(
-                brain_neighbours,
-                model_neighbours,
-                [k],
-                args.number_of_relabellings,
-                args.random_seed,
-            )[k].sum(axis = 1, dtype = np.int64)
             # enrichment as in the pipeline: observed over the mean relabelled alignment
             results.append(
                 {

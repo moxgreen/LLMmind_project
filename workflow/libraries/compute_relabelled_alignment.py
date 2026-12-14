@@ -1,4 +1,4 @@
-# edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# edited with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
 # last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 from pathlib import Path
 
@@ -141,6 +141,42 @@ def compute_relabelled_common_neighbours_for_all_k(
             print(f"completed relabelling {shuffle_i + 1}/{number_of_relabellings}")
 
     return common_neighbours_matrices_by_k
+
+def total_common_neighbours_and_null(
+    fixed_embedding_matrix,
+    embedding_df,
+    concepts,
+    number_of_neighbours,
+    similarity_type,
+    number_of_relabellings,
+    random_seed,
+):
+    # the number of common neighbours summed over `concepts`, and the same sum in every relabelling
+    # of the model: the neighbours of the fixed side (one row of the matrix per concept) and of
+    # the model are both taken among `concepts`
+    fixed_neighbours, _ = compute_blockwise_topk_from_embeddings(
+        fixed_embedding_matrix,
+        number_of_neighbours,
+        normalize_fn_for_similarity_type(similarity_type),
+    )
+    model_neighbours = compute_topk_on_concept_subset(
+        embedding_df,
+        concepts,
+        number_of_neighbours,
+        similarity_type,
+    )
+
+    mask, concept_indices = create_neighbour_mask(fixed_neighbours)
+    observed = compute_common_neighbours(model_neighbours, mask, concept_indices).sum()
+    null = compute_relabelled_common_neighbours_for_all_k(
+        fixed_neighbours,
+        model_neighbours,
+        [number_of_neighbours],
+        number_of_relabellings,
+        random_seed,
+    )[number_of_neighbours].sum(axis = 1, dtype = np.int64)
+
+    return observed, null
 
 def create_relabelled_alignment_dataframe(
     common_neighbours_matrix, 

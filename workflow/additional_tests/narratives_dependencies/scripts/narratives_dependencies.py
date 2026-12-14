@@ -1,4 +1,4 @@
-# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
 # last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 from itertools import permutations, product
@@ -13,6 +13,7 @@ from libraries.compute_statistics import (
 )
 from libraries.relabelled_rsa import (
     draw_permutations,
+    pair_ranks,
     read_published_spearman,
     relabelled_coefficients,
     require_published_coefficient,
@@ -23,11 +24,6 @@ from libraries.relabelled_rsa import (
 from libraries.summarise_model_level import summarise_model_level
 
 DATASET = "narratives"
-
-def pair_ranks(matrix, kept):
-    rows, columns = np.triu_indices(len(kept), k = 1)
-
-    return unit_ranks(matrix[np.ix_(kept, kept)][rows, columns])
 
 def number_of_pairs(size):
     return size*(size - 1)//2

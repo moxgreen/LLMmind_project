@@ -356,7 +356,8 @@ they are grouped as spoken recalls from the same lab and procedure.
 moving-shapes animation ("When Heider Met Simmel") in physical or in social terms
 (`stimuli/transcripts_renamed/shapes*.txt`). They have the lowest mean similarity rank to the other
 tasks in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
-them under cosine). What makes them stand apart in the brain has not been tested.
+them under cosine). What makes them stand apart in the brain was examined only by the one-off
+checks described at the end of this section, which are not part of the workflow.
 
 **How far the Shapes tasks sit from each other task.** For each source (the brain and each of the
 24 language models) and similarity type, every one of the 153 task pairs, the Shapes pairs
@@ -441,6 +442,91 @@ enrichment falls from 1.57 to 1.37, every model stays above 1.2, and 14 of 24 mo
 correction. Under
 cosine and Pearson similarity, where no model survived correction with all tasks, none reaches
 even p < 0.05 without them. The regional and layer-depth analyses were not repeated without Shapes.
+
+**What sets the Shapes tasks apart: one-off checks outside the workflow.** On 2026-12-10, at the
+supervisor's request, seven checks on the two Shapes tasks were run by a one-off script that was not
+kept. Three of them are now computed by the workflow and are described above: the similarity ranks
+of the Shapes tasks, the nearest-neighbour test without them, and the duration and length controls
+without them. The other four, below, are **not reproducible from the repository**: no script or
+rule of the workflow computes them, so none of their numbers may enter the manuscript until an
+additional test does. The script reused the workflow's library functions and the code of the
+Narratives dependency and duration tests, read the raw BIDS metadata of the Narratives release
+(`participants.tsv`, `code/event_meta.json`, the BOLD sidecars), and was checked against the
+pipeline: its whole-file ISC matched `isc_dataframe.parquet` to 10⁻⁵ and its 18-task
+nearest-neighbour p-values matched the published ones. Settings as published: 10,000 relabellings,
+seed 37, *k* = 5, BH across the 24 language models within each similarity type.
+
+- **Time window.** The workflow computes the ISC on the whole scan of every task, Shapes included;
+  its only cut is the truncation to the shortest scan of each task. The dataset authors' ISC code
+  instead cuts each scan to the story window of `code/event_meta.json` (onset and duration in TRs).
+  The Shapes scans use 309 volumes: 33 TRs of introduction (music and silence), the story from TR 33
+  to TR 303 (physical, 270 TRs) or 305 (social, 272 TRs), and 4–6 TRs after it. The other tasks have
+  1–22 TRs of introduction and 0–25 after the story, so Shapes has the longest introduction, both in
+  TRs and as a share of the scan. On the story window only, mean ISC drops most for Shapes
+  (0.168 → 0.137 physical, 0.201 → 0.175 social; the other tasks drop by 0.002–0.020). The RSA on
+  all 18 tasks holds (24 / 24 / 23 of 24 models with q < 0.05; whole scan 24 / 24 / 24) and stays
+  null without Shapes (0 / 0 / 0). The nearest-neighbour test on 18 tasks gives 0 / 0 / 19 models
+  with q < 0.05 (whole scan 0 / 0 / 23); without Shapes, 13 of 24 models have p < 0.05 under
+  Spearman similarity and none survives correction (median enrichment 1.31), against 17 with
+  p < 0.05 and 14 with q < 0.05 on the whole scan.
+- **Participants.** 59 subjects heard Shapes; 58 heard both versions (one `shapessocial` scan is in
+  the dataset's exclusion list). 49 of the 59 heard no other retained task; 7 heard one, 2 heard
+  three, 1 heard five. The other tasks share at most 5 subjects with Shapes (`21styear`), most 0–2
+  (`merlin`, `sherlock`, `slumlordreach`, `milkywayvodka`: 0), so the Shapes group is almost
+  separate from the rest. The `condition` column of `participants.tsv` gives each Shapes subject's
+  order of three runs, counterbalanced over six orders: an animation movie (not in the release), the
+  physical description and the social description. About half the subjects had seen the animation
+  before each description (32 before the physical, 29 before the social one).
+- **Acquisition.** TR = 1.5 s and site Princeton (Princeton Neuroscience Institute) for every task.
+  The release gives no acquisition date per task (its README says only 2011–2018); the scanner and
+  software version of the BOLD sidecars are the closest proxy for the period. The Shapes tasks are
+  the only ones acquired with software D13D; their mean ISC is ordinary.
+
+  | Task | Subjects | TRs used | Story TRs | Mean ISC (200 parcels) | Scanner, software |
+  |---|---|---|---|---|---|
+  | `shapesphysical` | 59 | 309 | 270 | 0.168 | Prisma, syngo MR D13D |
+  | `shapessocial` | 58 | 309 | 272 | 0.201 | Prisma, D13D |
+  | `pieman` | 75 | 300 | 281 | 0.154 | Skyra, D11 |
+  | `piemanpni` | 46 | 294 | 267 | 0.152 | Prisma, E11 |
+  | `black` | 46 | 550 | 533 | 0.156 | Prisma, E11 |
+  | `bronx` | 47 | 390 | 357 | 0.147 | Prisma, E11 |
+  | `forgot` | 46 | 574 | 558 | 0.125 | Prisma, E11 |
+  | `notthefallintact` | 54 | 400 | 365 | 0.230 | Skyra, D11 |
+  | `prettymouth` | 38 | 475 | 451 | 0.201 | Skyra, D11 |
+  | `merlin` | 35 | 613 | 591 | 0.130 | Skyra, D13 |
+  | `sherlock` | 36 | 724 | 701 | 0.102 | Skyra, D13 |
+  | `21styear` | 25 | 2249 | 2225 | 0.190 | Skyra, E11 |
+  | `tunnel` | 21 | 1040 | 1023 | 0.172 | Skyra, D11 |
+  | `milkywayoriginal` | 18 | 297 | 269 | 0.126 | Skyra, D11 |
+  | `milkywaysynonyms` | 17 | 297 | 269 | 0.140 | Skyra, E11 |
+  | `milkywayvodka` | 18 | 297 | 269 | 0.142 | Skyra, D11 |
+  | `slumlordreach` | 17 | 1205 | 1176 | 0.165 | Skyra, D11 |
+  | `lucy` | 14 | 370 | 361 | 0.065 | Skyra, D11 |
+
+- **Per-parcel ISC profile.** Each parcel's Shapes ISC was expressed as a z-score against the mean
+  and SD of the 16 other tasks. The excess is concentrated in a few networks, not spread over the
+  cortex:
+
+  | Yeo network | Physical, mean z | Social, mean z | Parcels above the range of all 16 (physical / social) |
+  |---|---|---|---|
+  | Visual | +3.9 | +4.6 | 22 / 23 of 29 |
+  | Somatomotor | +1.6 | +1.7 | 15 / 14 of 35 |
+  | Dorsal attention | +1.0 | +1.2 | 4 / 2 of 26 |
+  | Default mode | −1.3 | −0.3 | 0 / 1 of 46 (8 / 3 below the range) |
+
+  The Shapes profile correlates 0.60 (physical) and 0.67 (social) with the mean profile of the other
+  tasks; every other task correlates 0.87–0.97. On the story window only, the visual excess halves
+  but remains (mean z 2.1 and 3.0). High visual ISC during an audio task points to something other
+  than the story content as text: imagery of the animation many subjects had seen, shared visual
+  input in the scanner, or the acquisition difference. The data cannot separate these.
+
+Taken together: without Shapes the RSA result disappears, with or without the duration control; the
+local result partly survives on whole-scan ISC under Spearman similarity and is lost on story-window
+ISC. The Shapes tasks differ from the other 16 in more than content: an almost separate group of
+subjects, a prior viewing of the animation for about half of them, a unique scanner software
+version, the longest introduction, and an ISC excess in visual and somatomotor cortex. Because the
+models also place Shapes apart, content contributes, but the distance on the brain side cannot be
+attributed to content alone.
 
 ### Duration and length
 
@@ -750,3 +836,12 @@ Section 8: the Narratives stimuli are called tasks, the dataset's own name for t
 units, including in the heading "Dependencies between the Narratives tasks"; a sentence says that
 the tables, settings and code still call them units. The Nature Stories count in "Duration and
 length" says stories.
+
+### 2026-12-14 10:40 — one-off Shapes checks recorded
+
+Section 8, "Dependencies between the Narratives tasks": the four checks of 2026-12-10 that the
+workflow does not compute (time window, participants, acquisition, per-parcel ISC profile) are
+recorded at the end of the section, with their numbers and a warning that they are not reproducible
+from the repository. They were kept only in a working draft outside the project, now deleted. The
+sentence saying that what sets the Shapes tasks apart in the brain had not been tested now points to
+them.

@@ -7,3 +7,4 @@ resources/
 results/
 workflow/envs/LLMmind_project/
 __pycache__/
+llmmind_paper_temp/

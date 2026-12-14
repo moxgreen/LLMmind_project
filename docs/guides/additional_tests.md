@@ -32,6 +32,8 @@ definitions are in `workflow/additional_tests/additional_tests.smk`.
 | Similarity-type test | `workflow/additional_tests/similarity_type_check/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Image overlap test | `workflow/additional_tests/image_overlap/Snakefile` | [`fmri_preprocessing.md`](../reference/fmri_preprocessing.md), "Overlap between the Caption Scene and NSD images" |
 | Regional crossover test | `workflow/additional_tests/regional_crossover/Snakefile` | [`regional_crossover.md`](../reference/regional_crossover.md) |
+| Shapes checks | `workflow/additional_tests/shapes_checks/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
+| Related-tasks neighbour test | `workflow/additional_tests/narratives_block_neighbours/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 
 **Running the tests.** `<test>` is the name of the test's folder, as in its Snakefile path above:
 
@@ -46,8 +48,9 @@ snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N> 
 snakemake -s workflow/additional_tests/<test>/Snakefile --use-conda --cores <N> -n
 ```
 
-To run every test, run each Snakefile in turn, the layer-depth test last. The five tests other
-than the layer-depth test take about 13 min in all on one core (frontend, 2026-11-26); the
+To run every test, run each Snakefile in turn, the layer-depth test last. The tests other
+than the layer-depth test take about 13 min in all on one core (frontend, 2026-11-26, before the
+Shapes checks were added); the
 layer-depth test needs the GPU, so run it on node5 with `--resources gpu=1` when it has something
 to compute.
 
@@ -144,12 +147,10 @@ that each inner run rebuilds it.
 ## 2. Narratives dependency test
 
 Tests whether the whole-cortex Spearman RSA of the language models on Narratives survives the
-dependencies between the 18 tasks (shared story, speaker or source), whether their
-nearest-neighbour alignment survives without the two Shapes tasks, and how far the Shapes tasks
-sit from every other task in the brain and in each language model. Method and results:
+dependencies between the 18 tasks (shared story, speaker or source). Method and results:
 [`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the Narratives
 tasks". The tables, settings and code call the tasks *units* (`unit`, `units`,
-`unit_blocks`).
+`unit_blocks`). The checks on the two Shapes tasks are a separate test (section 7).
 
 **Running it.**
 
@@ -159,27 +160,17 @@ snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-c
 
 **Settings.** `config/narratives_dependencies.yaml` lists the four blocks of related tasks
 (`unit_blocks`) and the five unrelated tasks (`unrelated_units`); together they must name every
-task once; the nearest-neighbour test leaves out the block named `shapes`. The relabellings and
-the seed are the main config's `number_of_relabellings` and `random_seed`, and *k* is the main
-config's `narratives: number_of_neighbours`, so the tests reuse the pipeline's permutation stream.
-The order of the blocks and of the tasks in them is the column order of the Shapes figures.
+task once. The Shapes checks (section 7) read the same file. The relabellings and the seed are the
+main config's `number_of_relabellings` and `random_seed`, so the tests reuse the pipeline's
+permutation stream.
 
-**What it does.** Three rules (target rule `all_narratives_dependencies`, the default).
-`narratives_dependencies` It rebuilds the brain and model similarity
+**What it does.** One rule, `narratives_dependencies`. It rebuilds the brain and model similarity
 matrices as the Spearman RSA rule does (capped model embeddings) and first checks every full RSA
 coefficient against `results/tsv_summaries/all_spearman_alignment_scores.tsv`, stopping if one
 differs by more than 10⁻⁵. Then it computes the restricted permutations (240 per pairing of the two
 2-task blocks), the leave-out RSA (without each task, each block and both 2-task blocks; one task
-per block; without the pairs inside a block) and the mean similarity rank of each task. Last, it
-runs the model-level nearest-neighbour test on all tasks, stops if its p-values differ from
-`results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than 10⁻⁵, and repeats it
-without the Shapes tasks, with brain and model neighbours recomputed among the remaining tasks.
-Last, it ranks every task pair of each source (the brain and each language model) and similarity
-type, and keeps the ranks of the pairs of a Shapes task with another task. `plot_shapes_similarity`
-(visualisation environment, one job per similarity type) draws them, and
-`plot_nearest_neighbour_enrichment` (same environment and jobs) draws the nearest-neighbour
-enrichment with and without Shapes. Runs in 2.5 to 11 min on the
-frontend, depending on its load.
+per block; without the pairs inside a block) and the mean similarity rank of each task. Runs in a
+few minutes on the frontend.
 
 **Outputs**, in `results/tests/narratives_dependencies/`:
 
@@ -193,46 +184,17 @@ frontend, depending on its load.
 - `summary_leave_out.tsv`: one row per check and similarity type: `units`, pairs, median, minimum and
   maximum ρ over the models, tests, and tests with p < 0.05 and q < 0.05 (for the `one unit per block`
   check, over every model and subset);
-- `model_level_leave_out_nearest_neighbours.tsv`: one row per check (all tasks, without Shapes),
-  similarity type and model: `units`, alignment, null mean alignment, enrichment (alignment over its
-  null mean, as in the main pipeline), p and q;
-- `summary_leave_out_nearest_neighbours.tsv`: one row per check and similarity type: `units`, median,
-  minimum and maximum alignment, null mean and enrichment over the models, tests, and tests with
-  p < 0.05 and q < 0.05;
 - `unit_distinctness.tsv`: one row per task: the mean rank of its similarities to the other tasks,
-  in the brain and in the median model ranks, per similarity type;
-- `shapes_similarity_ranks.tsv`: one row per similarity type, source (`brain` or a model), Shapes
-  task and other task: `percentile_rank`, the rank of the pair among all 153 pairs of that source
-  (not among the 17 other tasks of the Shapes task's row), rescaled from 1–153 to 0–100 (0 the
-  least similar pair; why, in [`statistics.md`](../reference/statistics.md), section 8), and `reference_percentile_rank`, the mean such rank of
-  the other task with the 15 other non-Shapes tasks.
-
-The **pictures** are in `results/tests/narratives_dependencies/pictures/`, one subdirectory per
-kind of plot:
-
-- `shapes_similarity_heatmaps/shapes_similarity_heatmap_<similarity_type>.png`: one heatmap per similarity type, with two rows
-  (physical, social) for the brain and for each language model, in family and size order, and the
-  16 other tasks as columns, coloured by `percentile_rank`; both figures label the value "similarity percentile rank";
-- `shapes_similarity_lineplots/shapes_similarity_lineplot_<similarity_type>.png`: one figure per similarity type, with a panel
-  per Shapes task: the 16 other tasks on the x-axis, `percentile_rank` on the y-axis, one line per
-  model (one Okabe-Ito colour per family, lighter for smaller models), the brain in thick black,
-  and two reference lines: the brain's `reference_percentile_rank` (dotted black) and the mean of
-  the models' (dashed grey). The lines only help reading: the tasks have no order;
-- `nearest_neighbour_enrichment_lineplots/nearest_neighbour_enrichment_lineplot_<similarity_type>.png`: one figure per similarity type,
-  laid out like the main pipeline's enrichment line plot (models in family and size order,
-  enrichment = 1 dashed) but without error bars: the enrichment on all 18 tasks (open circles) and
-  without the Shapes tasks (filled circles), an arrow per model from the first to the second
-  labelled in red with the change in enrichment (e.g. −0.09), and
-  the p- and q-value asterisks of the test without Shapes. The y-axis is linear and fitted to the
-  values, not the main plot's symlog axis from 0, so that the drops stay visible.
+  in the brain and in the median model ranks, per similarity type.
 
 **Rerunning.** Add `--forceall` to the command above.
 
 ## 3. Duration and length test
 
 Tests whether story duration or length explains the whole-cortex Spearman RSA of the language models
-on Narratives and Nature Stories, and repeats the Narratives tests without the two Shapes tasks. Method and results: [`statistics.md`](../reference/statistics.md),
-section 8, "Duration and length".
+on Narratives and Nature Stories. Method and results: [`statistics.md`](../reference/statistics.md),
+section 8, "Duration and length". The same script also runs on Narratives without the two Shapes
+tasks, in the Shapes checks (section 7).
 
 **Running it.**
 
@@ -242,34 +204,29 @@ snakemake -s workflow/additional_tests/duration_length_controls/Snakefile --use-
 
 **Settings.** `config/duration_length_controls.yaml` lists the datasets with the repetition time
 of their scans (`repetition_times`: Narratives 1.5 s, Nature Stories 2.0 s), which turns a scan
-length in volumes into minutes. The Shapes tasks are the block named `shapes` in
-`config/narratives_dependencies.yaml`, which this test also loads, so they are listed in one place.
-Relabellings and seed come from the main config.
+length in volumes into minutes. Relabellings and seed come from the main config.
 
 **What it does.** One rule, `duration_length_controls`. For each dataset it reads each story's
 shortest scan from the parcel time series listed in `results/mind/<dataset>/manifests/isc_manifest.tsv`,
 checks every published RSA coefficient as the dependency test does, and computes the partial RSA
 controlling for duration and for each model's token count, the association of duration with the
 brain and model geometries, and the association of mean ISC with duration, tokens and (Narratives)
-the number of subjects. It runs every analysis a second time without the Shapes tasks on each
-dataset that has them (Narratives); there, brain and model geometries, ranks and permutations are
-recomputed on the 16 remaining tasks, and no published coefficient exists to check. Runs in about
-2 min.
+the number of subjects. The script's optional `--excluded_units` leaves tasks out of every dataset;
+then the geometries, ranks and permutations are recomputed on the remaining tasks, and no published
+coefficient is checked. Runs in about 2 min.
 
 **Outputs**, in `results/tests/duration_length_controls/`:
 
 - `stimuli.tsv`: one row per story: scan length in volumes and minutes, subjects, mean ISC, mean
   token count over the models;
-- `model_level_partial_rsa.tsv`: one row per dataset, check (`without none`: all stimuli;
-  `without shapes`), similarity type and model: plain, duration-model, and partial (duration,
-  tokens) coefficients with p- and q-values (BH across the models of a dataset, check and
-  similarity type). `published_p` and `published_q` are filled only on all stimuli, where the plain
-  coefficient is the published one; the plain RSA without Shapes is tested in the Narratives
-  dependency test;
-- `brain_duration.tsv`: the association of duration with the brain geometry, per dataset, check and
+- `model_level_partial_rsa.tsv`: one row per dataset, similarity type and model: plain,
+  duration-model, and partial (duration, tokens) coefficients with p- and q-values (BH across the
+  models of a dataset and similarity type), and the published p- and q-values of the plain
+  coefficient (`published_p`, `published_q`; absent when tasks are left out);
+- `brain_duration.tsv`: the association of duration with the brain geometry, per dataset and
   similarity type;
 - `mean_isc_associations.tsv`: the two-sided permutation tests of mean ISC against each property,
-  per dataset and check.
+  per dataset.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -354,24 +311,139 @@ snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda 
 
 **Settings.** `config/regional_crossover.yaml`: the similarity type (`similarity_type`, Spearman
 only) and the concept bootstrap of every dataset (`bootstrap_iterations` 2000, `bootstrap_seed` 73,
-`bootstrap_percentiles` 2.5 and 97.5). The neighbour files are read as stored, so only at the
-largest configured *k*.
+`bootstrap_percentiles` 2.5 and 97.5). The stored neighbour files are cut to every *k* configured
+for the dataset (`number_of_neighbours` in `config/config.yaml`), one job per dataset and *k*.
 
 **What it does.** Two rules (target rule `all_regional_crossover`):
 `regional_crossover_caption_scene` follows the collaborator's Caption Scene script, and
 `regional_crossover_region_vs_whole_cortex` generalises their Narratives script to every dataset
-whose `stimuli_dir` in `config/config.yaml` has a single stimulus type, with one job per dataset.
+whose `stimuli_dir` in `config/config.yaml` has a single stimulus type.
 Both follow the scripts step by step except for the bootstrap settings, which are shared, so the
 bootstrap intervals differ slightly from the collaborator's. Runs in about 1 min.
 
 **Outputs**, in `results/tests/regional_crossover/`:
 
-- `regional_crossover_caption_scene.tsv`: the cells A–D and the contrasts A − C and
+- `regional_crossover_caption_scene_{k}NN.tsv`: the cells A–D and the contrasts A − C and
   (A + D) − (B + C) with their 95% bootstrap intervals;
-- `regional_crossover_caption_scene_families.tsv`: median, minimum, maximum and number of models
+- `regional_crossover_caption_scene_families_{k}NN.tsv`: median, minimum, maximum and number of models
   of each family in cells A and C;
-- `regional_crossover_{narratives,nature_stories,nsd_data}.tsv`: the region, the whole cortex and
+- `regional_crossover_{narratives,nature_stories,nsd_data}_{k}NN.tsv`: the region, the whole cortex and
   their difference with its 95% bootstrap interval, and the numbers of concepts and models.
+
+**Rerunning.** Add `--forceall` to the command above.
+
+## 7. Shapes checks
+
+Three checks on the two Shapes tasks of Narratives (`shapesphysical`, `shapessocial`), which the
+whole-cortex RSA depends on: how far they sit from every other task in the brain and in each
+language model, whether the duration and length controls hold without them, and whether the
+nearest-neighbour alignment survives without them. Method and results:
+[`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the Narratives
+tasks" and "Duration and length".
+
+**Running it.**
+
+```bash
+snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores <N>
+```
+
+**Settings.** The Shapes tasks are the block named `shapes` in
+`config/narratives_dependencies.yaml`, and the order of the tasks in the tables and plots is the
+order of its blocks followed by its unrelated tasks. The repetition time of Narratives comes from
+`config/duration_length_controls.yaml`; *k* is the main config's `narratives: number_of_neighbours`
+(5); relabellings and seed come from the main config.
+
+**What it does.** Five rules (target rule `all_shapes_checks`, the default):
+
+- `shapes_similarity_ranks` rebuilds the brain and model similarity matrices as the Spearman RSA
+  rule does and ranks every pair of tasks among the 153 pairs of its source (the brain or a
+  language model) and similarity type; `plot_shapes_similarity` (visualisation environment, one
+  job per similarity type) draws them;
+- `shapes_duration_length_controls` runs the script of the duration and length test (section 3)
+  on Narratives with the Shapes tasks left out;
+- `shapes_nearest_neighbours` runs the model-level nearest-neighbour test on all tasks, stops if
+  its p-values differ from `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more
+  than 10⁻⁵, and repeats it without the Shapes tasks, with brain and model neighbours recomputed
+  among the remaining 16; `plot_nearest_neighbour_enrichment` (visualisation environment, one job
+  per similarity type) draws both.
+
+Takes about 2 min on one core of the frontend (2026-12-14).
+
+**Outputs**, in `results/tests/shapes_checks/`, one folder per check:
+
+- `similarity/similarity_ranks.tsv`: one row per similarity type, source (`brain` or a model) and
+  ordered pair of different tasks (`task`, `other_task`; each pair appears in both orders):
+  `percentile_rank`, the rank of the pair among all 153 pairs of that source (tied pairs share the
+  mean of their positions), rescaled from 1–153 to 0–100 (0 the least similar pair; why among all
+  pairs, in [`statistics.md`](../reference/statistics.md), section 8);
+- `similarity/similarity_heatmap_<similarity_type>.png`: one figure per similarity type, with an
+  18 × 18 heatmap of `percentile_rank` for the brain and for each language model (in family and
+  size order), the tasks in the order of the settings, the diagonal grey and the Shapes rows and
+  columns framed by white lines;
+- `similarity/shapes_similarity_lineplot_<similarity_type>.png`: one figure per similarity type,
+  with a panel per Shapes task: the 16 other tasks on the x-axis, `percentile_rank` on the y-axis,
+  one line per model (one Okabe-Ito colour per family, lighter for smaller models), the brain in
+  thick black, and two reference lines: for each other task, the mean of its ranks with the 15
+  other non-Shapes tasks, in the brain (dotted black) and averaged over the models (dashed grey).
+  The lines only help reading: the tasks have no order;
+- `duration_length_controls/`: the four tables of the duration and length test (section 3) for
+  Narratives without the Shapes tasks (16 tasks);
+- `nearest_neighbours/model_level_nearest_neighbours.tsv`: one row per check (`without none`: all
+  tasks; `without shapes`), similarity type and model: `units` (number of tasks), alignment, null
+  mean alignment, enrichment (alignment over its null mean, as in the main pipeline), p and q (BH
+  across the models of a check and similarity type);
+- `nearest_neighbours/summary_nearest_neighbours.tsv`: one row per check and similarity type:
+  `units`, median, minimum and maximum alignment, null mean and enrichment over the models, tests,
+  and tests with p < 0.05 and q < 0.05;
+- `nearest_neighbours/nearest_neighbour_enrichment_lineplot_<similarity_type>.png`: one figure per
+  similarity type, laid out like the main pipeline's enrichment line plot (models in family and
+  size order, enrichment = 1 dashed) but without error bars: the enrichment on all 18 tasks (open
+  circles) and without the Shapes tasks (filled circles), an arrow per model from the first to the
+  second labelled in red with the change in enrichment (e.g. −0.09), and the p- and q-value
+  asterisks of the test without Shapes. The y-axis is linear and fitted to the values, not the main
+  plot's symlog axis from 0, so that the drops stay visible.
+
+**Rerunning.** Add `--forceall` to the command above.
+
+## 8. Related-tasks neighbour test
+
+Whether the nearest-neighbour alignment of Narratives comes from related tasks (same story,
+speaker or production source) sitting among each other's neighbours in both the brain and the
+models: the shared neighbours are split into pairs of tasks of the same block and the others, and
+the model-level test is repeated with each task's own block excluded from its candidates. Method
+and results: [`statistics.md`](../reference/statistics.md), section 8, "Nearest-neighbour
+alignment with related tasks controlled".
+
+**Running it.**
+
+```bash
+snakemake -s workflow/additional_tests/narratives_block_neighbours/Snakefile --use-conda --cores 1
+```
+
+**Settings.** The blocks are `unit_blocks` in `config/narratives_dependencies.yaml` (the Shapes
+tasks are its block `shapes`); *k* is the main config's `narratives: number_of_neighbours` (5);
+similarity types, relabellings and seed come from the main config.
+
+**What it does.** One rule, `narratives_block_neighbours` (target rule
+`all_narratives_block_neighbours`, the default), runs `scripts/block_neighbours.py` on the
+whole-cortex Narratives similarity matrices, on all 18 tasks and on the 16 without Shapes. It first
+reproduces the model-level p-values of
+`results/tsv_summaries/all_model_brain_alignment_scores.tsv` on all tasks and stops if they differ
+by more than 10⁻⁵. Takes about 2 min on one core of the frontend (2026-12-14).
+
+**Outputs**, in `results/tests/narratives_block_neighbours/`:
+
+- `model_level_block_neighbours.tsv`: one row per task set (`all tasks`, `without shapes`), test
+  (`all candidates`, `own block excluded`), pairs (`all`, `same block`, `other`; only `all` when
+  the own block is excluded), similarity type and model: `number_of_tasks`, `shared` (neighbours
+  shared by brain and model), `null_mean_shared`, `alignment`, `enrichment` (`shared` over its null
+  mean), p and q (BH across the models of a task set, test, pairs and similarity type);
+- `summary_block_neighbours.tsv`: one row per task set, test, pairs and similarity type: median,
+  minimum and maximum of `shared`, null mean and enrichment over the models, tests, and tests with
+  p < 0.05 and q < 0.05;
+- `block_neighbours.tsv`: one row per task set, similarity type, source (`brain` or a model) and
+  block (every unrelated task is a block of one): `tasks` in the block and
+  `within_block_neighbours`, the neighbour slots of its tasks taken by tasks of the same block.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -381,8 +453,11 @@ Older versions of three tests wrote tables under other names; a rerun writes the
 leaves the old files in place, out of date. They can be deleted:
 
 - `results/tests/narratives_dependencies/`: `restricted_permutations.tsv`, `leave_out.tsv` and
-  `leave_out_nearest_neighbours.tsv` (now `model_level_restricted_permutations.tsv`,
-  `summary_leave_out.tsv` and `summary_leave_out_nearest_neighbours.tsv`);
+  `leave_out_nearest_neighbours.tsv` (now `model_level_restricted_permutations.tsv` and
+  `summary_leave_out.tsv`, and the Shapes checks' nearest-neighbour tables);
+- `results/tests/narratives_dependencies/`: `model_level_leave_out_nearest_neighbours.tsv`,
+  `summary_leave_out_nearest_neighbours.tsv`, `shapes_similarity_ranks.tsv` and `pictures/` (now
+  in `results/tests/shapes_checks/`);
 - `results/tests/duration_length_controls/models.tsv` (now `model_level_partial_rsa.tsv`);
 - `results/tests/similarity_type_check/summary.tsv` (now `summary_alignment.tsv`).
 
@@ -525,3 +600,29 @@ Sections 2 and 3: the Narratives stimuli are called tasks instead of units, colu
 backticks (`units`, `one unit per block`), and section 2 says that the tables, settings and code
 call the tasks units. In section 3, "all units" becomes "all stimuli", since that check covers
 Nature Stories too. The enrichment line plot's title and legend say tasks as well.
+
+### 2026-12-14 15:30 — Shapes checks in their own test
+
+The three checks on the Shapes tasks asked for by the supervisor (similarity of every pair of
+tasks, duration and length controls without Shapes, nearest-neighbour test without Shapes) moved
+out of the Narratives dependency test and the duration and length test into a new test, section 7,
+with one output folder per check. The similarity check now also draws, per similarity type, the
+18 × 18 similarity heatmaps of the brain and of every language model; its rank table covers every
+pair of tasks, and the earlier heatmap of the Shapes rows only was removed. Sections 2 and 3 are
+back to their own checks: the dependency test has a single rule and no pictures, and the duration
+test has no `check` column. Old outputs of the moved checks are listed under "Leftover outputs from
+older versions".
+
+### 2026-12-14 16:05 — regional crossover at every neighbourhood size
+
+Section on the regional crossover: the test now cuts the stored neighbour files to every *k* of the
+dataset instead of reading them at the largest *k* only, so its outputs carry a `_{k}NN` suffix
+(`regional_crossover_caption_scene_{k}NN.tsv`, `regional_crossover_caption_scene_families_{k}NN.tsv`,
+`regional_crossover_{dataset}_{k}NN.tsv`). The settings and outputs paragraphs say so. The old
+files without the suffix were identical to the new largest-*k* files and were deleted.
+
+### 2026-12-14 16:30 — related-tasks neighbour test
+
+New section 8 and table row: the test `narratives_block_neighbours`, which checks whether the
+Narratives nearest-neighbour alignment comes from related tasks being near each other in both
+spaces.

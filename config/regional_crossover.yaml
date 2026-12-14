@@ -1,10 +1,11 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 
 # settings of workflow/additional_tests/regional_crossover/Snakefile, added on top of
 # config/config.yaml
 
-# the only similarity type tested; the neighbour files are read at their stored (largest) k
+# the only similarity type tested; the neighbour files are cut to every neighbourhood size of
+# the dataset (number_of_neighbours in config/config.yaml)
 similarity_type: "spearman"
 
 # concept bootstrap of every dataset: iterations, random seed and the percentiles of the

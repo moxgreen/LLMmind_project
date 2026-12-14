@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -27,7 +27,7 @@ CHANGE_COLOUR = "red"
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model_level_leave_out_nearest_neighbours",
+    parser.add_argument("--model_level_nearest_neighbours",
                         required = True)
     parser.add_argument("--model_parameters",
                         nargs = "+",
@@ -43,7 +43,7 @@ def main():
     args = parser.parse_args()
 
     # load the enrichments of one similarity type, one row per model and check
-    table = pd.read_csv(args.model_level_leave_out_nearest_neighbours, sep = "\t")
+    table = pd.read_csv(args.model_level_nearest_neighbours, sep = "\t")
     table = table[table["similarity_type"] == args.similarity_type]
     parameters = parse_model_parameters(args.model_parameters)
     all_units, without_shapes = (

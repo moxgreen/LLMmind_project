@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
@@ -28,6 +28,26 @@ def brain_matrix(path):
 def model_matrix(path, concepts):
     # the capped embedding matrix of a model, as the Spearman RSA rule reads it
     return capped_embedding_matrix(read_parquet(path), concepts)
+
+def similarity_matrices(brain_embeddings, models, model_embeddings, similarity_types):
+    # the brain and model similarity matrices of every similarity type, on the brain's units
+    units, brain = brain_matrix(brain_embeddings)
+    model_matrices = {
+        model: model_matrix(path, units)
+        for model, path in zip(models, model_embeddings)
+    }
+    matrices = {}
+
+    for similarity_type in similarity_types:
+        matrices[similarity_type, "brain"] = similarity_matrix(brain, similarity_type)
+
+        for model, matrix in model_matrices.items():
+            matrices[similarity_type, model] = similarity_matrix(
+                matrix,
+                similarity_type,
+            )
+
+    return units, matrices
 
 def unit_ranks(values):
     # centred ranks of unit norm: the dot product of two of them is Spearman's rho

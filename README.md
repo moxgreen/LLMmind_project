@@ -102,7 +102,9 @@ workflow/
                              narratives_dependencies/,
                              duration_length_controls/,
                              similarity_type_check/, image_overlap/,
-                             regional_crossover/; additional_tests.smk holds
+                             regional_crossover/, shapes_checks/,
+                             narratives_block_neighbours/;
+                             additional_tests.smk holds
                              their shared definitions
   envs/                     Base environment for running Snakemake itself
                              (LLMmind_project_environment.yaml spec + the

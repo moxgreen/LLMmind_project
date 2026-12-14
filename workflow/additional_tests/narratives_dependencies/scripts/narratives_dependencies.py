@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 from itertools import permutations, product
 
@@ -7,61 +7,22 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
-from libraries.compute_alignment import compute_common_neighbours
-from libraries.compute_nearest_neighbours import (
-    compute_blockwise_topk_from_embeddings,
-    create_neighbour_mask,
-)
-from libraries.compute_relabelled_alignment import (
-    compute_relabelled_common_neighbours_for_all_k,
-    compute_topk_on_concept_subset,
-)
-from libraries.compute_similarity import normalize_fn_for_similarity_type
 from libraries.compute_statistics import (
     benjamini_hochberg,
     empirical_upper_tail_p_value,
-    model_level_significance,
 )
-from libraries.manage_model_metadata import model_key
-from libraries.parquet_io import read_parquet
 from libraries.relabelled_rsa import (
-    PUBLISHED_TOLERANCE,
-    brain_matrix,
     draw_permutations,
-    model_matrix,
     read_published_spearman,
     relabelled_coefficients,
     require_published_coefficient,
-    similarity_matrix,
+    similarity_matrices,
     to_square,
     unit_ranks,
 )
 from libraries.summarise_model_level import summarise_model_level
 
 DATASET = "narratives"
-
-# the block left out in the nearest-neighbour check
-SHAPES_BLOCK = "shapes"
-
-def similarity_matrices(args):
-    # the brain and model similarity matrices of every similarity type, on the brain's units
-    units, brain = brain_matrix(args.brain_embeddings)
-    model_matrices = {
-        model: model_matrix(path, units)
-        for model, path in zip(args.models, args.model_embeddings)
-    }
-    matrices = {}
-
-    for similarity_type in args.similarity_types:
-        matrices[similarity_type, "brain"] = similarity_matrix(brain, similarity_type)
-
-        for model, matrix in model_matrices.items():
-            matrices[similarity_type, model] = similarity_matrix(
-                matrix,
-                similarity_type,
-            )
-
-    return units, matrices
 
 def pair_ranks(matrix, kept):
     rows, columns = np.triu_indices(len(kept), k = 1)
@@ -338,159 +299,6 @@ def unit_distinctness(units, matrices, args):
 
     return distinctness
 
-def shapes_similarity_ranks(units, matrices, blocks, args):
-    # the similarity of each Shapes unit to every other unit, as the rank of the pair among
-    # all pairs of its source (brain or model) scaled to 0-100; and, as a reference, the mean
-    # such rank of each other unit with the other non-Shapes units
-    rows, columns = np.triu_indices(len(units), k = 1)
-    shapes_units = blocks[SHAPES_BLOCK]
-    other_units = [
-        unit
-        for name, block in blocks.items()
-        if name != SHAPES_BLOCK
-        for unit in block
-    ] + args.unrelated_units
-    shapes_positions = [list(units).index(unit) for unit in shapes_units]
-    other_positions = [list(units).index(unit) for unit in other_units]
-    results = []
-
-    for similarity_type, source in product(args.similarity_types, ["brain"] + args.models):
-        ranks = rankdata(matrices[similarity_type, source][rows, columns])
-        percentile = to_square(
-            100*(ranks - 1)/(len(ranks) - 1),
-            len(units),
-            rows,
-            columns,
-        )
-        among_others = percentile[np.ix_(other_positions, other_positions)]
-
-        # the diagonal is 0, so each row sum covers the other non-Shapes units only
-        reference =among_others.sum(axis = 1)/(len(other_units) - 1)
-
-        for shapes_unit, shapes_position in zip(shapes_units, shapes_positions):
-            for unit, position, unit_reference in zip(
-                other_units,
-                other_positions,
-                reference,
-            ):
-                results.append(
-                    {
-                        "similarity_type": similarity_type,
-                        "source": source,
-                        "shapes_unit": shapes_unit,
-                        "unit": unit,
-                        "percentile_rank": percentile[shapes_position, position],
-                        "reference_percentile_rank": unit_reference,
-                    }
-                )
-
-    return pd.DataFrame(results)
-
-def nearest_neighbour_tests(excluded, args):
-    # the published model-level nearest-neighbour test without the excluded units: brain
-    # and model neighbours recomputed among the kept units, the model side relabelled, BH
-    # across the models
-    units, isc = brain_matrix(args.brain_embeddings)
-    kept = ~np.isin(units, excluded)
-    k = args.number_of_neighbours
-    results = []
-
-    for similarity_type in args.similarity_types:
-        brain_neighbours, _ = compute_blockwise_topk_from_embeddings(
-            isc[kept],
-            k,
-            normalize_fn_for_similarity_type(similarity_type),
-        )
-        mask, concept_indices = create_neighbour_mask(brain_neighbours)
-
-        for model, path in zip(args.models, args.model_embeddings):
-            model_neighbours = compute_topk_on_concept_subset(
-                read_parquet(path),
-                units[kept],
-                k,
-                similarity_type,
-            )
-            observed = compute_common_neighbours(
-                model_neighbours,
-                mask,
-                concept_indices,
-            ).sum()
-            null = compute_relabelled_common_neighbours_for_all_k(
-                brain_neighbours,
-                model_neighbours,
-                [k],
-                args.number_of_relabellings,
-                args.random_seed,
-            )[k].sum(axis = 1, dtype = np.int64)
-            # enrichment as in the pipeline: observed over the mean relabelled alignment
-            results.append(
-                {
-                    "similarity_type": similarity_type,
-                    "model": model,
-                    "units": int(kept.sum()),
-                    "alignment": observed/(kept.sum()*k),
-                    "null_mean_alignment": null.mean()/(kept.sum()*k),
-                    "enrichment": observed/null.mean(),
-                    "p": empirical_upper_tail_p_value(
-                        (null >= observed).sum(),
-                        len(null),
-                    ),
-                }
-            )
-
-    results = pd.DataFrame(results)
-    results["q"] = results.groupby("similarity_type")["p"].transform(
-        benjamini_hochberg
-    )
-
-    return results
-
-def require_published_p_values(tests, args):
-    # the test on all units must reproduce the pipeline's model-level p-values
-    for similarity_type, group in tests.groupby("similarity_type"):
-        published, _ = model_level_significance(
-            [model_key(model, "language") for model in group["model"]],
-            args.alignment_summary,
-            DATASET,
-            similarity_type,
-            args.number_of_neighbours,
-        )
-        difference = np.abs(group["p"].to_numpy() - published).max()
-
-        if difference > PUBLISHED_TOLERANCE:
-            raise ValueError(
-                f"{DATASET} {similarity_type}: recomputed nearest-neighbour p-values "
-                f"differ from the published ones by up to {difference}"
-            )
-
-def leave_out_nearest_neighbours(blocks, args):
-    # the nearest-neighbour test of every model on all units, checked against the published
-    # p-values, and without the Shapes units
-    checks = {"none": [], SHAPES_BLOCK: blocks[SHAPES_BLOCK]}
-    tables = []
-
-    for label, excluded in checks.items():
-        tests = nearest_neighbour_tests(excluded, args)
-
-        if not excluded:
-            require_published_p_values(tests, args)
-
-        tables.append(tests.assign(check = f"without {label}"))
-
-    return pd.concat(tables, ignore_index = True)[
-        [
-            "check",
-            "similarity_type",
-            "model",
-            "units",
-            "alignment",
-            "null_mean_alignment",
-            "enrichment",
-            "p",
-            "q",
-        ]
-    ]
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--brain_embeddings",
@@ -502,11 +310,6 @@ def main():
                         nargs = "+",
                         required = True)
     parser.add_argument("--spearman_summary",
-                        required = True)
-    parser.add_argument("--alignment_summary",
-                        required = True)
-    parser.add_argument("--number_of_neighbours",
-                        type = int,
                         required = True)
     parser.add_argument("--unit_blocks",
                         nargs = "+",
@@ -530,13 +333,7 @@ def main():
                         required = True)
     parser.add_argument("--summary_leave_out",
                         required = True)
-    parser.add_argument("--model_level_leave_out_nearest_neighbours",
-                        required = True)
-    parser.add_argument("--summary_leave_out_nearest_neighbours",
-                        required = True)
     parser.add_argument("--unit_distinctness",
-                        required = True)
-    parser.add_argument("--shapes_similarity_ranks",
                         required = True)
     args = parser.parse_args()
 
@@ -549,7 +346,12 @@ def main():
         raise ValueError("The restricted permutations need exactly two 2-unit blocks")
 
     # load the matrices and check that the blocks cover every unit once
-    units, matrices = similarity_matrices(args)
+    units, matrices = similarity_matrices(
+        args.brain_embeddings,
+        args.models,
+        args.model_embeddings,
+        args.similarity_types,
+    )
     named_units = [unit for block in blocks.values() for unit in block]
 
     if sorted(named_units + args.unrelated_units) != sorted(units):
@@ -579,7 +381,6 @@ def main():
 
     # run the checks, summarise the model-level results over the models and save them
     leave_out = leave_out_checks(units, matrices, blocks, args)
-    nearest_neighbours = leave_out_nearest_neighbours(blocks, args)
     tables = {
         args.model_level_restricted_permutations: restricted_tests(
             units,
@@ -594,18 +395,6 @@ def main():
             leave_out,
             ["check", "similarity_type", "units", "pairs"],
             ["rho"],
-        ),
-        args.model_level_leave_out_nearest_neighbours: nearest_neighbours,
-        args.summary_leave_out_nearest_neighbours: summarise_model_level(
-            nearest_neighbours,
-            ["check", "similarity_type", "units"],
-            ["alignment", "null_mean_alignment", "enrichment"],
-        ),
-        args.shapes_similarity_ranks: shapes_similarity_ranks(
-            units,
-            matrices,
-            blocks,
-            args,
         ),
     }
 

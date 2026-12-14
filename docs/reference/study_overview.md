@@ -176,7 +176,8 @@ in the [additional-tests guide](../guides/additional_tests.md):
 - the layer-depth test: the 24 language models read at four intermediate relative depths on
   Narratives and Nature Stories, compared with the last layer of the main analysis, results in [`model_embeddings.md`](model_embeddings.md), "Layer-depth test results";
 - the robustness tests of [`statistics.md`](statistics.md), section 8, except the model-size
-  analysis (main pipeline): the Narratives dependency, duration and length, and similarity-type tests;
+  analysis (main pipeline): the Narratives dependency, duration and length, similarity-type and
+  Shapes checks tests;
 - the overlap of the NSD and Caption Scene images ([`fmri_preprocessing.md`](fmri_preprocessing.md));
 - the regional crossover test ([`regional_crossover.md`](regional_crossover.md)).
 
@@ -207,7 +208,8 @@ Each point is described in full on the page linked.
 - **Few stories.** Narratives has 18 concepts and Nature Stories 11, so the nearest-neighbour
   scores are coarse and the null is discrete ([`statistics.md`](statistics.md), section 3).
 - **The Narratives RSA rests on the two Shapes tasks.** Without them no model survives correction;
-  the local alignment was not rechecked without them ([`statistics.md`](statistics.md), section 8,
+  local alignment under Spearman similarity is weaker without them but 14 of 24 models survive, and
+  what sets them apart in the brain was not tested ([`statistics.md`](statistics.md), section 8,
   "Dependencies between the Narratives tasks").
 - **The similarity type changes the Narratives result**, mostly through a few high-ISC auditory
   parcels ([`statistics.md`](statistics.md), section 8, "Why the similarity types differ on
@@ -426,3 +428,10 @@ BOS-token check of `model_embeddings.md`, also run only once, is now listed ther
 
 Section on the main findings: the Shapes item says tasks instead of units, and names the renamed
 heading of `statistics.md`, section 8.
+
+### 2026-12-14 15:30 — Shapes checks
+
+The list of analyses reproduced by the additional tests names the new Shapes checks test. The
+limitation on the Shapes tasks no longer says that local alignment was not rechecked without them:
+the nearest-neighbour test without them gives 14 of 24 models with q < 0.05 under Spearman
+similarity; what sets them apart in the brain remains untested.

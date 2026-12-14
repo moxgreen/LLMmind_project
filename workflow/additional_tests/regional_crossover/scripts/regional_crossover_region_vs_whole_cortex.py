@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 
 # generalised from the collaborator's test_narratives.py: the models of a dataset's stimulus
 # type in its brain region and in the whole cortex, and a concept bootstrap of their difference
@@ -9,14 +9,12 @@ import numpy as np
 import pandas as pd
 
 from libraries.compute_alignment import compute_alignment_scores
-from libraries.compute_nearest_neighbours import (
-    read_nearest_neighbours,
-    read_stored_number_of_neighbours,
-)
+from libraries.compute_nearest_neighbours import read_nearest_neighbours
 
-def load_neighbours(path):
-    # the stored neighbours, read as stored, without duplicates and self-neighbours
-    df = read_nearest_neighbours(path, read_stored_number_of_neighbours(path))
+def load_neighbours(path, number_of_neighbours):
+    # the stored neighbours, cut to number_of_neighbours, without duplicates and
+    # self-neighbours
+    df = read_nearest_neighbours(path, number_of_neighbours)
     df = df.drop_duplicates(subset = ["concept", "neighbour"])
 
     return df[df["concept"] != df["neighbour"]]
@@ -24,10 +22,10 @@ def load_neighbours(path):
 def restrict(df, concepts):
     return df[df["concept"].isin(concepts) & df["neighbour"].isin(concepts)]
 
-def enrichment_matrix(model_neighbours, brain):
+def enrichment_matrix(model_neighbours, brain, number_of_neighbours):
     # models x concepts: shared neighbours over the chance expectation k_model k_brain/(N - 1),
     # on the concepts of the first model file that the brain file also has
-    models = [load_neighbours(path) for path in model_neighbours]
+    models = [load_neighbours(path, number_of_neighbours) for path in model_neighbours]
     concepts = np.intersect1d(models[0]["concept"].unique(), brain["concept"].unique())
     n = len(concepts)
     brain = restrict(brain, concepts)
@@ -51,6 +49,9 @@ def main():
     parser.add_argument("--model_neighbours",
                         nargs = "+",
                         required = True)
+    parser.add_argument("--number_of_neighbours",
+                        type = int,
+                        required = True)
     parser.add_argument("--iterations",
                         type = int,
                         required = True)
@@ -68,11 +69,13 @@ def main():
     # enrichment in each brain set, on the same concepts
     region, concepts = enrichment_matrix(
         args.model_neighbours,
-        load_neighbours(args.region),
+        load_neighbours(args.region, args.number_of_neighbours),
+        args.number_of_neighbours,
     )
     whole, whole_concepts = enrichment_matrix(
         args.model_neighbours,
-        load_neighbours(args.whole_cortex),
+        load_neighbours(args.whole_cortex, args.number_of_neighbours),
+        args.number_of_neighbours,
     )
 
     if not np.array_equal(concepts, whole_concepts):

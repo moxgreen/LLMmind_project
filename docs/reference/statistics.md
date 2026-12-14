@@ -356,8 +356,10 @@ they are grouped as spoken recalls from the same lab and procedure.
 moving-shapes animation ("When Heider Met Simmel") in physical or in social terms
 (`stimuli/transcripts_renamed/shapes*.txt`). They have the lowest mean similarity rank to the other
 tasks in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
-them under cosine). What makes them stand apart in the brain was examined only by the one-off
-checks described at the end of this section, which are not part of the workflow.
+them under cosine). Three checks on them form a test of their own, the Shapes checks
+([guide](../guides/additional_tests.md), section 7): how far they sit from each other task, the
+nearest-neighbour test without them (both below) and the duration and length controls without them
+("Duration and length"). What makes them stand apart in the brain has not been tested.
 
 **How far the Shapes tasks sit from each other task.** For each source (the brain and each of the
 24 language models) and similarity type, every one of the 153 task pairs, the Shapes pairs
@@ -385,9 +387,10 @@ from every task in the brain (highest rank 29.6 / 20.4 / 24.3), but in the model
 some tasks: half of the models reach a rank of 44–48 with at least one task, up to 78 / 78 / 70,
 mostly with the Milky Way versions, `merlin`, `21styear` and `forgot`. So both Shapes tasks stand
 apart in the brain, the physical version more; in the models the physical version stands apart
-uniformly and the social one less, unevenly across tasks. Figures:
-`results/tests/narratives_dependencies/pictures/shapes_similarity_heatmaps/` and
-`pictures/shapes_similarity_lineplots/`.
+uniformly and the social one less, unevenly across tasks. Figures, in
+`results/tests/shapes_checks/similarity/`: the 18 × 18 heatmaps of the pair ranks of the brain and
+of every model (`similarity_heatmap_<similarity_type>.png`) and the line plots of the Shapes rows
+with the references (`shapes_similarity_lineplot_<similarity_type>.png`).
 
 **Restricted permutations** on all 18 tasks use the 240 permutations that permute the five unrelated
 tasks and optionally swap {`merlin`, `sherlock`} with the Shapes block; the other two blocks stay
@@ -443,90 +446,47 @@ correction. Under
 cosine and Pearson similarity, where no model survived correction with all tasks, none reaches
 even p < 0.05 without them. The regional and layer-depth analyses were not repeated without Shapes.
 
-**What sets the Shapes tasks apart: one-off checks outside the workflow.** On 2026-12-10, at the
-supervisor's request, seven checks on the two Shapes tasks were run by a one-off script that was not
-kept. Three of them are now computed by the workflow and are described above: the similarity ranks
-of the Shapes tasks, the nearest-neighbour test without them, and the duration and length controls
-without them. The other four, below, are **not reproducible from the repository**: no script or
-rule of the workflow computes them, so none of their numbers may enter the manuscript until an
-additional test does. The script reused the workflow's library functions and the code of the
-Narratives dependency and duration tests, read the raw BIDS metadata of the Narratives release
-(`participants.tsv`, `code/event_meta.json`, the BOLD sidecars), and was checked against the
-pipeline: its whole-file ISC matched `isc_dataframe.parquet` to 10⁻⁵ and its 18-task
-nearest-neighbour p-values matched the published ones. Settings as published: 10,000 relabellings,
-seed 37, *k* = 5, BH across the 24 language models within each similarity type.
+**Nearest-neighbour alignment with related tasks controlled.** The relabelling null treats the 18
+tasks as exchangeable, but tasks of the same block (above) can sit among each other's neighbours
+in both spaces: such a shared neighbour says that a task resembles a related task, not that brain
+and model agree. The additional test `narratives_block_neighbours` repeats the model-level test at
+*k* = 5, on all 18 tasks and on the 16 without Shapes, with the pipeline's relabelling stream (same
+seed, *N* = 10,000; the model's similarity matrix is permuted in rows and columns together, which
+equals the pipeline's relabelling of its neighbour lists) and BH across the 24 language models of
+each test, similarity type and task set. It first reproduces the published model-level p-values
+on all tasks and stops otherwise. Two analyses:
 
-- **Time window.** The workflow computes the ISC on the whole scan of every task, Shapes included;
-  its only cut is the truncation to the shortest scan of each task. The dataset authors' ISC code
-  instead cuts each scan to the story window of `code/event_meta.json` (onset and duration in TRs).
-  The Shapes scans use 309 volumes: 33 TRs of introduction (music and silence), the story from TR 33
-  to TR 303 (physical, 270 TRs) or 305 (social, 272 TRs), and 4–6 TRs after it. The other tasks have
-  1–22 TRs of introduction and 0–25 after the story, so Shapes has the longest introduction, both in
-  TRs and as a share of the scan. On the story window only, mean ISC drops most for Shapes
-  (0.168 → 0.137 physical, 0.201 → 0.175 social; the other tasks drop by 0.002–0.020). The RSA on
-  all 18 tasks holds (24 / 24 / 23 of 24 models with q < 0.05; whole scan 24 / 24 / 24) and stays
-  null without Shapes (0 / 0 / 0). The nearest-neighbour test on 18 tasks gives 0 / 0 / 19 models
-  with q < 0.05 (whole scan 0 / 0 / 23); without Shapes, 13 of 24 models have p < 0.05 under
-  Spearman similarity and none survives correction (median enrichment 1.31), against 17 with
-  p < 0.05 and 14 with q < 0.05 on the whole scan.
-- **Participants.** 59 subjects heard Shapes; 58 heard both versions (one `shapessocial` scan is in
-  the dataset's exclusion list). 49 of the 59 heard no other retained task; 7 heard one, 2 heard
-  three, 1 heard five. The other tasks share at most 5 subjects with Shapes (`21styear`), most 0–2
-  (`merlin`, `sherlock`, `slumlordreach`, `milkywayvodka`: 0), so the Shapes group is almost
-  separate from the rest. The `condition` column of `participants.tsv` gives each Shapes subject's
-  order of three runs, counterbalanced over six orders: an animation movie (not in the release), the
-  physical description and the social description. About half the subjects had seen the animation
-  before each description (32 before the physical, 29 before the social one).
-- **Acquisition.** TR = 1.5 s and site Princeton (Princeton Neuroscience Institute) for every task.
-  The release gives no acquisition date per task (its README says only 2011–2018); the scanner and
-  software version of the BOLD sidecars are the closest proxy for the period. The Shapes tasks are
-  the only ones acquired with software D13D; their mean ISC is ordinary.
+- **Decomposition.** The shared neighbours are split into pairs of tasks of the same block and the
+  others, and each part is tested against its own relabelling null (the same permutations).
+- **Own block excluded.** Each task's own block is removed from its candidates in both spaces, the
+  *k* = 5 neighbours are taken among the rest (11 to 17 candidates, depending on the block), and
+  the test is repeated with the same exclusion in every relabelling.
 
-  | Task | Subjects | TRs used | Story TRs | Mean ISC (200 parcels) | Scanner, software |
-  |---|---|---|---|---|---|
-  | `shapesphysical` | 59 | 309 | 270 | 0.168 | Prisma, syngo MR D13D |
-  | `shapessocial` | 58 | 309 | 272 | 0.201 | Prisma, D13D |
-  | `pieman` | 75 | 300 | 281 | 0.154 | Skyra, D11 |
-  | `piemanpni` | 46 | 294 | 267 | 0.152 | Prisma, E11 |
-  | `black` | 46 | 550 | 533 | 0.156 | Prisma, E11 |
-  | `bronx` | 47 | 390 | 357 | 0.147 | Prisma, E11 |
-  | `forgot` | 46 | 574 | 558 | 0.125 | Prisma, E11 |
-  | `notthefallintact` | 54 | 400 | 365 | 0.230 | Skyra, D11 |
-  | `prettymouth` | 38 | 475 | 451 | 0.201 | Skyra, D11 |
-  | `merlin` | 35 | 613 | 591 | 0.130 | Skyra, D13 |
-  | `sherlock` | 36 | 724 | 701 | 0.102 | Skyra, D13 |
-  | `21styear` | 25 | 2249 | 2225 | 0.190 | Skyra, E11 |
-  | `tunnel` | 21 | 1040 | 1023 | 0.172 | Skyra, D11 |
-  | `milkywayoriginal` | 18 | 297 | 269 | 0.126 | Skyra, D11 |
-  | `milkywaysynonyms` | 17 | 297 | 269 | 0.140 | Skyra, E11 |
-  | `milkywayvodka` | 18 | 297 | 269 | 0.142 | Skyra, D11 |
-  | `slumlordreach` | 17 | 1205 | 1176 | 0.165 | Skyra, D11 |
-  | `lucy` | 14 | 370 | 361 | 0.065 | Skyra, D11 |
+In the brain, 22 of the 90 neighbour slots (*k* = 5 × 18 tasks, Spearman similarity) are tasks of
+the same block: 14 in the six-task Moth / O'Grady block, 4 in Milky Way and 2 each in
+`merlin`/`sherlock` and Shapes. The models place even more there (a median of 25.5 slots in the
+Moth / O'Grady block alone). Medians over the 24 models (cosine / Pearson / Spearman):
 
-- **Per-parcel ISC profile.** Each parcel's Shapes ISC was expressed as a z-score against the mean
-  and SD of the 16 other tasks. The excess is concentrated in a few networks, not spread over the
-  cortex:
+| Tasks | Shared neighbours: observed (null mean) | Same block: observed (null mean), enrichment | Other pairs: observed (null mean), enrichment | Own block excluded: enrichment (range) | Own block excluded: models with p < 0.05 / q < 0.05 |
+|---|---|---|---|---|---|
+| All 18 | 31.5 (26.4) / 34 (26.4) / 41.5 (26.4) | 15 (5.0), 3.00 / 17 (5.6), 3.04 / 20 (6.5), 3.10 | 16 (21.4), 0.75 / 17 (20.8), 0.82 / 21 (19.9), 1.05 | 1.10 (0.90–1.32) / 1.19 (1.03–1.32) / 1.26 (1.06–1.48) | 1 / 0, 5 / 0, 11 / 0 |
+| Without Shapes (16) | 29 (26.7) / 31 (26.7) / 36.5 (26.7) | 14 (5.0), 2.80 / 16 (5.7), 2.82 / 18 (6.6), 2.72 | 16 (21.7), 0.74 / 15 (21.1), 0.71 / 18 (20.0), 0.90 | 0.98 (0.77–1.10) / 1.04 (0.92–1.16) / 1.07 (0.86–1.22) | 0 / 0, 0 / 0, 0 / 0 |
 
-  | Yeo network | Physical, mean z | Social, mean z | Parcels above the range of all 16 (physical / social) |
-  |---|---|---|---|
-  | Visual | +3.9 | +4.6 | 22 / 23 of 29 |
-  | Somatomotor | +1.6 | +1.7 | 15 / 14 of 35 |
-  | Dorsal attention | +1.0 | +1.2 | 4 / 2 of 26 |
-  | Default mode | −1.3 | −0.3 | 0 / 1 of 46 (8 / 3 below the range) |
+The excess of shared neighbours over chance comes from the same-block pairs: they are about three
+times as frequent as chance for every model (all 24 significant under each similarity type), while
+the other pairs are at or below chance (no model significant). With each task's own block excluded,
+no model survives correction under any similarity type, on 18 or on 16 tasks; on 18 tasks under
+Spearman similarity 11 of 24 models keep uncorrected p < 0.05. The local alignment of Narratives,
+including the 14 models that survive without Shapes, therefore reflects related tasks being near
+each other in both spaces. Most of it comes from the Moth / O'Grady block, whose tasks share a
+speaker or a production source rather than a text. The regional and layer-depth analyses of
+Narratives use the same statistic and were not repeated with the blocks controlled.
 
-  The Shapes profile correlates 0.60 (physical) and 0.67 (social) with the mean profile of the other
-  tasks; every other task correlates 0.87–0.97. On the story window only, the visual excess halves
-  but remains (mean z 2.1 and 3.0). High visual ISC during an audio task points to something other
-  than the story content as text: imagery of the animation many subjects had seen, shared visual
-  input in the scanner, or the acquisition difference. The data cannot separate these.
-
-Taken together: without Shapes the RSA result disappears, with or without the duration control; the
-local result partly survives on whole-scan ISC under Spearman similarity and is lost on story-window
-ISC. The Shapes tasks differ from the other 16 in more than content: an almost separate group of
-subjects, a prior viewing of the animation for about half of them, a unique scanner software
-version, the longest introduction, and an ISC excess in visual and somatomotor cortex. Because the
-models also place Shapes apart, content contributes, but the distance on the brain side cannot be
-attributed to content alone.
+Taken together: without Shapes the RSA result disappears, with or without the duration control,
+and the local result partly survives under Spearman similarity, but it does not survive once the
+related tasks are controlled (previous paragraph). Because the models also place Shapes
+apart, content contributes; whether the distance on the brain side comes from content alone was not
+tested.
 
 ### Duration and length
 
@@ -549,7 +509,8 @@ p = 0.075. Duration and length therefore do not explain the Narratives RSA or it
 Nature Stories. This is a pairwise control: it does not exclude every effect of duration on the ISC.
 
 **Without the Shapes tasks.** The same tests on the 16 other Narratives tasks (geometries, ranks and
-permutations recomputed on them; BH across the 24 models of each similarity type). The plain RSA is
+permutations recomputed on them; BH across the 24 models of each similarity type), computed by the
+Shapes checks. The plain RSA is
 already null there (median ρ 0.018 / 0.006 / 0.155, no model with q < 0.05; tested in the
 dependency section above), so no effect is left for duration or length to explain:
 
@@ -845,3 +806,20 @@ recorded at the end of the section, with their numbers and a warning that they a
 from the repository. They were kept only in a working draft outside the project, now deleted. The
 sentence saying that what sets the Shapes tasks apart in the brain had not been tested now points to
 them.
+
+### 2026-12-14 15:30 — Shapes checks as their own test; one-off checks removed
+
+Section 8: the three checks on the Shapes tasks that the workflow computes (similarity ranks,
+nearest-neighbour test and duration and length controls without Shapes) are now one test, the
+Shapes checks, and the figure paths point to its output folder; the similarity figures now include
+the 18 × 18 heatmaps of every source. The block on the four one-off checks (time window,
+participants, acquisition, per-parcel ISC profile) was removed at the developer's request, since no
+script of the repository computes them, and the closing summary keeps only what the workflow
+computes.
+
+### 2026-12-14 16:30 — nearest-neighbour alignment with related tasks controlled
+
+Section 8, "Dependencies between the Narratives tasks": new paragraph and table on the additional
+test `narratives_block_neighbours`, which splits the shared neighbours into same-block pairs and
+the others and repeats the nearest-neighbour test with each task's own block excluded. The local
+alignment of Narratives does not survive the control; the closing summary says so.

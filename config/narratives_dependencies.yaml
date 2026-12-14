@@ -1,7 +1,8 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 
-# settings of workflow/additional_tests/narratives_dependencies/Snakefile, added on top of
+# settings of workflow/additional_tests/narratives_dependencies/Snakefile and
+# workflow/additional_tests/shapes_checks/Snakefile, added on top of
 # config/config.yaml
 
 # Narratives units that share a story, speaker or production source; the restricted

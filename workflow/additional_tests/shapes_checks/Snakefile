@@ -1,0 +1,186 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+configfile: "config/config.yaml"
+configfile: "config/narratives_dependencies.yaml"
+configfile: "config/duration_length_controls.yaml"
+
+include: "../additional_tests.smk"
+
+# three checks on the two Shapes tasks of Narratives: the similarity of every pair of tasks
+# in the brain and in each language model, drawn as 18 x 18 heatmaps and as line plots of the
+# Shapes rows; the duration and length controls without the Shapes tasks; and the
+# nearest-neighbour test without the Shapes tasks; run from the project root with
+#     snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores 1
+
+OUTPUT_DIR = f"{TESTS_DIR}/shapes_checks"
+SIMILARITY_DIR = f"{OUTPUT_DIR}/similarity"
+DURATION_DIR = f"{OUTPUT_DIR}/duration_length_controls"
+NEAREST_NEIGHBOURS_DIR = f"{OUTPUT_DIR}/nearest_neighbours"
+SIMILARITY_HEATMAP = f"{SIMILARITY_DIR}/similarity_heatmap_{{similarity_type}}.png"
+SIMILARITY_LINEPLOT = f"{SIMILARITY_DIR}/shapes_similarity_lineplot_{{similarity_type}}.png"
+ENRICHMENT_LINEPLOT = f"{NEAREST_NEIGHBOURS_DIR}/nearest_neighbour_enrichment_lineplot_{{similarity_type}}.png"
+
+BRAIN_EMBEDDINGS = "results/mind/narratives/isc_dataframe.parquet"
+SHAPES_TASKS = config["unit_blocks"]["shapes"]
+
+# the tasks block by block, then the unrelated ones: the order of the tables and plots
+TASKS = [task for block in config["unit_blocks"].values() for task in block] + config["unrelated_units"]
+
+MODEL_PARAMETERS = [
+    f"{model}={config['models'][model]['parameters_millions']}"
+    for model in LANGUAGE_MODELS
+]
+
+rule all_shapes_checks:
+    input:
+        heatmaps = expand(SIMILARITY_HEATMAP, similarity_type = config["similarity_types"]),
+        lineplots = expand(SIMILARITY_LINEPLOT, similarity_type = config["similarity_types"]),
+        model_level_partial_rsa = f"{DURATION_DIR}/model_level_partial_rsa.tsv",
+        enrichment_lineplots = expand(ENRICHMENT_LINEPLOT, similarity_type = config["similarity_types"])
+
+rule shapes_similarity_ranks:
+    # the rank of every pair of tasks among all pairs of its source (brain or model), 0-100
+    input:
+        brain_embeddings = BRAIN_EMBEDDINGS,
+        model_embeddings = model_embeddings("narratives")
+    output:
+        similarity_ranks = f"{SIMILARITY_DIR}/similarity_ranks.tsv"
+    params:
+        models = LANGUAGE_MODELS,
+        tasks = TASKS,
+        similarity_types = config["similarity_types"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/similarity_ranks.py \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --models {params.models} \
+                --model_embeddings {input.model_embeddings:q} \
+                --tasks {params.tasks} \
+                --similarity_types {params.similarity_types} \
+                --similarity_ranks {output.similarity_ranks:q}
+        """
+
+rule plot_shapes_similarity:
+    # one figure of 18 x 18 heatmaps (a panel for the brain and for each model) and one line
+    # plot of the Shapes rows (a panel per Shapes task, with reference lines) per similarity type
+    input:
+        similarity_ranks = rules.shapes_similarity_ranks.output.similarity_ranks
+    output:
+        heatmap = SIMILARITY_HEATMAP,
+        lineplot = SIMILARITY_LINEPLOT
+    params:
+        model_parameters = MODEL_PARAMETERS,
+        shapes_tasks = SHAPES_TASKS
+    conda:
+        "../../visualisation/envs/visualisation_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/plot_shapes_similarity.py \
+                --similarity_ranks {input.similarity_ranks:q} \
+                --model_parameters {params.model_parameters:q} \
+                --shapes_tasks {params.shapes_tasks} \
+                --similarity_type {wildcards.similarity_type:q} \
+                --heatmap {output.heatmap:q} \
+                --lineplot {output.lineplot:q}
+        """
+
+rule shapes_duration_length_controls:
+    # the duration and length controls of the duration_length_controls test, on Narratives
+    # without the Shapes tasks
+    input:
+        brain_embeddings = BRAIN_EMBEDDINGS,
+        manifest = "results/mind/narratives/manifests/isc_manifest.tsv",
+        model_embeddings = model_embeddings("narratives"),
+        spearman_summary = SPEARMAN_SUMMARY
+    output:
+        stimuli = f"{DURATION_DIR}/stimuli.tsv",
+        model_level_partial_rsa = f"{DURATION_DIR}/model_level_partial_rsa.tsv",
+        brain_duration = f"{DURATION_DIR}/brain_duration.tsv",
+        mean_isc = f"{DURATION_DIR}/mean_isc_associations.tsv"
+    params:
+        repetition_time = config["repetition_times"]["narratives"],
+        models = LANGUAGE_MODELS,
+        shapes_tasks = SHAPES_TASKS,
+        similarity_types = config["similarity_types"],
+        number_of_relabellings = config["number_of_relabellings"],
+        random_seed = config["random_seed"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/duration_length_controls/scripts/duration_length_controls.py \
+                --datasets narratives \
+                --repetition_times {params.repetition_time} \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --manifests {input.manifest:q} \
+                --models {params.models} \
+                --excluded_units {params.shapes_tasks} \
+                --model_embeddings {input.model_embeddings:q} \
+                --spearman_summary {input.spearman_summary:q} \
+                --similarity_types {params.similarity_types} \
+                --number_of_relabellings {params.number_of_relabellings} \
+                --random_seed {params.random_seed} \
+                --stimuli {output.stimuli:q} \
+                --model_level_partial_rsa {output.model_level_partial_rsa:q} \
+                --brain_duration {output.brain_duration:q} \
+                --mean_isc {output.mean_isc:q}
+        """
+
+rule shapes_nearest_neighbours:
+    # the published model-level nearest-neighbour test on all tasks (checked against the
+    # published p-values) and without the Shapes tasks, neighbours recomputed among the rest
+    input:
+        brain_embeddings = BRAIN_EMBEDDINGS,
+        model_embeddings = model_embeddings("narratives"),
+        alignment_summary = ALIGNMENT_SUMMARY
+    output:
+        model_level_nearest_neighbours = f"{NEAREST_NEIGHBOURS_DIR}/model_level_nearest_neighbours.tsv",
+        summary_nearest_neighbours = f"{NEAREST_NEIGHBOURS_DIR}/summary_nearest_neighbours.tsv"
+    params:
+        models = LANGUAGE_MODELS,
+        number_of_neighbours = config["narratives"]["number_of_neighbours"],
+        shapes_tasks = SHAPES_TASKS,
+        similarity_types = config["similarity_types"],
+        number_of_relabellings = config["number_of_relabellings"],
+        random_seed = config["random_seed"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/nearest_neighbours.py \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --models {params.models} \
+                --model_embeddings {input.model_embeddings:q} \
+                --alignment_summary {input.alignment_summary:q} \
+                --number_of_neighbours {params.number_of_neighbours} \
+                --shapes_tasks {params.shapes_tasks} \
+                --similarity_types {params.similarity_types} \
+                --number_of_relabellings {params.number_of_relabellings} \
+                --random_seed {params.random_seed} \
+                --model_level_nearest_neighbours {output.model_level_nearest_neighbours:q} \
+                --summary_nearest_neighbours {output.summary_nearest_neighbours:q}
+        """
+
+rule plot_nearest_neighbour_enrichment:
+    # the model-level enrichment on all tasks and without the Shapes tasks, an arrow per model
+    # from the first to the second
+    input:
+        model_level_nearest_neighbours = rules.shapes_nearest_neighbours.output.model_level_nearest_neighbours
+    output:
+        plot = ENRICHMENT_LINEPLOT
+    params:
+        model_parameters = MODEL_PARAMETERS,
+        number_of_neighbours = config["narratives"]["number_of_neighbours"]
+    conda:
+        "../../visualisation/envs/visualisation_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/plot_nearest_neighbour_enrichment.py \
+                --model_level_nearest_neighbours {input.model_level_nearest_neighbours:q} \
+                --model_parameters {params.model_parameters:q} \
+                --similarity_type {wildcards.similarity_type:q} \
+                --number_of_neighbours {params.number_of_neighbours} \
+                --plot {output.plot:q}
+        """

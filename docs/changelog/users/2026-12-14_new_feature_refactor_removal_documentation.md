@@ -1,0 +1,95 @@
+# 2026-12-14 — changes for users
+
+> *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
+
+- One-off Shapes checks recorded in the statistics reference (documentation)
+- Working copy of the advisor's manuscript (documentation)
+- The Shapes checks have their own test (new feature, refactor, removal, documentation)
+- Regional crossover at every neighbourhood size (new feature, documentation)
+- Narratives nearest-neighbour test with related tasks controlled (new feature, documentation)
+
+---
+
+## 10:40 — One-off Shapes checks recorded in the statistics reference
+
+Kind: documentation
+
+The statistics reference (`docs/reference/statistics.md`, section 8) now describes the four checks
+of 10 December on what sets the two Shapes tasks of Narratives apart: the ISC on the story only
+instead of the whole scan, who the Shapes participants were, how the tasks were acquired, and where
+in the cortex the Shapes ISC is unusually high. These checks were run once by a script that was not
+kept, so their numbers cannot be reproduced from the repository and should not be used in the
+manuscript until the workflow computes them. No result changed.
+
+---
+
+## 11:20 — Working copy of the advisor's manuscript
+
+Kind: documentation
+
+`llmmind_paper_temp/` now holds a working copy of the advisor's rewritten manuscript, on a local
+branch that is not pushed anywhere. It is ignored by this project's git. Every change made there
+is recorded, with its reason, in `llmmind_paper_temp/CHANGELOG_jonas.md`, which also lists the
+changed sections that have not been reviewed yet.
+
+---
+
+## 15:30 — The Shapes checks have their own test
+
+Kind: new feature, refactor, removal, documentation
+
+The three checks on the two Shapes tasks of Narratives that the workflow computes are now one
+additional test, run with
+
+```bash
+snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores <N>
+```
+
+Its results are in `results/tests/shapes_checks/`, one folder per check:
+
+- `similarity/`: new heatmaps of how similar every pair of the 18 tasks is, one small 18 × 18
+  panel for the brain and for each of the 24 language models, with the Shapes rows and columns
+  framed in white; and the same line plots as before (the ones in the manuscript draft);
+- `duration_length_controls/`: the duration and length controls on the 16 tasks without Shapes;
+- `nearest_neighbours/`: the nearest-neighbour test with and without Shapes, and its enrichment
+  plots.
+
+What changed elsewhere:
+
+- The Narratives dependency test now covers only its own checks (restricted permutations,
+  leave-out RSA, how far each task stands apart) and draws no pictures.
+- The duration and length test analyses all stories only; its tables no longer have a `check`
+  column.
+- The four checks that no script of the project computes (time window, participants,
+  acquisition, per-parcel ISC profile) were removed from the statistics reference.
+
+None of the numbers changed. The additional-tests guide has a new section 7 that describes the
+test.
+
+---
+
+## 16:05 — Regional crossover at every neighbourhood size
+
+Kind: new feature, documentation
+
+The regional crossover test now reports its results at every neighbourhood size of each dataset
+(5, 25 and 125 on Caption Scene and NSD), not only at the largest. Its result files carry the size
+in their name, for example `regional_crossover_caption_scene_25NN.tsv`. On Caption Scene, both
+model classes align more in the visual region than in the language region at every size, but the
+language models beat the vision models there only at the largest size; at size 25 the two are
+about equal. The results and their limits are in `docs/reference/regional_crossover.md`.
+
+---
+
+## 16:30 — Narratives nearest-neighbour test with related tasks controlled
+
+Kind: new feature, documentation
+
+A new additional test, `narratives_block_neighbours`, checks whether the local (nearest-neighbour)
+alignment of Narratives holds once related tasks (same story, speaker or production source) are
+taken into account. It does not: the neighbours that brain and models share are almost all pairs
+of related tasks, which both place close together, and when each task's related tasks are left out
+of its possible neighbours no model remains significant after correction. Run it with
+`snakemake -s workflow/additional_tests/narratives_block_neighbours/Snakefile --use-conda --cores 1`;
+how it works and the results are in `docs/guides/additional_tests.md` (section 8) and
+`docs/reference/statistics.md` (section 8).

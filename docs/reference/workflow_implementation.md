@@ -302,7 +302,7 @@ percent).
 with its settings in [`config/regional_crossover.yaml`](../../config/regional_crossover.yaml): the
 similarity type (Spearman), and the number of bootstrap iterations, the random seed and the
 interval percentiles, shared by every dataset. It reads the brain and model nearest-neighbour
-files of the main workflow at their stored, largest k. The method and its limits are in
+files of the main workflow, cut to every k configured for the dataset. The method and its limits are in
 [`regional_crossover.md`](regional_crossover.md).
 
 - **`regional_crossover_caption_scene.py`** computes, on Caption Scene, the stimulus-level
@@ -316,7 +316,7 @@ files of the main workflow at their stored, largest k. The method and its limits
 
 ### 8.3 Other additional tests
 
-Each has one `Snakefile` and one script, and its settings in a file of `config/` with the test's
+Each has one `Snakefile` and, except the Shapes checks, one script, and its settings in a file of `config/` with the test's
 name. The three RSA and alignment tests first recompute the published results and stop if they
 differ from the main workflow's tables. What they compute, and their results, are in
 [`statistics.md`](statistics.md), section 8, and, for the image overlap, in
@@ -325,11 +325,26 @@ differ from the main workflow's tables. What they compute, and their results, ar
 - **`narratives_dependencies`** (`narratives_dependencies.py`): the Narratives dependency checks of
   the whole-cortex RSA: the restricted permutations, the 72 representative subsets, the RSA
   without within-block pairs or after leaving out tasks or blocks, and how far each task stands
-  apart from the others; and the model-level nearest-neighbour test without the two Shapes tasks,
-  after reproducing the published p-values on all tasks.
+  apart from the others.
 - **`duration_length_controls`** (`duration_length_controls.py`): partial RSA controlling for story
   duration and token count in both story datasets, and the association of duration with the
-  brain and model geometries and with mean ISC.
+  brain and model geometries and with mean ISC; its optional `--excluded_units` leaves tasks out.
+- **`shapes_checks`** (three scripts and two plotting scripts, settings read from
+  `config/narratives_dependencies.yaml` and `config/duration_length_controls.yaml`): three checks
+  on the two Shapes tasks of Narratives. `similarity_ranks.py` ranks every pair of tasks among all
+  pairs of the brain and of each language model, and `plot_shapes_similarity.py` draws the
+  18 × 18 heatmaps and the line plots of the Shapes rows; the rule `shapes_duration_length_controls`
+  runs `duration_length_controls.py` on Narratives without the Shapes tasks; `nearest_neighbours.py`
+  runs the model-level nearest-neighbour test without the Shapes tasks, after reproducing the
+  published p-values on all tasks, and `plot_nearest_neighbour_enrichment.py` draws it. The
+  similarity matrices of the RSA tests come from `similarity_matrices()` in
+  `workflow/libraries/relabelled_rsa.py`.
+- **`narratives_block_neighbours`** (`block_neighbours.py`, blocks read from
+  `config/narratives_dependencies.yaml`): the Narratives model-level nearest-neighbour test with
+  related tasks controlled, after reproducing the published p-values. The model's similarity
+  matrix is permuted in rows and columns together (equal to the pipeline's relabelling of its
+  neighbour lists), the shared neighbours are counted for pairs of the same block and the others,
+  and the *k* nearest neighbours are also taken with each task's own block masked out.
 - **`similarity_type_check`** (`similarity_type_check.py`): the Narratives local alignment of the
   language models recomputed without the highest-ISC parcels, after a log transform of the ISC,
   and with the ISC recomputed from subsampled participants.
@@ -503,3 +518,19 @@ section 11 the new library `summarise_model_level.py`.
 Section 8.1: the depth directories are now `results/tests/layer_depth/depth_<D>/` and the
 combined model-size table `results/tests/layer_depth/model_size_within_family_spearman.tsv`, so
 that the test has one folder in `results/tests/`.
+
+### 2026-12-14 15:30 — Shapes checks test
+
+Section 8.3: the checks on the Shapes tasks moved out of `narratives_dependencies` (nearest-neighbour
+test, similarity ranks) and `duration_length_controls` (the run without Shapes) into the new
+`shapes_checks` test, which also draws 18 × 18 similarity heatmaps; `similarity_matrices()` moved
+from the dependency script to `workflow/libraries/relabelled_rsa.py` so that both tests use it.
+
+### 2026-12-14 16:05 — regional crossover at every neighbourhood size
+
+Additional tests, regional crossover: the test reads the nearest-neighbour files cut to every *k*
+configured for the dataset, no longer at the stored largest *k* only.
+
+### 2026-12-14 16:30 — related-tasks neighbour test
+
+Additional tests: new entry for `narratives_block_neighbours`.

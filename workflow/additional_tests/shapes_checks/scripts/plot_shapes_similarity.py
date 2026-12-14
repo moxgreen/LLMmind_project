@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 
 from matplotlib.colors import to_rgb
@@ -44,7 +44,12 @@ RANK_LABEL = "Similarity percentile rank among all task pairs (0-100)"
 QUANTITY = (
     "brain and model similarity percentile rank of the Shapes tasks to the other tasks"
 )
+HEATMAP_QUANTITY = "brain and model similarity percentile rank of every pair of tasks"
 OTHER_TASK_LABEL = "Other Narratives task"
+
+# the heatmaps: panels per row, and the colour of the diagonal (a task with itself)
+HEATMAP_COLUMNS = 5
+DIAGONAL_COLOUR = "lightgrey"
 
 def shade(colour, position):
     # position 0 gives the lightest shade, 1 the darkest
@@ -69,81 +74,87 @@ def model_colours(models):
 
     return colours
 
-def short_name(shapes_unit):
-    return shapes_unit.removeprefix("shapes")
-
-def plot_heatmap(ranks, sources, shapes_units, units, similarity_type, path):
-    # one row per source and Shapes unit, one column per other unit
-    table = ranks.set_index(["source", "shapes_unit", "unit"])["percentile_rank"]
-    row_keys = [
-        (source, shapes_unit)
-        for source in sources
-        for shapes_unit in shapes_units
-    ]
-    matrix = np.array(
-        [
-            [table[source, shapes_unit, unit] for unit in units]
-            for source, shapes_unit in row_keys
-        ]
+def plot_heatmaps(ranks, sources, tasks, shapes_tasks, similarity_type, path):
+    # one panel per source: the 18 x 18 matrix of pair ranks, the Shapes rows and columns
+    # framed by white lines
+    table = ranks.set_index(["source", "task", "other_task"])["percentile_rank"]
+    rows = int(np.ceil(len(sources)/HEATMAP_COLUMNS))
+    fig, axes = plt.subplots(
+        rows,
+        HEATMAP_COLUMNS,
+        figsize = (3.4*HEATMAP_COLUMNS, 3.4*rows),
+        sharex = True,
+        sharey = True,
+        layout = "constrained",
     )
-    fig, ax = plt.subplots(figsize = (0.45*len(units) + 4, 0.22*len(row_keys) + 3))
-    image = ax.imshow(
-        matrix,
-        vmin = 0,
-        vmax = 100,
-        cmap = SEQUENTIAL_COLOURMAP,
-        aspect = "auto",
-    )
+    colourmap = plt.get_cmap(SEQUENTIAL_COLOURMAP).copy()
+    colourmap.set_bad(DIAGONAL_COLOUR)
+    positions = np.arange(len(tasks))
+    shapes_positions = [tasks.index(task) for task in shapes_tasks]
+    edges = [min(shapes_positions) - 0.5, max(shapes_positions) + 0.5]
 
-    # white lines between sources, a thicker one under the brain
-    for number in range(1, len(sources)):
-        ax.axhline(
-            number*len(shapes_units) - 0.5,
-            color = "white",
-            linewidth = 2.5 if number == 1 else 0.8,
+    for ax, source in zip(axes.flat, sources):
+        matrix = np.array(
+            [
+                [
+                    np.nan if task == other_task else table[source, task, other_task]
+                    for other_task in tasks
+                ]
+                for task in tasks
+            ]
         )
+        image = ax.imshow(matrix, vmin = 0, vmax = 100, cmap = colourmap)
 
-    ax.set_xticks(np.arange(len(units)))
-    ax.set_xticklabels(units, rotation = 90)
-    ax.set_yticks(np.arange(len(row_keys)))
-    ax.set_yticklabels(
-        [f"{source}, {short_name(shapes_unit)}" for source, shapes_unit in row_keys],
-        fontsize = 7,
-    )
-    ax.set_xlabel(OTHER_TASK_LABEL)
-    ax.set_title(
-        plot_title(
-            CONCEPT_LEVEL,
-            f"heatmap of the {QUANTITY}",
-            DATASET,
-            similarity_type,
-        )
-    )
-    colourbar = fig.colorbar(image, ax = ax, fraction = 0.046, pad = 0.04)
+        for edge in edges:
+            ax.axhline(edge, color = "white", linewidth = 1)
+            ax.axvline(edge, color = "white", linewidth = 1)
+
+        ax.set_title(source, fontsize = 9)
+        ax.set_xticks(positions)
+        ax.set_xticklabels(tasks, rotation = 90, fontsize = 6)
+        ax.set_yticks(positions)
+        ax.set_yticklabels(tasks, fontsize = 6)
+
+    # hide the panels left over in the last row
+    for ax in axes.flat[len(sources):]:
+        ax.set_visible(False)
+
+    fig.suptitle(plot_title(CONCEPT_LEVEL, HEATMAP_QUANTITY, DATASET, similarity_type))
+    colourbar = fig.colorbar(image, ax = axes, shrink = 0.5)
     colourbar.set_label(RANK_LABEL)
 
     # save the plot as a png file
     fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")
     plt.close(fig)
 
-def plot_lines(ranks, models, shapes_units, units, similarity_type, path):
-    # one panel per Shapes unit: a line per model and for the brain, and the reference lines
+def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
+    # one panel per Shapes task: a line per model and for the brain, and the reference lines
     colours = model_colours(models)
-    positions = np.arange(len(units))
+    other_tasks = [task for task in tasks if task not in shapes_tasks]
+    positions = np.arange(len(other_tasks))
+    table = ranks.pivot_table(
+        index = ["source", "task"],
+        columns = "other_task",
+        values = "percentile_rank",
+    )
+
+    # the reference of each other task: the mean of its ranks with the 15 other
+    # non-Shapes tasks, per source
+    reference = (
+        table.loc[(slice(None), other_tasks), other_tasks]
+        .sum(axis = 1, skipna = True)
+        .div(len(other_tasks) - 1)
+        .unstack("task")[other_tasks]
+    )
     fig, axes = plt.subplots(
         1,
-        len(shapes_units),
-        figsize = (7*len(shapes_units) + 3, 6),
+        len(shapes_tasks),
+        figsize = (7*len(shapes_tasks) + 3, 6),
         sharey = True,
     )
 
-    for ax, shapes_unit in zip(axes, shapes_units):
-        values = ranks[ranks["shapes_unit"] == shapes_unit].pivot(
-            index = "source",
-            columns = "unit",
-        )
-        rank = values["percentile_rank"][units]
-        reference = values["reference_percentile_rank"][units]
+    for ax, shapes_task in zip(axes, shapes_tasks):
+        rank = table.xs(shapes_task, level = "task")[other_tasks]
 
         for model in models:
             ax.plot(
@@ -178,10 +189,10 @@ def plot_lines(ranks, models, shapes_units, units, similarity_type, path):
             label = "reference, brain",
         )
         ax.set_xticks(positions)
-        ax.set_xticklabels(units, rotation = 90)
+        ax.set_xticklabels(other_tasks, rotation = 90)
         ax.set_ylim(0, 100)
         ax.set_xlabel(OTHER_TASK_LABEL)
-        ax.set_title(shapes_unit)
+        ax.set_title(shapes_task)
 
     axes[0].set_ylabel(RANK_LABEL)
     axes[-1].legend(loc = "center left", bbox_to_anchor = (1.02, 0.5), fontsize = 7)
@@ -193,12 +204,15 @@ def plot_lines(ranks, models, shapes_units, units, similarity_type, path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--shapes_similarity_ranks",
+    parser.add_argument("--similarity_ranks",
                         required = True)
     parser.add_argument("--model_parameters",
                         nargs = "+",
                         required = True,
                         help = "model=parameters_millions per language model")
+    parser.add_argument("--shapes_tasks",
+                        nargs = "+",
+                        required = True)
     parser.add_argument("--similarity_type",
                         required = True)
     parser.add_argument("--heatmap",
@@ -207,30 +221,29 @@ def main():
                         required = True)
     args = parser.parse_args()
 
-    # load the ranks of one similarity type; units keep the block order of the table
-    ranks = pd.read_csv(args.shapes_similarity_ranks, sep = "\t")
+    # load the ranks of one similarity type; tasks keep the order of the table
+    ranks = pd.read_csv(args.similarity_ranks, sep = "\t")
     ranks = ranks[ranks["similarity_type"] == args.similarity_type]
     parameters = parse_model_parameters(args.model_parameters)
     models = sorted(
         (source for source in ranks["source"].unique() if source != BRAIN),
         key = lambda model: model_sort_key(model, "language", parameters),
     )
-    shapes_units = list(ranks["shapes_unit"].unique())
-    units = list(ranks["unit"].unique())
+    tasks = list(ranks["task"].unique())
 
-    plot_heatmap(
+    plot_heatmaps(
         ranks,
         [BRAIN] + models,
-        shapes_units,
-        units,
+        tasks,
+        args.shapes_tasks,
         args.similarity_type,
         args.heatmap,
     )
     plot_lines(
         ranks,
         models,
-        shapes_units,
-        units,
+        args.shapes_tasks,
+        tasks,
         args.similarity_type,
         args.lineplot,
     )

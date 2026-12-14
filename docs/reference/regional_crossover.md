@@ -31,9 +31,10 @@ Spearman similarity:
 - brain neighbours: `results/{mind,language_mind,vision_mind}/{dataset}/isc_spearman_nearest_neighbours.parquet`;
 - model neighbours: `results/{language,vision}_models/{dataset}/spearman_nearest_neighbours/*.parquet`.
 
-The files are read as stored, without cutting them to a smaller *k*, so the results are for the
-largest configured *k* only: 125 on Caption Scene and NSD (*n* = 1000 concepts each), 5 on
-Narratives (*n* = 18) and 3 on Nature Stories (*n* = 11).
+The stored files hold each dataset's largest configured *k*. The test cuts them to every *k*
+configured for the dataset (`number_of_neighbours` in `config/config.yaml`) and runs once per *k*:
+5, 25 and 125 on Caption Scene and NSD (*n* = 1000 concepts each), 5 on Narratives (*n* = 18) and 3
+on Nature Stories (*n* = 11). The two story datasets have a single *k*.
 
 1. For each concept, count the neighbours that the model and the brain region share.
 2. Divide by the chance expectation *k*²/(*n* − 1), giving the concept's enrichment. This is the
@@ -67,8 +68,9 @@ missing (see [`study_overview.md`](study_overview.md), section 7, on cross-modal
 
 ## 3. Results
 
-From the test's run of 2026-11-30, on the outputs of the main run of 2026-11-25
-(`results/tests/regional_crossover/`).
+From the test's runs of 2026-11-30 (largest *k*) and 2026-12-14 (smaller *k*), on the outputs of
+the main run of 2026-11-25 (`results/tests/regional_crossover/`). The run of 2026-12-14 reproduced
+the largest-*k* values of the earlier run exactly.
 
 **Caption Scene** (Spearman similarity, *k* = 125, median over models):
 
@@ -93,12 +95,37 @@ From the test's run of 2026-11-30, on the outputs of the main run of 2026-11-25
   although under Spearman RSA, which compares all concept pairs instead of the neighbours, its four
   models have the highest whole-cortex coefficients of the vision models (ρ = 0.009–0.015).
 
-**Region vs whole cortex** (Spearman similarity, largest *k*, median over models):
+**Caption Scene at smaller *k*** (Spearman similarity, median over models):
+
+| Cell or contrast | *k* = 5 | *k* = 25 | *k* = 125 |
+|---|---|---|---|
+| A: vision models, visual region | 1.6583 | 1.4458 | 1.1453 |
+| B: vision models, language region | 0.9790 | 1.0054 | 1.0113 |
+| C: language models, visual region | 1.4985 | 1.4625 | 1.2078 |
+| D: language models, language region | 0.9191 | 0.9870 | 1.0012 |
+| A − C [95% interval] | +0.1598 [−0.3996, +0.5799] | −0.0168 [−0.1023, +0.0584] | −0.0624 [−0.0784, −0.0457] |
+| (A + D) − (B + C) [95% interval] | +0.0999 [−0.5994, +0.5594] | −0.0352 [−0.1487, +0.0672] | −0.0725 [−0.0924, −0.0542] |
+
+- At every *k*, both model classes are higher in the visual region than in the language region,
+  where they stay near chance.
+- The difference between the two classes in the visual region depends on *k*. The language models
+  score higher only at *k* = 125, where the interval of A − C excludes zero. At *k* = 25 the two
+  classes are about equal (C − A = 0.017) and at *k* = 5 the vision models score higher; neither
+  interval excludes zero, and at *k* = 5 the intervals are wide because the expected overlap is
+  only about 0.025 neighbours per concept.
+- **Families in the visual region at *k* = 25** (median over the family's models): language
+  models BLOOMZ 1.501, OpenLLaMA 1.495, Gemma 3n 1.487, Gemma 4 1.481, Gemma 3 1.458, Gemma 1.416,
+  Gemma 2 1.394; vision models fine-tuned CLIP 1.474, ViT ImageNet-21k 1.463, CLIP 1.435, DINOv2
+  1.366. The two classes overlap.
+
+**Region vs whole cortex** (Spearman similarity, median over models):
 
 | Dataset | Models | Region | Whole cortex | Region − whole cortex | 95% bootstrap interval |
 |---|---|---|---|---|---|
 | Narratives (*k* = 5, *n* = 18) | 24 language | language 1.5489 | 1.5678 | −0.0189 | [−0.3027, +0.2456] |
 | Nature Stories (*k* = 3, *n* = 11) | 24 language | language 1.3131 | 1.5152 | −0.2020 | [−0.6061, +0.1010] |
+| NSD (*k* = 5, *n* = 1000) | 14 vision | visual 1.0390 | 0.9391 | +0.0999 | [−0.3197, +0.4995] |
+| NSD (*k* = 25, *n* = 1000) | 14 vision | visual 1.0190 | 1.0094 | +0.0096 | [−0.0664, +0.1007] |
 | NSD (*k* = 125, *n* = 1000) | 14 vision | visual 1.0140 | 1.0019 | +0.0121 | [−0.0010, +0.0245] |
 
 No interval excludes zero.
@@ -161,8 +188,13 @@ No interval excludes zero.
   low-level representations. The DINOv2 result shows that the two alignment measures rank the
   vision models differently; its Spearman coefficients are small. The family comparison is
   descriptive: models within a family are not independent.
-- **Only Spearman similarity and the largest *k*.** Whether the crossover holds under cosine and
-  Pearson similarity and at smaller *k* is not known.
+- **The class difference depends on *k*.** The finding that the language models score higher
+  than the vision models in the visual region holds only at *k* = 125; at *k* = 25 the two classes
+  are about equal and at *k* = 5 no difference is detected (section 3). The higher enrichment of
+  both classes in the visual region than in the language region holds at every *k*. No
+  relabelling test of the cells against chance exists: values above 1 are descriptive.
+- **Only Spearman similarity.** Whether the crossover holds under cosine and Pearson similarity
+  is not known.
 
 ## Changes
 
@@ -207,3 +239,12 @@ so the intervals of section 3 moved slightly (for example A − C [−0.0797, �
 [−0.0784, −0.0457], Narratives [−0.3022, +0.2267] → [−0.3027, +0.2456]); the cells and the
 enrichment values did not change. Section 4 says the exact reproduction of the collaborator's
 intervals no longer holds, and records the check of the new values against the pipeline.
+
+### 2026-12-14 16:05 — every neighbourhood size
+
+The test ran only at the largest configured *k*. It now cuts the stored neighbour files to every
+*k* of each dataset and writes one table per *k*. Section 2 describes this; section 3 adds the
+Caption Scene cells, contrasts and visual-region family medians at *k* = 5 and 25, and NSD at
+*k* = 5 and 25; the limit on "the largest *k*" in section 5 is replaced by what the smaller *k*
+show: the language models score higher than the vision models in the visual region only at
+*k* = 125. The largest-*k* values are unchanged.

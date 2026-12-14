@@ -1,0 +1,61 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+configfile: "config/config.yaml"
+configfile: "config/narratives_dependencies.yaml"
+
+include: "../additional_tests.smk"
+
+# the Narratives nearest-neighbour test with related tasks controlled: the shared neighbours
+# split into pairs of tasks of the same block and the others, and the test repeated with each
+# task's own block excluded from its candidates, on all tasks and without the Shapes tasks;
+# run from the project root with
+#     snakemake -s workflow/additional_tests/narratives_block_neighbours/Snakefile --use-conda --cores 1
+
+OUTPUT_DIR = f"{TESTS_DIR}/narratives_block_neighbours"
+
+rule all_narratives_block_neighbours:
+    input:
+        model_level = f"{OUTPUT_DIR}/model_level_block_neighbours.tsv",
+        summary = f"{OUTPUT_DIR}/summary_block_neighbours.tsv",
+        block_neighbours = f"{OUTPUT_DIR}/block_neighbours.tsv"
+
+rule narratives_block_neighbours:
+    input:
+        brain_embeddings = "results/mind/narratives/isc_dataframe.parquet",
+        model_embeddings = model_embeddings("narratives"),
+        alignment_summary = ALIGNMENT_SUMMARY
+    output:
+        model_level = f"{OUTPUT_DIR}/model_level_block_neighbours.tsv",
+        summary = f"{OUTPUT_DIR}/summary_block_neighbours.tsv",
+        block_neighbours = f"{OUTPUT_DIR}/block_neighbours.tsv"
+    params:
+        models = LANGUAGE_MODELS,
+        number_of_neighbours = config["narratives"]["number_of_neighbours"],
+        block_tasks = [
+            f"{block}:{task}"
+            for block, tasks in config["unit_blocks"].items()
+            for task in tasks
+        ],
+        shapes_tasks = config["unit_blocks"]["shapes"],
+        similarity_types = config["similarity_types"],
+        number_of_relabellings = config["number_of_relabellings"],
+        random_seed = config["random_seed"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/narratives_block_neighbours/scripts/block_neighbours.py \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --models {params.models} \
+                --model_embeddings {input.model_embeddings:q} \
+                --alignment_summary {input.alignment_summary:q} \
+                --number_of_neighbours {params.number_of_neighbours} \
+                --block_tasks {params.block_tasks} \
+                --shapes_tasks {params.shapes_tasks} \
+                --similarity_types {params.similarity_types} \
+                --number_of_relabellings {params.number_of_relabellings} \
+                --random_seed {params.random_seed} \
+                --model_level {output.model_level:q} \
+                --summary {output.summary:q} \
+                --block_neighbours {output.block_neighbours:q}
+        """

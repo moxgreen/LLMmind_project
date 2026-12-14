@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-11, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -21,9 +21,6 @@ from libraries.relabelled_rsa import (
     to_square,
     unit_ranks,
 )
-
-# the label of each run in the check column: all units, or without the excluded units
-CHECKS = {False: "without none", True: "without shapes"}
 
 def stimulus_table(manifest_path, units, repetition_time):
     # per story: the scan length entering the ISC (its shortest file) and the subjects
@@ -62,17 +59,11 @@ def analyse(
     repetition_time, 
     frames, 
     published, 
-    excluded, 
     args, 
 ):
     # load the stories and their properties, without the excluded units
     units, brain = brain_matrix(brain_embeddings)
-    kept = ~np.isin(units, excluded)
-
-    # a dataset without the excluded units has nothing to leave out
-    if excluded and kept.all():
-        return None
-
+    kept = ~np.isin(units, args.excluded_units)
     units, brain = units[kept], brain[kept]
     table = stimulus_table(manifest, units, repetition_time)
     table["mean_isc"] = brain.mean(axis = 1)
@@ -103,7 +94,6 @@ def analyse(
         brain_rows.append(
             {
                 "dataset": dataset,
-                "check": CHECKS[bool(excluded)],
                 "similarity_type": similarity_type,
                 "brain_duration_rho": observed,
                 "p": p_value(null, observed),
@@ -127,7 +117,7 @@ def analyse(
             published_p = {}
 
             # only the RSA on all units is published: check it and take its p-value
-            if not excluded:
+            if not args.excluded_units:
                 key = (dataset, similarity_type, model)
                 require_published_coefficient(
                     plain,
@@ -142,7 +132,6 @@ def analyse(
             model_duration = model_ranks @ duration
             row = {
                 "dataset": dataset,
-                "check": CHECKS[bool(excluded)],
                 "similarity_type": similarity_type,
                 "model": model,
                 "rho": plain,
@@ -197,7 +186,7 @@ def analyse(
 
     return table.assign(dataset = dataset), models, pd.DataFrame(brain_rows)
 
-def mean_isc_associations(dataset, check, table, args):
+def mean_isc_associations(dataset, table, args):
     # two-sided permutation test of the Spearman correlation of mean ISC with each property
     stream = draw_permutations(
         len(table), 
@@ -219,7 +208,6 @@ def mean_isc_associations(dataset, check, table, args):
         rows.append(
             {
                 "dataset": dataset,
-                "check": check,
                 "property": name,
                 "rho": observed,
                 "p": p_value(np.abs(null), abs(observed) - 1e-12),
@@ -247,9 +235,9 @@ def main():
                         nargs = "+",
                         required = True)
     parser.add_argument("--excluded_units",
-                        nargs = "+",
-                        required = True,
-                        help = "units left out in a second run of every dataset that has them")
+                        nargs = "*",
+                        default = [],
+                        help = "units left out of every dataset; without them nothing is checked against the published RSA")
     parser.add_argument("--model_embeddings",
                         nargs = "+",
                         required = True,
@@ -285,41 +273,27 @@ def main():
         args.mean_isc: [],
     }
 
-    # analyse each dataset with its own models' embeddings, on all units and without the
-    # excluded units
+    # analyse each dataset with its own models' embeddings
     for number, dataset in enumerate(args.datasets):
         paths = args.model_embeddings[
             number*len(args.models):(number + 1)*len(args.models)
         ]
         frames = {model: read_parquet(path) for model, path in zip(args.models, paths)}
+        table, models, brain = analyse(
+            dataset,
+            args.brain_embeddings[number],
+            args.manifests[number],
+            args.repetition_times[number],
+            frames,
+            published,
+            args,
+        )
 
-        for excluded in [[], args.excluded_units]:
-            results = analyse(
-                dataset,
-                args.brain_embeddings[number],
-                args.manifests[number],
-                args.repetition_times[number],
-                frames,
-                published,
-                excluded,
-                args,
-            )
-
-            if results is None:
-                continue
-
-            table, models, brain = results
-            associations = mean_isc_associations(
-                dataset,
-                CHECKS[bool(excluded)],
-                table,
-                args,
-            )
-
-            # the story table is the same in both runs: keep the one on all units
-            for path, result in zip(outputs, [table, models, brain, associations]):
-                if path != args.stimuli or not excluded:
-                    outputs[path].append(result)
+        for path, result in zip(
+            outputs,
+            [table, models, brain, mean_isc_associations(dataset, table, args)],
+        ):
+            outputs[path].append(result)
 
     # save one table per output, all datasets together
     outputs[args.stimuli] = [

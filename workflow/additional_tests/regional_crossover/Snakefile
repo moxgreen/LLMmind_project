@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/regional_crossover.yaml"
 
@@ -7,8 +7,8 @@ include: "../additional_tests.smk"
 
 # the collaborator's regional crossover: on Caption Scene, vision and language models in the
 # visual and language regions; on every dataset with one stimulus type (Narratives, Nature
-# Stories, NSD), the models of that type in its region and in the whole cortex; run from the
-# project root with
+# Stories, NSD), the models of that type in its region and in the whole cortex; each at every
+# neighbourhood size of the dataset; run from the project root with
 #     snakemake -s workflow/additional_tests/regional_crossover/Snakefile --use-conda --cores 1
 
 SIMILARITY_TYPE = config["similarity_type"]
@@ -26,6 +26,17 @@ SINGLE_MODALITY = {
     if len(config[dataset]["stimuli_dir"]) == 1
 }
 
+# the neighbourhood sizes of each dataset (a single size or a list in config/config.yaml), cut
+# from the stored neighbour files
+NEIGHBOURHOOD_SIZES = {
+    dataset: (
+        [config[dataset]["number_of_neighbours"]]
+        if isinstance(config[dataset]["number_of_neighbours"], int)
+        else config[dataset]["number_of_neighbours"]
+    )
+    for dataset in config["datasets"]
+}
+
 def brain_neighbours(mind, dataset):
     return f"results/{mind}/{dataset}/isc_{SIMILARITY_TYPE}_nearest_neighbours.parquet"
 
@@ -37,11 +48,15 @@ def model_neighbours(modality, dataset):
 
 rule all_regional_crossover:
     input:
-        caption_scene_cells = f"{OUTPUT_DIR}/regional_crossover_caption_scene.tsv",
-        region_vs_whole_cortex = expand(
-            f"{OUTPUT_DIR}/regional_crossover_{{dataset}}.tsv",
-            dataset = SINGLE_MODALITY
-        )
+        caption_scene_cells = expand(
+            f"{OUTPUT_DIR}/regional_crossover_caption_scene_{{k}}NN.tsv",
+            k = NEIGHBOURHOOD_SIZES["caption_scene"]
+        ),
+        region_vs_whole_cortex = [
+            f"{OUTPUT_DIR}/regional_crossover_{dataset}_{k}NN.tsv"
+            for dataset in SINGLE_MODALITY
+            for k in NEIGHBOURHOOD_SIZES[dataset]
+        ]
 
 rule regional_crossover_caption_scene:
     input:
@@ -50,8 +65,10 @@ rule regional_crossover_caption_scene:
         vision_neighbours = model_neighbours("vision", "caption_scene"),
         language_neighbours = model_neighbours("language", "caption_scene")
     output:
-        cells = f"{OUTPUT_DIR}/regional_crossover_caption_scene.tsv",
-        families = f"{OUTPUT_DIR}/regional_crossover_caption_scene_families.tsv"
+        cells = f"{OUTPUT_DIR}/regional_crossover_caption_scene_{{k}}NN.tsv",
+        families = f"{OUTPUT_DIR}/regional_crossover_caption_scene_families_{{k}}NN.tsv"
+    wildcard_constraints:
+        k = r"\d+"
     params:
         vision_models = models_of("vision"),
         language_models = models_of("language"),
@@ -67,6 +84,7 @@ rule regional_crossover_caption_scene:
                 --vision_neighbours {input.vision_neighbours:q} \
                 --language_models {params.language_models} \
                 --language_neighbours {input.language_neighbours:q} \
+                --number_of_neighbours {wildcards.k} \
                 --iterations {params.iterations} \
                 --seed {params.seed} \
                 --percentiles {params.percentiles} \
@@ -86,9 +104,10 @@ rule regional_crossover_region_vs_whole_cortex:
             SINGLE_MODALITY[wildcards.dataset], wildcards.dataset
         )
     output:
-        regions = f"{OUTPUT_DIR}/regional_crossover_{{dataset}}.tsv"
+        regions = f"{OUTPUT_DIR}/regional_crossover_{{dataset}}_{{k}}NN.tsv"
     wildcard_constraints:
-        dataset = "|".join(SINGLE_MODALITY)
+        dataset = "|".join(SINGLE_MODALITY),
+        k = r"\d+"
     params:
         **BOOTSTRAP
     conda:
@@ -99,6 +118,7 @@ rule regional_crossover_region_vs_whole_cortex:
                 --region {input.region:q} \
                 --whole_cortex {input.whole_cortex:q} \
                 --model_neighbours {input.model_neighbours:q} \
+                --number_of_neighbours {wildcards.k} \
                 --iterations {params.iterations} \
                 --seed {params.seed} \
                 --percentiles {params.percentiles} \

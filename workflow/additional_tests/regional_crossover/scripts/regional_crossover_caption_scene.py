@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-30, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 
 # the collaborator's test_caption_scene.py, step by step: vision and language models in the
 # visual and language regions of Caption Scene (cells A-D), family medians of A and C, and a
@@ -10,10 +10,7 @@ import numpy as np
 import pandas as pd
 
 from libraries.compute_alignment import compute_alignment_scores
-from libraries.compute_nearest_neighbours import (
-    read_nearest_neighbours,
-    read_stored_number_of_neighbours,
-)
+from libraries.compute_nearest_neighbours import read_nearest_neighbours
 from libraries.manage_model_metadata import model_family
 
 # the cells: (models, brain region)
@@ -24,9 +21,9 @@ CELLS = {
     "D": ("language", "language"),
 }
 
-def load_neighbours(path):
-    # the stored neighbours, read as stored, with the collaborator's diagnostics
-    df = read_nearest_neighbours(path, read_stored_number_of_neighbours(path))
+def load_neighbours(path, number_of_neighbours):
+    # the stored neighbours, cut to number_of_neighbours, with the collaborator's diagnostics
+    df = read_nearest_neighbours(path, number_of_neighbours)
     df = df[["concept", "neighbour"]].astype(str)
     sizes = df.groupby("concept").size()
     diagnostics = {
@@ -62,6 +59,9 @@ def main():
     parser.add_argument("--language_neighbours",
                         nargs = "+",
                         required = True)
+    parser.add_argument("--number_of_neighbours",
+                        type = int,
+                        required = True)
     parser.add_argument("--iterations",
                         type = int,
                         required = True)
@@ -86,7 +86,7 @@ def main():
         "visual": args.visual_region,
         "language": args.language_region,
     }.items():
-        brain[region], diagnostics = load_neighbours(path)
+        brain[region], diagnostics = load_neighbours(path, args.number_of_neighbours)
         print(f"brain/{region}: {diagnostics}")
 
     for modality, names, paths in [
@@ -96,7 +96,10 @@ def main():
         models[modality] = {}
 
         for name, path in zip(names, paths):
-            models[modality][name], diagnostics = load_neighbours(path)
+            models[modality][name], diagnostics = load_neighbours(
+                path,
+                args.number_of_neighbours,
+            )
 
             if diagnostics["k_min"] != diagnostics["k_max"]:
                 raise ValueError(f"{name}: k is not uniform")

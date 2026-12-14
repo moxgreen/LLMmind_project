@@ -9,24 +9,28 @@ import pandas as pd
 from libraries.compute_alignment import read_relabelled_alignment_scores
 from libraries.compute_relabelled_alignment import total_common_neighbours_and_null
 from libraries.compute_statistics import (
-    benjamini_hochberg,
-    empirical_upper_tail_p_value,
+    benjamini_hochberg, 
+    empirical_upper_tail_p_value, 
 )
 from libraries.parquet_io import read_parquet
 from libraries.relabelled_rsa import (
-    PUBLISHED_TOLERANCE,
-    brain_matrix,
-    draw_permutations,
-    pair_ranks,
-    read_published_spearman,
-    require_published_coefficient,
-    similarity_matrices,
-    to_square,
+    PUBLISHED_TOLERANCE, 
+    brain_matrix, 
+    draw_permutations, 
+    pair_ranks, 
+    read_published_spearman, 
+    require_published_coefficient, 
+    similarity_matrices, 
+    to_square, 
 )
 from libraries.summarise_model_level import summarise_model_level
 
 # the level below which a test counts as significant, as in the summary tables
 SIGNIFICANCE_LEVEL = 0.05
+
+# two RSA coefficients closer than this are equal up to rounding: far above the rounding
+# error, far below the smallest difference between two coefficients of the story datasets
+RSA_TIE_TOLERANCE = 1e-9
 
 NEAREST_NEIGHBOURS = "nearest_neighbours"
 RSA = "rsa"
@@ -34,21 +38,36 @@ RSA = "rsa"
 # a family is one Benjamini-Hochberg family of the pipeline: these columns name it
 FAMILY_KEYS = ["relative_depth", "dataset", "check", "measure", "number_of_neighbours"]
 
-def empirical_p_values(observed, null):
-    # the pipeline's upper-tail p-value of every model, from its null (relabellings x models)
-    return empirical_upper_tail_p_value((null >= observed).sum(axis = 0), len(null))
+def upper_tail_p_values(observed, null, tolerance):
+    # the pipeline's upper-tail p-value of each observed score from its null scores (the
+    # rows of null), a null score within the tolerance of the observed one counting as
+    # at least as large
+    return empirical_upper_tail_p_value(
+        (null >= observed - tolerance).sum(axis = 0), 
+        len(null), 
+    )
 
-def require_published_p_values(family, published, label):
-    # the p-values recomputed from the null must be the pipeline's
-    difference = np.abs(
-        empirical_p_values(family["observed"], family["null"]) - published
-    ).max()
+def published_p_values(family, published, label):
+    # the published p-values, checked against the null. A null coefficient equal to the
+    # observed one up to rounding falls on either side of it in the pipeline, so a published
+    # p-value must lie between the p-values without and with such ties; sums of common
+    # neighbours are integers, their tolerance is 0 and the two are the same
+    bounds = [
+        upper_tail_p_values(family["observed"], family["null"], tolerance)
+        for tolerance in [-family["tie_tolerance"], family["tie_tolerance"]]
+    ]
+    outside = (
+        (published < bounds[0] - PUBLISHED_TOLERANCE)
+        | (published > bounds[1] + PUBLISHED_TOLERANCE)
+    )
 
-    if difference > PUBLISHED_TOLERANCE:
+    if outside.any():
         raise ValueError(
-            f"{label}: recomputed p-values differ from the published ones by up to "
-            f"{difference}"
+            f"{label}: {outside.sum()} published p-values are not those of the "
+            "recomputed null"
         )
+
+    return published
 
 def read_published_alignment(args):
     # one row per (k, model) of the dataset and similarity type in the alignment summary
@@ -59,9 +78,9 @@ def read_published_alignment(args):
     ]
 
     return table.pivot(
-        index = ["number_of_neighbours", "model"],
-        columns = "statistic",
-        values = "value",
+        index = ["number_of_neighbours", "model"], 
+        columns = "statistic", 
+        values = "value", 
     )
 
 def nearest_neighbour_family(number_of_neighbours, units, isc, kept, args):
@@ -78,9 +97,9 @@ def nearest_neighbour_family(number_of_neighbours, units, isc, kept, args):
         null = np.column_stack(
             [
                 read_relabelled_alignment_scores(path, number_of_neighbours).groupby(
-                    "shuffle_id",
-                    sort = True,
-                    observed = True,
+                    "shuffle_id", 
+                    sort = True, 
+                    observed = True, 
                 )["common_neighbours"].sum().to_numpy(dtype = np.int64)
                 for path in args.relabelled_common_neighbours
             ]
@@ -88,13 +107,13 @@ def nearest_neighbour_family(number_of_neighbours, units, isc, kept, args):
     else:
         totals = [
             total_common_neighbours_and_null(
-                isc[kept],
-                read_parquet(path),
-                units[kept],
-                number_of_neighbours,
-                args.similarity_type,
-                args.number_of_relabellings,
-                args.random_seed,
+                isc[kept], 
+                read_parquet(path), 
+                units[kept], 
+                number_of_neighbours, 
+                args.similarity_type, 
+                args.number_of_relabellings, 
+                args.random_seed, 
             )
             for path in args.model_embeddings
         ]
@@ -102,37 +121,39 @@ def nearest_neighbour_family(number_of_neighbours, units, isc, kept, args):
         null = np.column_stack([null for _, null in totals])
 
     family = {
-        "measure": NEAREST_NEIGHBOURS,
-        "number_of_neighbours": number_of_neighbours,
-        "observed": observed,
-        "null": null,
+        "measure": NEAREST_NEIGHBOURS, 
+        "number_of_neighbours": number_of_neighbours, 
+        "observed": observed, 
+        "null": null, 
         # the sums become mean alignment scores
-        "divisor": kept.sum()*number_of_neighbours,
+        "divisor": kept.sum()*number_of_neighbours, 
+        "tie_tolerance": 0, 
     }
 
     if kept.all():
-        require_published_p_values(
-            family,
-            published["model_level_empirical_p_value"].to_numpy(),
-            f"{args.dataset} {number_of_neighbours}NN",
+        family["p"] = published_p_values(
+            family, 
+            published["model_level_empirical_p_value"].to_numpy(), 
+            f"{args.dataset} {number_of_neighbours}NN", 
         )
 
     return family
 
-def relabelled_rsa_coefficients(model_ranks, brain, permutations, rows, columns):
+def relabelled_rsa_coefficients(brain, model_ranks, permutations, rows, columns):
     # the RSA coefficient of every model in every relabelling of its units (relabellings x
-    # models), with one dot product per relabelling and model as in the pipeline: a
-    # relabelled coefficient equal to the observed one then falls on the same side of it,
-    # which relabelled_rsa.relabelled_coefficients() does not guarantee
+    # models). Relabelling the brain with the inverse of a permutation gives the coefficient
+    # of the model relabelled with that permutation, so each relabelling is done once for
+    # all models; the matrices are symmetric with an empty diagonal, so the sum over the
+    # whole matrix counts every pair twice
     size = permutations.shape[1]
-    squares = np.stack(
+    brain_square = to_square(brain, size, rows, columns)
+    model_squares = np.column_stack(
         [to_square(ranks, size, rows, columns).ravel() for ranks in model_ranks]
     )
     null = np.empty((len(permutations), len(model_ranks)))
 
-    for shuffle_i, permutation in enumerate(permutations):
-        relabelled = squares[:, permutation[rows]*size + permutation[columns]]
-        null[shuffle_i] = [np.dot(brain, ranks) for ranks in relabelled]
+    for shuffle_i, inverse in enumerate(np.argsort(permutations, axis = 1)):
+        null[shuffle_i] = brain_square[inverse][:, inverse].ravel() @ model_squares/2
 
     return null
 
@@ -140,10 +161,10 @@ def rsa_family(kept, args):
     # the RSA coefficient of every model on the kept units, and its null
     similarity_type = args.similarity_type
     _, matrices = similarity_matrices(
-        args.brain_embeddings,
-        args.models,
-        args.model_embeddings,
-        [similarity_type],
+        args.brain_embeddings, 
+        args.models, 
+        args.model_embeddings, 
+        [similarity_type], 
     )
     positions = np.flatnonzero(kept)
     rows, columns = np.triu_indices(len(positions), k = 1)
@@ -153,23 +174,24 @@ def rsa_family(kept, args):
         for model in args.models
     ]
     permutations = draw_permutations(
-        len(positions),
-        args.number_of_relabellings,
-        args.random_seed,
+        len(positions), 
+        args.number_of_relabellings, 
+        args.random_seed, 
     )
 
     family = {
-        "measure": RSA,
-        "number_of_neighbours": None,
-        "observed": np.array([np.dot(brain, ranks) for ranks in model_ranks]),
+        "measure": RSA, 
+        "number_of_neighbours": None, 
+        "observed": np.array([brain @ ranks for ranks in model_ranks]), 
         "null": relabelled_rsa_coefficients(
-            model_ranks,
-            brain,
-            permutations,
-            rows,
-            columns,
-        ),
-        "divisor": 1,
+            brain, 
+            model_ranks, 
+            permutations, 
+            rows, 
+            columns, 
+        ), 
+        "divisor": 1, 
+        "tie_tolerance": RSA_TIE_TOLERANCE, 
     }
 
     if kept.all():
@@ -181,56 +203,63 @@ def rsa_family(kept, args):
 
         for model, coefficient in zip(args.models, family["observed"]):
             require_published_coefficient(
-                coefficient,
-                published.loc[model, "observed_spearman_coefficient"],
-                f"{args.dataset} {similarity_type} {model}",
+                coefficient, 
+                published.loc[model, "observed_spearman_coefficient"], 
+                f"{args.dataset} {similarity_type} {model}", 
             )
 
-        require_published_p_values(
-            family,
-            published["empirical_upper_tail_p_value"].to_numpy(),
-            f"{args.dataset} RSA",
+        family["p"] = published_p_values(
+            family, 
+            published["empirical_upper_tail_p_value"].to_numpy(), 
+            f"{args.dataset} RSA", 
         )
 
     return family
 
 def model_level_table(family, args):
     # one row per model, sorted by p-value: score, null mean and SD, enrichment (nearest
-    # neighbours only), p and q (Benjamini-Hochberg across the models)
+    # neighbours only), p (the published one on all units) and q (Benjamini-Hochberg
+    # across the models)
     null_mean = family["null"].mean(axis = 0)
-    p_values = empirical_p_values(family["observed"], family["null"])
     enrichment = np.nan
 
     if family["measure"] == NEAREST_NEIGHBOURS:
         enrichment = family["observed"]/null_mean
 
+    if "p" not in family:
+        family["p"] = upper_tail_p_values(
+            family["observed"], 
+            family["null"], 
+            family["tie_tolerance"], 
+        )
+
     return pd.DataFrame(
         {
-            "stimuli_type": args.stimuli_types,
-            "model": args.models,
-            "score": family["observed"]/family["divisor"],
-            "null_mean_score": null_mean/family["divisor"],
+            "stimuli_type": args.stimuli_types, 
+            "model": args.models, 
+            "score": family["observed"]/family["divisor"], 
+            "null_mean_score": null_mean/family["divisor"], 
             "null_sd_score": (
                 family["null"].std(axis = 0, ddof = 1)/family["divisor"]
-            ),
-            "enrichment": enrichment,
-            "p": p_values,
-            "q": benjamini_hochberg(p_values),
+            ), 
+            "enrichment": enrichment, 
+            "p": family["p"], 
+            "q": benjamini_hochberg(family["p"]), 
         }
     ).sort_values("p", kind = "stable")
 
 def one_test(statistic, family):
-    # one test per family: a statistic (median or mean) of the models' scores against the same
-    # statistic in every relabelling, which all models share
+    # one test per family: a statistic (median or mean) of the models' scores against the
+    # same statistic in every relabelling, which all models share
     observed = statistic(family["observed"], axis = 0)
     null = statistic(family["null"], axis = 1)
     name = f"{statistic.__name__}_score"
 
     return {
-        name: observed/family["divisor"],
-        f"{name}_null_mean": null.mean()/family["divisor"],
-        f"{name}_null_sd": null.std(ddof = 1)/family["divisor"],
-        f"{name}_p": empirical_upper_tail_p_value((null >= observed).sum(), len(null)),
+        name: observed/family["divisor"], 
+        f"{name}_null_mean": null.mean()/family["divisor"], 
+        f"{name}_null_sd": null.std(ddof = 1)/family["divisor"], 
+        f"{name}_p": upper_tail_p_values(observed, null, family["tie_tolerance"]), 
     }
 
 def null_significant_tests(family):
@@ -238,30 +267,33 @@ def null_significant_tests(family):
     # its own null scores at least as large, and the tests below the level are counted before
     # (p) and after (q) Benjamini-Hochberg; one count per relabelling
     null = family["null"]
-    ordered = np.sort(null, axis = 0)
     p_values = np.column_stack(
         [
-            len(null) - np.searchsorted(ordered_scores, scores, side = "left")
-            for ordered_scores, scores in zip(ordered.T, null.T)
+            len(null) - np.searchsorted(
+                np.sort(scores), 
+                scores - family["tie_tolerance"], 
+                side = "left", 
+            )
+            for scores in null.T
         ]
     )/len(null)
     q_values = np.apply_along_axis(benjamini_hochberg, 1, p_values)
 
     return {
-        "tests_p05": (p_values < SIGNIFICANCE_LEVEL).sum(axis = 1),
-        "tests_q05": (q_values < SIGNIFICANCE_LEVEL).sum(axis = 1),
+        "tests_p05": (p_values < SIGNIFICANCE_LEVEL).sum(axis = 1), 
+        "tests_q05": (q_values < SIGNIFICANCE_LEVEL).sum(axis = 1), 
     }
 
-def family_level_row(family, model_level):
+def summary_row(family, model_level):
     # one row per family: the summary of its tests over the models, the Simes p-value, the
     # two single tests and the null of the numbers of significant tests
     row = summarise_model_level(
-        model_level.assign(measure = family["measure"]),
-        ["measure"],
-        ["score", "enrichment", "p"],
+        model_level.assign(measure = family["measure"]), 
+        ["measure"], 
+        ["score", "enrichment", "p"], 
     ).drop(columns = "measure").iloc[0].to_dict()
     minimum_p = empirical_upper_tail_p_value(0, len(family["null"]))
-    row["tests_at_minimum_p"] = (model_level["p"] == minimum_p).sum()
+    row["tests_at_minimum_p"] = np.isclose(model_level["p"], minimum_p).sum()
     # the Simes p-value, the minimum over i of M p_(i)/i, is the smallest q-value
     row["simes_p"] = model_level["q"].min()
 
@@ -285,8 +317,8 @@ def null_correlations(family, args):
     results = []
 
     for first, second in combinations_with_replacement(
-        dict.fromkeys(args.stimuli_types),
-        2,
+        dict.fromkeys(args.stimuli_types), 
+        2, 
     ):
         selected = (
             ((stimuli_types[rows] == first) & (stimuli_types[columns] == second))
@@ -295,11 +327,11 @@ def null_correlations(family, args):
         values = correlations[rows[selected], columns[selected]]
         results.append(
             {
-                "stimuli_types": f"{first}-{second}",
-                "pairs": len(values),
-                "median_correlation": np.median(values),
-                "minimum_correlation": values.min(),
-                "maximum_correlation": values.max(),
+                "stimuli_types": f"{first}-{second}", 
+                "pairs": len(values), 
+                "median_correlation": np.median(values), 
+                "minimum_correlation": values.min(), 
+                "maximum_correlation": values.max(), 
             }
         )
 
@@ -307,48 +339,48 @@ def null_correlations(family, args):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset",
+    parser.add_argument("--dataset", 
                         required = True)
-    parser.add_argument("--relative_depth",
-                        type = float,
+    parser.add_argument("--relative_depth", 
+                        type = float, 
                         required = True)
-    parser.add_argument("--brain_embeddings",
+    parser.add_argument("--brain_embeddings", 
                         required = True)
-    parser.add_argument("--models",
-                        nargs = "+",
+    parser.add_argument("--models", 
+                        nargs = "+", 
                         required = True)
-    parser.add_argument("--stimuli_types",
-                        nargs = "+",
+    parser.add_argument("--stimuli_types", 
+                        nargs = "+", 
                         required = True)
-    parser.add_argument("--model_embeddings",
-                        nargs = "+",
+    parser.add_argument("--model_embeddings", 
+                        nargs = "+", 
                         required = True)
-    parser.add_argument("--relabelled_common_neighbours",
-                        nargs = "+",
+    parser.add_argument("--relabelled_common_neighbours", 
+                        nargs = "+", 
                         required = True)
-    parser.add_argument("--alignment_summary",
+    parser.add_argument("--alignment_summary", 
                         required = True)
-    parser.add_argument("--spearman_summary",
+    parser.add_argument("--spearman_summary", 
                         required = True)
-    parser.add_argument("--numbers_of_neighbours",
-                        type = int,
-                        nargs = "+",
+    parser.add_argument("--numbers_of_neighbours", 
+                        type = int, 
+                        nargs = "+", 
                         required = True)
-    parser.add_argument("--excluded_block",
+    parser.add_argument("--excluded_block", 
                         help = "<name>=<unit>,<unit>: also test the dataset without these units")
-    parser.add_argument("--similarity_type",
+    parser.add_argument("--similarity_type", 
                         required = True)
-    parser.add_argument("--number_of_relabellings",
-                        type = int,
+    parser.add_argument("--number_of_relabellings", 
+                        type = int, 
                         required = True)
-    parser.add_argument("--random_seed",
-                        type = int,
+    parser.add_argument("--random_seed", 
+                        type = int, 
                         required = True)
-    parser.add_argument("--model_level",
+    parser.add_argument("--model_level", 
                         required = True)
-    parser.add_argument("--family_level",
+    parser.add_argument("--summary", 
                         required = True)
-    parser.add_argument("--null_correlations",
+    parser.add_argument("--null_correlations", 
                         required = True)
     args = parser.parse_args()
 
@@ -361,7 +393,7 @@ def main():
         checks[name] = excluded.split(",")
 
     # the tables of every family of every check
-    tables = {args.model_level: [], args.family_level: [], args.null_correlations: []}
+    tables = {args.model_level: [], args.summary: [], args.null_correlations: []}
 
     for name, excluded in checks.items():
         kept = ~np.isin(units, excluded)
@@ -372,20 +404,19 @@ def main():
 
         for family in families:
             keys = {
-                "relative_depth": args.relative_depth,
-                "dataset": args.dataset,
-                "check": f"without {name}",
-                "measure": family["measure"],
-                "number_of_neighbours": family["number_of_neighbours"],
+                "relative_depth": args.relative_depth, 
+                "dataset": args.dataset, 
+                "check": f"without {name}", 
+                "measure": family["measure"], 
+                "number_of_neighbours": family["number_of_neighbours"], 
             }
             model_level = model_level_table(family, args)
-
-            family_level = pd.DataFrame([family_level_row(family, model_level)])
+            summary = pd.DataFrame([summary_row(family, model_level)])
 
             for path, table in {
-                args.model_level: model_level,
-                args.family_level: family_level,
-                args.null_correlations: null_correlations(family, args),
+                args.model_level: model_level, 
+                args.summary: summary, 
+                args.null_correlations: null_correlations(family, args), 
             }.items():
                 tables[path].append(table.assign(**keys))
 

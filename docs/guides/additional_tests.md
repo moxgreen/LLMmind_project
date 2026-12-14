@@ -11,7 +11,7 @@ Every test follows the same layout:
 - **code** in `workflow/additional_tests/<test>/`, with its own `Snakefile` and its scripts in
   `scripts/`;
 - **settings** in an overlay `config/<test>.yaml`, added on top of `config/config.yaml` (the image
-  overlap has no settings of its own);
+  overlap and the model-dependence test have no settings of their own);
 - **outputs** only under `results/tests/`, so no main result is touched. A table with one row per
   model (and per check, condition or draw) is named `model_level_<name>.tsv`; the table that
   summarises it over the models (median, minimum and maximum of each score, number of tests,
@@ -35,6 +35,7 @@ definitions are in `workflow/additional_tests/additional_tests.smk`.
 | Shapes checks | `workflow/additional_tests/shapes_checks/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Related-tasks neighbour test | `workflow/additional_tests/narratives_block_neighbours/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Untrained-models test | `workflow/additional_tests/untrained_models/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
+| Model-dependence test | `workflow/additional_tests/model_dependence/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 
 **Running the tests.** `<test>` is the name of the test's folder, as in its Snakefile path above:
 
@@ -492,6 +493,72 @@ pooling, similarity types, relabellings and seed come from the main config.
 **Rerunning.** Add `--forceall` to the command above; to recompute only the test, without the
 embeddings, add `--forcerun untrained_models_alignment`.
 
+## 10. Model-dependence test
+
+How dependent the tests of one Benjamini-Hochberg family are, and what one test per family says.
+Within a family every model is tested against the same brain matrix on the same relabellings, and
+the models resemble one another, so a count such as "14 of 24 models are significant" does not
+measure the amount of evidence. Method and results:
+[`statistics.md`](../reference/statistics.md), section 8, "Dependence between the models of a
+family".
+
+**Running it.**
+
+```bash
+snakemake -s workflow/additional_tests/model_dependence/Snakefile --use-conda --cores <N>
+```
+
+**Settings.** None of its own. The test runs on the Spearman similarity only (`SIMILARITY_TYPE` in
+its Snakefile). Datasets, models, *k*, relabellings and seed come from the main config; the Shapes
+tasks are the block named `shapes` in `config/narratives_dependencies.yaml`; the depths, with
+their datasets and models, come from `config/layer_depth.yaml`. It reads the outputs of the main
+run and of the layer-depth test, so both must have run.
+
+**What it does.** Two rules (target rule `all_model_dependence`, the default):
+
+- `model_dependence` (one job per run and dataset, 12 in all: the four datasets of the main run,
+  and Narratives and Nature Stories at each of the four depths) runs
+  `scripts/model_dependence.py` on every family of its dataset: the nearest neighbours at each
+  *k*, and the RSA. The Narratives job of the main run repeats its families without the Shapes
+  tasks. For each family the script builds the table of null scores, relabellings × models: the
+  nearest-neighbour nulls are read from the main workflow's
+  `relabelled_common_neighbours` files; the RSA nulls, which the main workflow does not save, are
+  recomputed from the embeddings with the pipeline's relabelling stream; without the Shapes tasks
+  both are recomputed among the 16 remaining tasks. On all tasks it stops if the published
+  results are not those of these nulls: a nearest-neighbour p-value differing by more than 10⁻⁵,
+  an RSA coefficient differing by more than 10⁻⁵, or an RSA p-value outside the two values
+  obtained without and with the relabellings whose coefficient equals the observed one up to
+  rounding (within 10⁻⁹);
+- `gather_model_dependence` joins the jobs' tables into the three tables below.
+
+Takes about 25 min of CPU time, most of it for the RSA nulls of Caption Scene and NSD
+(1000 stimuli each); about 12 min with `--cores 4` (frontend, 2026-12-14).
+
+**Outputs**, in `results/tests/model_dependence/` (the jobs' own tables are in
+`parts/<run>/<dataset>/`). Every table starts with the columns that name a family:
+`relative_depth` (1 for the final layer), `dataset`, `check` (`without none`: all stimuli;
+`without shapes`), `measure` (`nearest_neighbours` or `rsa`) and `number_of_neighbours` (empty
+for the RSA).
+
+- `model_level_model_dependence.tsv`: one row per family and model, sorted by p-value within the
+  family: `stimuli_type`, `model`, `score` (the mean alignment score, or the RSA coefficient),
+  `null_mean_score` and `null_sd_score` (mean and SD of the score over the relabellings),
+  `enrichment` (score over its null mean; nearest neighbours only), `p` (the published one; the
+  recomputed one without Shapes) and `q` (BH across the models of the family);
+- `summary_model_dependence.tsv`: one row per family: the median, minimum and maximum over the
+  models of `score`, `enrichment` and `p`; `tests`, `tests_p05` and `tests_q05`;
+  `tests_at_minimum_p`, the models whose p-value is the smallest possible, 1/(*N* + 1);
+  `simes_p`; the two single tests, `median_score_null_mean`, `median_score_null_sd`,
+  `median_score_p` and `mean_score`, `mean_score_null_mean`, `mean_score_null_sd`,
+  `mean_score_p`; and, for each of `tests_p05` and `tests_q05`, the share of relabellings in
+  which that number of significant models is 0 (`_null_none`), at least 1 (`_null_any`), at least
+  the observed number (`_null_at_least_observed`) and every model (`_null_all`);
+- `null_correlations.tsv`: one row per family and pair of stimulus types (`stimuli_types`, for
+  example `language-vision`): `pairs`, the number of pairs of models, and the median, minimum and
+  maximum Pearson correlation between the null scores of two models over the relabellings.
+
+**Rerunning.** Add `--forceall` to the command above.
+
 ## Leftover outputs from older versions
 
 Older versions of three tests wrote tables under other names; a rerun writes the new names and
@@ -676,3 +743,9 @@ spaces.
 
 New section 9 and table row: the test `untrained_models`, which runs the Caption Scene
 nearest-neighbour test on models with random weights beside the same models trained.
+
+### 2026-12-14 19:00 — model-dependence test
+
+New section 10 and table row: the test `model_dependence`, which measures how dependent the tests
+of one Benjamini-Hochberg family are and gives one test per family on the relabellings that all
+models share.

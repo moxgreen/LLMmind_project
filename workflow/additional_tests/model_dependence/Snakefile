@@ -1,0 +1,158 @@
+# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+configfile: "config/config.yaml"
+configfile: "config/narratives_dependencies.yaml"
+
+include: "../additional_tests.smk"
+
+import yaml
+
+# the model-dependence test: how dependent the tests of one Benjamini-Hochberg family are (all
+# models are tested against one brain matrix, on the same relabellings) and what one test per
+# family says, for the nearest-neighbour and RSA families of the main run (Narratives also
+# without the Shapes tasks) and of every depth of the layer-depth test; run from the project
+# root with
+#     snakemake -s workflow/additional_tests/model_dependence/Snakefile --use-conda --cores 4
+
+# the only similarity type tested
+SIMILARITY_TYPE = "spearman"
+
+OUTPUT_DIR = f"{TESTS_DIR}/model_dependence"
+PART_DIR = OUTPUT_DIR + "/parts/{layer}/{dataset}"
+# the tables: one row per model, one per family, one per family and pair of stimulus types
+TABLES = ["model_level_model_dependence", "summary_model_dependence", "null_correlations"]
+
+# files of the main workflow, relative to the directory of a run
+BRAIN_EMBEDDINGS = "results/mind/{dataset}/isc_dataframe.parquet"
+MODEL_EMBEDDINGS = "results/{stimuli_type}_models/{dataset}/embeddings/{model}_embeddings.parquet"
+RELABELLED_COMMON_NEIGHBOURS = "results/alignment_scores/relabelled_common_neighbours/dataset-{dataset}_model-{model}-{stimuli_type}_brain_" + SIMILARITY_TYPE + "-relabelled_common_neighbours.parquet"
+
+# the settings of the layer-depth test; not a configfile line, because its datasets and
+# model_subset keys would replace those of the main config
+with open("config/layer_depth.yaml") as handle:
+    LAYER_DEPTH = yaml.safe_load(handle)
+
+# the runs the families come from: the main run (the final layer, depth 1) in the project root
+# and the run of each depth of the layer-depth test, in the directory that test gives it
+LAYERS = {
+    "final": {
+        "directory": "", 
+        "relative_depth": 1, 
+        "datasets": list(config["datasets"]), 
+        "models": list(config["models"]), 
+    }
+}
+
+for relative_depth in LAYER_DEPTH["relative_depths"]:
+    depth = f"depth_{round(100*relative_depth)}"
+    LAYERS[depth] = {
+        "directory": f"{TESTS_DIR}/layer_depth/{depth}/", 
+        "relative_depth": relative_depth, 
+        "datasets": LAYER_DEPTH["datasets"], 
+        "models": LAYER_DEPTH["model_subset"], 
+    }
+
+# one job per run and dataset
+JOBS = [
+    (layer, dataset)
+    for layer, settings in LAYERS.items()
+    for dataset in settings["datasets"]
+]
+
+# the Shapes tasks of Narratives: the main run's families are also tested without them
+SHAPES_BLOCK = "shapes=" + ",".join(config["unit_blocks"]["shapes"])
+
+def dataset_models(wildcards):
+    # the (model, stimulus type) pairs of a run's dataset, in the order of the main workflow
+    return [
+        (model, stimuli_type)
+        for stimuli_type in config[wildcards.dataset]["stimuli_dir"]
+        for model in LAYERS[wildcards.layer]["models"]
+        if config["models"][model]["modality"] == stimuli_type
+    ]
+
+def run_file(path):
+    # input function: a file of the job's run
+    return lambda wildcards: LAYERS[wildcards.layer]["directory"] + path.format(dataset = wildcards.dataset)
+
+def run_model_files(path):
+    # input function: one file of the job's run per model of the dataset
+    return lambda wildcards: [
+        LAYERS[wildcards.layer]["directory"] + path.format(dataset = wildcards.dataset, model = model, stimuli_type = stimuli_type)
+        for model, stimuli_type in dataset_models(wildcards)
+    ]
+
+wildcard_constraints:
+    layer = "|".join(LAYERS), 
+    dataset = "|".join(config["datasets"]), 
+    table = "|".join(TABLES)
+
+rule all_model_dependence:
+    input:
+        tables = expand(f"{OUTPUT_DIR}/{{table}}.tsv", table = TABLES)
+
+rule model_dependence:
+    # for every family of a run's dataset (nearest neighbours at each k, and RSA): the published
+    # test of each model with the null mean and SD of its score, the family's tests over the
+    # models, one test per family and the null of the numbers of significant tests, and the
+    # correlations between the models' null scores. The nearest-neighbour nulls are the main
+    # workflow's; the RSA nulls, and both nulls without the Shapes tasks, are recomputed with
+    # the pipeline's relabelling stream and checked against the published results
+    input:
+        brain_embeddings = run_file(BRAIN_EMBEDDINGS), 
+        model_embeddings = run_model_files(MODEL_EMBEDDINGS), 
+        relabelled_common_neighbours = run_model_files(RELABELLED_COMMON_NEIGHBOURS), 
+        alignment_summary = run_file(ALIGNMENT_SUMMARY), 
+        spearman_summary = run_file(SPEARMAN_SUMMARY)
+    output:
+        model_level = f"{PART_DIR}/{TABLES[0]}.tsv", 
+        summary = f"{PART_DIR}/{TABLES[1]}.tsv", 
+        null_correlations = f"{PART_DIR}/{TABLES[2]}.tsv"
+    params:
+        relative_depth = lambda wildcards: LAYERS[wildcards.layer]["relative_depth"], 
+        models = lambda wildcards: [model for model, _ in dataset_models(wildcards)], 
+        stimuli_types = lambda wildcards: [stimuli_type for _, stimuli_type in dataset_models(wildcards)], 
+        numbers_of_neighbours = lambda wildcards: config[wildcards.dataset]["number_of_neighbours"], 
+        excluded_block_arg = lambda wildcards: f"--excluded_block {SHAPES_BLOCK}" if (wildcards.layer, wildcards.dataset) == ("final", "narratives") else "", 
+        similarity_type = SIMILARITY_TYPE, 
+        number_of_relabellings = config["number_of_relabellings"], 
+        random_seed = config["random_seed"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/model_dependence/scripts/model_dependence.py \
+                --dataset {wildcards.dataset:q} \
+                --relative_depth {params.relative_depth} \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --models {params.models} \
+                --stimuli_types {params.stimuli_types} \
+                --model_embeddings {input.model_embeddings:q} \
+                --relabelled_common_neighbours {input.relabelled_common_neighbours:q} \
+                --alignment_summary {input.alignment_summary:q} \
+                --spearman_summary {input.spearman_summary:q} \
+                --numbers_of_neighbours {params.numbers_of_neighbours} \
+                {params.excluded_block_arg} \
+                --similarity_type {params.similarity_type:q} \
+                --number_of_relabellings {params.number_of_relabellings} \
+                --random_seed {params.random_seed} \
+                --model_level {output.model_level:q} \
+                --summary {output.summary:q} \
+                --null_correlations {output.null_correlations:q}
+        """
+
+rule gather_model_dependence:
+    # one table for all runs and datasets: the jobs' tables in order, under one header
+    input:
+        parts = expand(
+            PART_DIR + "/{{table}}.tsv", 
+            zip, 
+            layer = [layer for layer, _ in JOBS], 
+            dataset = [dataset for _, dataset in JOBS], 
+        )
+    output:
+        table = OUTPUT_DIR + "/{table}.tsv"
+    shell:
+        r"""
+            awk 'FNR > 1 || NR == 1' {input.parts:q} > {output.table:q}
+        """

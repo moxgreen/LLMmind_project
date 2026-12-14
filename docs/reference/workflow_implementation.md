@@ -353,6 +353,17 @@ differ from the main workflow's tables. What they compute, and their results, ar
   `compute_relabelled_common_neighbours_for_all_k()` in
   `workflow/libraries/compute_relabelled_alignment.py`) and checks the trained models against
   their published p-values.
+- **`model_dependence`** (`model_dependence.py`, no settings file of its own): for every
+  Benjamini-Hochberg family of the Spearman similarity (nearest neighbours at each *k*, and RSA;
+  the main run, Narratives without the Shapes tasks, and each depth of the layer-depth test),
+  the matrix of the models' null scores over the relabellings they share, and from it the
+  correlations between models, one test per family and the null of the numbers of significant
+  models. One job per run and dataset (`model_dependence`), joined by `gather_model_dependence`.
+  The nearest-neighbour nulls are read from the main workflow's relabelled files; the RSA nulls
+  are recomputed by `relabelled_rsa_coefficients()` of the script, which relabels the brain once
+  per relabelling for all models; without the Shapes tasks the nearest-neighbour nulls come from
+  `total_common_neighbours_and_null()` in `workflow/libraries/compute_relabelled_alignment.py`.
+  Every family of all tasks is checked against the published p-values.
 - **`similarity_type_check`** (`similarity_type_check.py`): the Narratives local alignment of the
   language models recomputed without the highest-ISC parcels, after a log transform of the ISC,
   and with the ISC recomputed from subsampled participants.
@@ -464,9 +475,11 @@ for brain, model and model-model comparisons.
   used by the plots.
 - **`compute_relabelled_alignment.py`**: the relabelling engine of the nearest-neighbour tests; it
   recomputes neighbours within the shared stimulus set and reuses each permutation for every
-  configured k.
+  configured k. `total_common_neighbours_and_null()` gives the additional tests one model's
+  summed common neighbours among a set of stimuli and their value in every relabelling.
 - **`relabelled_rsa.py`**: the RSA helpers of the additional tests: brain and capped model
-  similarity matrices read as the RSA rule reads them, rank transforms, relabelled coefficients,
+  similarity matrices read as the RSA rule reads them, rank transforms (`pair_ranks()` for the
+  pairs of a subset of units), relabelled coefficients,
   the permutation stream, and a check that every recomputed coefficient matches the published one
   within 1e-5.
 - **`path_metadata.py`**: parses dataset, model, stimulus type, similarity type and k from output

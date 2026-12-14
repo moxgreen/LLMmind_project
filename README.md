@@ -34,8 +34,8 @@ the pipeline:
   limitations and what to do when a run fails
 - [`docs/guides/additional_tests.md`](docs/guides/additional_tests.md)
   — how to run each test outside the main pipeline (the layer-depth test, the
-  robustness tests, the image overlap test, the regional crossover test): settings,
-  outputs and reruns
+  robustness tests, the image overlap test, the regional crossover test, the
+  model-dependence test): settings, outputs and reruns
 - [`docs/reference/study_overview.md`](docs/reference/study_overview.md)
   — start here to write the article: study design, datasets, models, parameters,
   which page covers each part of the article, which numbers the workflow
@@ -104,7 +104,7 @@ workflow/
                              similarity_type_check/, image_overlap/,
                              regional_crossover/, shapes_checks/,
                              narratives_block_neighbours/,
-                             untrained_models/;
+                             untrained_models/, model_dependence/;
                              additional_tests.smk holds
                              their shared definitions
   envs/                     Base environment for running Snakemake itself

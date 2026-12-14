@@ -34,6 +34,7 @@ definitions are in `workflow/additional_tests/additional_tests.smk`.
 | Regional crossover test | `workflow/additional_tests/regional_crossover/Snakefile` | [`regional_crossover.md`](../reference/regional_crossover.md) |
 | Shapes checks | `workflow/additional_tests/shapes_checks/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Related-tasks neighbour test | `workflow/additional_tests/narratives_block_neighbours/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
+| Untrained-models test | `workflow/additional_tests/untrained_models/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 
 **Running the tests.** `<test>` is the name of the test's folder, as in its Snakefile path above:
 
@@ -447,6 +448,50 @@ by more than 10⁻⁵. Takes about 2 min on one core of the frontend (2026-12-14
 
 **Rerunning.** Add `--forceall` to the command above.
 
+## 9. Untrained-models test
+
+Whether the Caption Scene nearest-neighbour alignment needs trained weights: a few models are
+embedded again with the same architecture, tokenizer or image processor, layer and pooling, but
+with random weights, and the model-level test is run on them beside the same models with their
+trained weights. Method and results: [`statistics.md`](../reference/statistics.md), section 8,
+"Models with random weights".
+
+**Running it.** The embedding rule needs a GPU (run it on node5, as the main pipeline):
+
+```bash
+snakemake -s workflow/additional_tests/untrained_models/Snakefile --use-conda --cores 1
+```
+
+**Settings**, in `config/untrained_models.yaml`: `untrained_models`, the models (keys of the main
+config's `models`; now `bloom_3b`, `gemma2_2b`, `dinov2_s`, `i21k_s`), and
+`random_initialisation_seeds`, one random model per seed (now `[0]`). The neighbourhood sizes are
+the main config's `caption_scene: number_of_neighbours` (5, 25, 125); chunk length, chunk overlap,
+pooling, similarity types, relabellings and seed come from the main config.
+
+**What it does.** Two rules (target rule `all_untrained_models`, the default):
+
+- `untrained_embeddings` (embedding environment, one GPU job per model and seed) runs
+  `get_embeddings.py` with `--random_initialisation_seed` on the Caption Scene stimuli of the
+  model's modality (captions or images);
+- `untrained_models_alignment` (numeric environment) runs `scripts/untrained_models.py`: the
+  pipeline's model-level nearest-neighbour test on the whole cortex, for the trained and the random
+  embeddings of each model, every similarity type and every *k*. It stops if a trained model's
+  p-value differs from `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than
+  10⁻⁵. The test step takes about 4 min on one core of the frontend (2026-12-14).
+
+**Outputs**, in `results/tests/untrained_models/`:
+
+- `embeddings/<model>_seed<seed>_embeddings.parquet`: the random-weight embeddings, in the format
+  of the main pipeline's embedding files;
+- `model_level_untrained_models.tsv`: one row per similarity type, *k*, model and weights
+  (`trained`, or `random` with its `seed`): `alignment`, `null_mean_alignment`, `enrichment`
+  (alignment over its null mean, as in the main pipeline), p and q. The q-value of a trained model
+  is the published one (BH across all models of the dataset, similarity type and *k*); that of a
+  random model is BH across the random models of the same seed, similarity type and *k*.
+
+**Rerunning.** Add `--forceall` to the command above; to recompute only the test, without the
+embeddings, add `--forcerun untrained_models_alignment`.
+
 ## Leftover outputs from older versions
 
 Older versions of three tests wrote tables under other names; a rerun writes the new names and
@@ -626,3 +671,8 @@ files without the suffix were identical to the new largest-*k* files and were de
 New section 8 and table row: the test `narratives_block_neighbours`, which checks whether the
 Narratives nearest-neighbour alignment comes from related tasks being near each other in both
 spaces.
+
+### 2026-12-14 17:00 — untrained-models test
+
+New section 9 and table row: the test `untrained_models`, which runs the Caption Scene
+nearest-neighbour test on models with random weights beside the same models trained.

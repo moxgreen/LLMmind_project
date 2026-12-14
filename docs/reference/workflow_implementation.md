@@ -345,6 +345,14 @@ differ from the main workflow's tables. What they compute, and their results, ar
   matrix is permuted in rows and columns together (equal to the pipeline's relabelling of its
   neighbour lists), the shared neighbours are counted for pairs of the same block and the others,
   and the *k* nearest neighbours are also taken with each task's own block masked out.
+- **`untrained_models`** (`untrained_models.py`, settings in `config/untrained_models.yaml`): the
+  Caption Scene model-level nearest-neighbour test of a few models with random weights beside the
+  same models trained. Its embedding rule calls `get_embeddings.py` with
+  `--random_initialisation_seed`; the test calls the functions of the pipeline's relabelling
+  script (`compute_topk_on_concept_subset()`, `encode_brain_nearest_neighbours()`,
+  `compute_relabelled_common_neighbours_for_all_k()` in
+  `workflow/libraries/compute_relabelled_alignment.py`) and checks the trained models against
+  their published p-values.
 - **`similarity_type_check`** (`similarity_type_check.py`): the Narratives local alignment of the
   language models recomputed without the highest-ISC parcels, after a log transform of the ISC,
   and with the ISC recomputed from subsampled participants.
@@ -534,3 +542,8 @@ configured for the dataset, no longer at the stored largest *k* only.
 ### 2026-12-14 16:30 — related-tasks neighbour test
 
 Additional tests: new entry for `narratives_block_neighbours`.
+
+### 2026-12-14 17:00 — untrained-models test
+
+Additional tests: new entry for `untrained_models`; `encode_brain_nearest_neighbours()` moved
+from the pipeline's relabelling script into `workflow/libraries/compute_relabelled_alignment.py`.

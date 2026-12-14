@@ -1,0 +1,12 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+
+# settings of workflow/additional_tests/untrained_models/Snakefile, added on top of
+# config/config.yaml
+
+# models embedded again with random weights: two language and two vision models of different
+# families, among the most aligned on Caption Scene
+untrained_models: ["bloom_3b", "gemma2_2b", "dinov2_s", "i21k_s"]
+
+# seeds of the random initialisation, one embedding per model and seed
+random_initialisation_seeds: [0]

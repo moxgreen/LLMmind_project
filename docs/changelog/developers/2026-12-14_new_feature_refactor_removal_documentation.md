@@ -7,6 +7,9 @@
 - Shapes checks as their own additional test; one-off checks removed (new feature, refactor, removal, documentation)
 - Regional crossover at every neighbourhood size (new feature, documentation)
 - Narratives nearest-neighbour test with related tasks controlled (new feature, documentation)
+- Caption Scene test with untrained models (new feature, refactor, documentation)
+- Solved items of the advisor's to-do index tracked in the manuscript copy (documentation)
+- Untrained-models result added to the index of solved items (documentation)
 
 ---
 
@@ -224,7 +227,105 @@ New additional test `workflow/additional_tests/narratives_block_neighbours/`:
   approved a systematic additional test and allowed it while S9 and S10 of the TODO file are still
   unapproved. The note's 72-subset analysis was not needed, because the effect already disappears.
 - Files changed: the two new files above, the four documentation pages, `docs/AI_USAGE.md` (two
-  new rows) and the changelogs of the day.
+  new rows), the changelogs of the day, and the header comment of
+  `config/narratives_dependencies.yaml` (names the new test; approved by the developer).
 - Verified: dry run and full run on the frontend (1 min 43 s, exit 0); the published model-level
   p-values on all tasks were reproduced (the script's check passed); the summary medians in
   `statistics.md` were checked against `summary_block_neighbours.tsv`.
+
+---
+
+## 16:16 — Solved items of the advisor's to-do index tracked in the manuscript copy
+
+Kind: documentation
+
+New `llmmind_paper_temp/notes/INDICE-risolto.md`, next to the advisor's
+`notes/INDICE-da-fare.md`, in Italian like it. It follows the index's tiers and numbering and
+records, for each item solved fully or in part, how it was solved (commits on `jonas-todo`,
+additional tests of this project) and its result: tier 0 (commit and compilation, by the advisor),
+tier 1 items 2 (`narratives_block_neighbours`, Spearman medians) and 3 (`regional_crossover` at
+k = 5, 25, 125), tier 2 code repository (solved) and journal requirements (in part), each with
+what is left. `INDICE-da-fare.md` itself is not changed.
+
+### Context
+
+- Request: the developer asked for a file next to `INDICE-da-fare.md` tracking the solved items,
+  how they were solved and their results.
+- Files changed: the new note, `llmmind_paper_temp/CHANGELOG_jonas.md`, `docs/AI_USAGE.md` (new
+  row) and the changelogs of the day.
+- Verified: every number copied from `docs/reference/statistics.md` (section 8) and
+  `docs/reference/regional_crossover.md`; commits checked against `git log` of `jonas-todo`.
+
+---
+
+## 17:00 — Caption Scene test with untrained models
+
+Kind: new feature, refactor, documentation
+
+- `workflow/llm_nearest_neighbours/scripts/get_embeddings.py`: new optional
+  `--random_initialisation_seed`; `load_model()` takes `random_initialisation_seed` and, when it is
+  set, calls `torch.manual_seed()` and builds the model with
+  `AutoModel.from_config(AutoConfig.from_pretrained(model_path))` (checkpoint dtype, as
+  `dtype="auto"`; `TimmWrapperModel` creates the timm model with `pretrained=False`) instead of
+  `from_pretrained`; raises if combined with `--quantization_method`. Without the option nothing
+  changes; the main pipeline's `shell:` text is unchanged, so no job reruns.
+- Refactor: `make_concept_index()` and `encode_brain_nearest_neighbours()` moved unchanged from
+  `relabel_llm_similarity_and_compute_relabelled_llm_alignment_score.py` into
+  `workflow/libraries/compute_relabelled_alignment.py`; the script imports them and no longer
+  imports numpy.
+- New test `workflow/additional_tests/untrained_models/`: `Snakefile` (target
+  `all_untrained_models`; rule `untrained_embeddings`, GPU, embedding environment, output
+  `results/tests/untrained_models/embeddings/{model}_seed{seed}_embeddings.parquet`; rule
+  `untrained_models_alignment`, numeric environment) and `scripts/untrained_models.py`
+  (`alignment_tests()`: model top-*k* on the brain's concept set, brain neighbours encoded, null
+  from `compute_relabelled_common_neighbours_for_all_k()` for every *k* at once;
+  `published_significance()`: published p and q of a trained model). Stops if a trained model's
+  p-value differs from `all_model_brain_alignment_scores.tsv` by more than `PUBLISHED_TOLERANCE`.
+  Output `model_level_untrained_models.tsv`.
+- New `config/untrained_models.yaml`: `untrained_models` (`bloom_3b`, `gemma2_2b`, `dinov2_s`,
+  `i21k_s`) and `random_initialisation_seeds` (`[0]`).
+- Docs: `docs/guides/additional_tests.md` (table row, section 9), `docs/reference/model_embeddings.md`
+  (section 2), `docs/reference/workflow_implementation.md`, `README.md` (folder list).
+
+### Context
+
+- Request: the advisor's note `caption-scene-modello-non-addestrato.md` (manuscript repo) asks for
+  a control with randomly initialised models (2 language and 2 vision models of different
+  families, standard library initialisation, everything else identical), starting with one seed
+  on the whole cortex. The developer chose the models and approved the design, including the
+  change to `get_embeddings.py` and the move into the library.
+- Files changed: `get_embeddings.py`, `compute_relabelled_alignment.py`, the relabelling script,
+  the three new files above, the four documentation pages, `docs/AI_USAGE.md` and the changelogs
+  of the day.
+- Verified: dry run of the new Snakefile (6 jobs); on the frontend CPU, `get_embeddings.py` with
+  the option on three Caption Scene images (`dinov2_s`, `i21k_s`) and three captions
+  (`gemma2_2b`): the same seed gives identical embeddings, another seed different ones, and both
+  differ from the trained weights.
+- Verified: `untrained_models.py` run on the frontend with the trained embeddings passed in place
+  of the random ones (3 min 40 s on one core): every trained p-value matched the published one for
+  all 3 similarity types, 3 *k* and 4 models, and the Spearman *k* = 25 enrichments equal the
+  published ones (1.188, 1.183, 1.239, 1.213). The random embeddings themselves are not computed
+  yet: the GPU run is left to the developer on node5.- Run: the developer ran the test on node5 (6 jobs, 4 min 53 s, exit 0). Result recorded in
+  `docs/reference/statistics.md`, section 8, "Models with random weights": at *k* = 25 the random
+  vision models are at chance, the random language models keep about half of the trained excess
+  (Spearman 1.097 and 1.088 against 1.188 and 1.183, q = 0.078); at *k* = 125 every random model
+  is above chance under Pearson and Spearman similarity.
+
+---
+
+## 17:56 — Untrained-models result added to the index of solved items
+
+Kind: documentation
+
+`llmmind_paper_temp/notes/INDICE-risolto.md`: new section for tier 1, item 1 (untrained model on
+Caption Scene), with how the `untrained_models` test was run, the Spearman table of trained and
+random enrichments (p; q) at k = 5, 25, 125, the reading at each k, and what is left (manuscript
+text; seeds, regions and length/image controls, which the advisor's note asks for when the random
+model is above chance, as the language models are).
+
+### Context
+
+- Request: the developer asked to add the results of item 1.1 to `INDICE-risolto.md`.
+- Files changed: the note, `llmmind_paper_temp/CHANGELOG_jonas.md` and the changelogs of the day.
+- Verified: every number copied from `docs/reference/statistics.md`, section 8, "Models with
+  random weights".

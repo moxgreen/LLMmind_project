@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
 import gc
 import math
@@ -10,7 +10,13 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 import torch
-from transformers import AutoModel, AutoProcessor, AutoTokenizer, BitsAndBytesConfig
+from transformers import (
+    AutoConfig,
+    AutoModel,
+    AutoProcessor,
+    AutoTokenizer,
+    BitsAndBytesConfig,
+)
 
 IMAGE_EXTENSIONS = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 
@@ -481,8 +487,14 @@ def load_model(
     model_path: str, 
     quantization_method: str | None, 
     trust_remote_code: bool, 
+    random_initialisation_seed: int | None, 
 ):
     quantization_config = None
+
+    if random_initialisation_seed is not None and quantization_method is not None:
+        raise ValueError(
+            "--random_initialisation_seed cannot be combined with --quantization_method"
+        )
 
     if quantization_method == "4bit":
         quantization_config = BitsAndBytesConfig(load_in_4bit = True,)
@@ -505,13 +517,27 @@ def load_model(
             else "cpu"
         )
 
-        model = AutoModel.from_pretrained(
-            model_path, 
-            dtype = "auto", 
-            trust_remote_code = trust_remote_code
-        ).to(
-            device
-        )
+        if random_initialisation_seed is None:
+            model = AutoModel.from_pretrained(
+                model_path, 
+                dtype = "auto", 
+                trust_remote_code = trust_remote_code
+            )
+
+        else:
+            # the same architecture, in the checkpoint's dtype, with the library's standard
+            # random initialisation (timm models: pretrained=False); the tokenizer or image
+            # processor is still the trained one
+            torch.manual_seed(random_initialisation_seed)
+            model = AutoModel.from_config(
+                AutoConfig.from_pretrained(
+                    model_path, 
+                    trust_remote_code = trust_remote_code
+                ), 
+                trust_remote_code = trust_remote_code
+            )
+
+        model = model.to(device)
 
     model.eval()
 
@@ -555,6 +581,10 @@ def main():
                         type = float, 
                         default = None, 
                         help = "Embed the output of the block at this fraction of the model's depth (default: the last hidden state)")
+    parser.add_argument("--random_initialisation_seed", 
+                        type = int, 
+                        default = None, 
+                        help = "Ignore the trained weights and initialise the model at random with this seed")
     parser.add_argument("--trust_remote_code", 
                         action = "store_true", 
                         help = "Allow custom Hugging Face model code")
@@ -578,7 +608,8 @@ def main():
     model = load_model(
         model_path = args.model_path, 
         quantization_method = args.quantization_method, 
-        trust_remote_code = args.trust_remote_code
+        trust_remote_code = args.trust_remote_code, 
+        random_initialisation_seed = args.random_initialisation_seed, 
     )
 
     device = get_model_device(model)

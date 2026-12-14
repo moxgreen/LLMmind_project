@@ -7,6 +7,9 @@
 - The Shapes checks have their own test (new feature, refactor, removal, documentation)
 - Regional crossover at every neighbourhood size (new feature, documentation)
 - Narratives nearest-neighbour test with related tasks controlled (new feature, documentation)
+- Caption Scene test with untrained models (new feature, refactor, documentation)
+- Solved items of the advisor's to-do index tracked (documentation)
+- Untrained-models result added to the index of solved items (documentation)
 
 ---
 
@@ -93,3 +96,42 @@ of its possible neighbours no model remains significant after correction. Run it
 `snakemake -s workflow/additional_tests/narratives_block_neighbours/Snakefile --use-conda --cores 1`;
 how it works and the results are in `docs/guides/additional_tests.md` (section 8) and
 `docs/reference/statistics.md` (section 8).
+
+---
+
+## 16:16 — Solved items of the advisor's to-do index tracked
+
+Kind: documentation
+
+`llmmind_paper_temp/notes/INDICE-risolto.md` lists the items of the advisor's to-do index
+(`notes/INDICE-da-fare.md`) that have been solved, fully or in part: how each was solved, what
+result it gave, and what is still left. Add to it whenever another item is solved.
+
+---
+
+## 17:00 — Caption Scene test with untrained models
+
+Kind: new feature, refactor, documentation
+
+A new additional test, `untrained_models`, asks whether the Caption Scene alignment needs trained
+models. It embeds the Caption Scene captions or images again with four models (BLOOMZ-3B,
+Gemma 2 2B, DINOv2-S, ViT-S/16 ImageNet-21K) whose weights are random, keeping everything else
+the same, and runs the usual nearest-neighbour test on them beside the trained models. The
+embedding step needs a GPU. Run it with
+`snakemake -s workflow/additional_tests/untrained_models/Snakefile --use-conda --cores 1`;
+settings are in `config/untrained_models.yaml`, details in `docs/guides/additional_tests.md`
+(section 9). The main pipeline's results do not change.
+
+First result (one random seed, whole cortex): the random vision models are at chance at
+neighbourhood size 25, while the random language models keep about half of the trained models'
+alignment; at size 125 all four random models are slightly above chance. Details in
+`docs/reference/statistics.md`, section 8, "Models with random weights".
+
+---
+
+## 17:56 — Untrained-models result added to the index of solved items
+
+Kind: documentation
+
+`llmmind_paper_temp/notes/INDICE-risolto.md` now also records the control with untrained models
+on Caption Scene: how it was run, its results, and what is still to do.

@@ -1,59 +1,16 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-09, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
 import argparse
-
-import numpy as np
 
 from libraries.compute_nearest_neighbours import require_stored_number_of_neighbours
 from libraries.compute_relabelled_alignment import (
     compute_relabelled_common_neighbours_for_all_k, 
     compute_topk_on_concept_subset, 
     create_relabelled_alignment_dataframe, 
+    encode_brain_nearest_neighbours, 
     write_relabelled_common_neighbours, 
 )
 from libraries.parquet_io import read_parquet
-
-def make_concept_index(concepts):
-    return {concept: i for i, concept in enumerate(concepts)}
-
-def encode_brain_nearest_neighbours(
-    brain_nearest_neighbours_df, 
-    concepts, 
-    number_of_neighbours, 
-):
-    concept_to_index = make_concept_index(concepts)
-    neighbours_by_concept = brain_nearest_neighbours_df.groupby(
-        "concept", 
-        sort = False, 
-        observed = True
-    )["neighbour"].apply(
-        list
-    ).to_dict()
-    rows = []
-
-    for concept in concepts:
-        concept_neighbours = neighbours_by_concept.get(concept, [])
-
-        if len(concept_neighbours) < number_of_neighbours:
-            raise ValueError(
-                f"Concept {concept} has only {len(concept_neighbours)} brain "
-                f"neighbours, but {number_of_neighbours} were requested"
-            )
-
-        encoded_neighbours = []
-
-        for neighbour in concept_neighbours[:number_of_neighbours]:
-            if neighbour not in concept_to_index:
-                raise ValueError(
-                    f"Brain neighbour {neighbour} for concept {concept} is not present "
-                    "in the relabelling concept set"
-                )
-
-            encoded_neighbours.append(concept_to_index[neighbour])
-
-        rows.append(encoded_neighbours)
-
-    return np.asarray(rows, dtype = np.int64)
 
 def compute_relabelled_alignment_scores_for_all_k(
     embedding_df, 

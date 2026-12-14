@@ -26,6 +26,13 @@ section. For how to *configure* the chunk length, see section 3 of
   (`gemma2_9b`, `gemma3_12b`, `gemma4_12b`, `openllama_13b`) or 4 bit (`gemma2_27b`, `gemma3_27b`,
   `gemma4_31b`), so that they fit on one 24 GB GPU.
 - All forward passes run in inference mode. Each vector is stored as `float32`.
+- With `--random_initialisation_seed <seed>` (used only by the untrained-models test, see
+  [`additional_tests.md`](../guides/additional_tests.md)), the trained weights are not read: the
+  model is built from its configuration (`AutoModel.from_config`, in the checkpoint's dtype) with
+  the library's standard random initialisation after `torch.manual_seed(<seed>)`; a `timm` model
+  is created with `pretrained=False`. The tokenizer or image processor is still the trained one,
+  and everything else (layer, pooling, chunking) is unchanged. The option cannot be combined with
+  quantization.
 
 ## 3. Language models (text stimuli)
 
@@ -405,3 +412,8 @@ an intermediate depth would currently fail for them.
 Section 3: the output paths of the layer-depth test now sit in one folder,
 `results/tests/layer_depth/` (`depth_<D>/` per depth, `model_size_within_family_spearman.tsv` for
 the combined table).
+
+### 2026-12-14 17:00 — random initialisation option
+
+Section 2: `get_embeddings.py` can build a model with random weights for the untrained-models
+test; the main pipeline does not use the option.

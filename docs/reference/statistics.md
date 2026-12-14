@@ -563,6 +563,46 @@ region: 7 of its 9 auditory parcels and 2 of its 8 language parcels.
 So the gap between the similarity types comes from a few high-ISC, mostly auditory parcels and, for
 cosine, also from the unequal numbers of subjects. No pipeline result changed.
 
+### Models with random weights
+
+The model-level test says that the brain's and a model's neighbourhoods agree more than chance, not
+why. A model with random weights keeps what architecture and preprocessing give without training:
+a language model keeps its trained tokenizer, so captions sharing words or length can stay close
+after mean pooling; a vision transformer with random weights is still a projection of the pixels.
+The additional test `untrained_models` embeds the Caption Scene stimuli again with four models
+(BLOOMZ-3B and Gemma 2 2B on the captions, DINOv2 ViT-S/14 and ViT-S/16 ImageNet-21K on the
+images) built from their configuration with the library's standard random initialisation (seed 0),
+with the same tokenizer or image processor, layer, pooling, capping, similarity types, *k*,
+relabellings and seed as the main pipeline, and runs the whole-cortex model-level test on them.
+The test first reproduces the published p-values of the trained models. q-values of the random
+models are BH across the four random models of a similarity type and *k*.
+
+Spearman similarity, enrichment (p; q), trained and random weights:
+
+| Model | *k* = 5 trained | *k* = 5 random | *k* = 25 trained | *k* = 25 random | *k* = 125 trained | *k* = 125 random |
+|---|---|---|---|---|---|---|
+| BLOOMZ-3B | 1.357 (0.068) | 1.355 (0.069; 0.19) | 1.188 (0.0002) | 1.097 (0.024; 0.078) | 1.080 (0.0001) | 1.037 (0.004; 0.007) |
+| Gemma 2 2B | 1.282 (0.11) | 1.315 (0.094; 0.19) | 1.183 (0.0001) | 1.088 (0.039; 0.078) | 1.088 (0.0001) | 1.042 (0.003; 0.007) |
+| DINOv2 ViT-S/14 | 1.043 (0.44) | 1.035 (0.45; 0.60) | 1.239 (0.0001) | 1.030 (0.26; 0.34) | 1.067 (0.0001) | 1.025 (0.007; 0.007) |
+| ViT-S/16 ImageNet-21K | 1.282 (0.11) | 0.959 (0.60; 0.60) | 1.213 (0.0001) | 1.006 (0.45; 0.45) | 1.047 (0.0001) | 1.027 (0.006; 0.007) |
+
+- At *k* = 25 the random vision models are at chance under every similarity type (enrichment
+  1.006–1.043, no p < 0.05): their alignment needs training.
+- The random language models keep about half of the trained models' excess over chance at
+  *k* = 25 (Spearman 52% and 48%; cosine 54% and 58%, q = 0.035; Pearson 33% and 44%, not
+  significant after correction) and are not significant after correction under Spearman
+  similarity.
+- At *k* = 125 every random model is above chance under Pearson and Spearman similarity
+  (q ≤ 0.02), with 36–57% of the trained excess; under cosine similarity only Gemma 2 2B reaches
+  p < 0.05 (q = 0.052).
+- At *k* = 5 no test is informative: the trained models themselves are mostly not significant.
+
+The trained models therefore align better than their random versions at every *k* ≥ 25, but part
+of the alignment, about half for the language models, does not need training. This run has one
+seed per model and the whole cortex only; more seeds, the visual and language regions, and
+controls on caption length and simple image properties would show how stable the random level is
+and which stimulus properties produce it.
+
 ## Changes
 
 Changes to the methods described above, oldest first. Each entry gives when the change happened,
@@ -823,3 +863,8 @@ Section 8, "Dependencies between the Narratives tasks": new paragraph and table 
 test `narratives_block_neighbours`, which splits the shared neighbours into same-block pairs and
 the others and repeats the nearest-neighbour test with each task's own block excluded. The local
 alignment of Narratives does not survive the control; the closing summary says so.
+
+### 2026-12-14 17:30 — models with random weights
+
+Section 8: new subsection on the additional test `untrained_models`, which runs the Caption Scene
+model-level test on four models with random weights beside their trained versions.

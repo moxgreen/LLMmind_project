@@ -1,0 +1,102 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+configfile: "config/config.yaml"
+configfile: "config/untrained_models.yaml"
+
+include: "../additional_tests.smk"
+
+# the Caption Scene model-level nearest-neighbour test of a few models with random weights
+# (same architecture, tokenizer or image processor, layer and pooling), beside the same models
+# with their trained weights; run from the project root with
+#     snakemake -s workflow/additional_tests/untrained_models/Snakefile --use-conda --cores 1
+# the embedding rule needs a GPU
+
+DATASET = "caption_scene"
+OUTPUT_DIR = f"{TESTS_DIR}/untrained_models"
+UNTRAINED_EMBEDDINGS = f"{OUTPUT_DIR}/embeddings/{{model}}_seed{{seed}}_embeddings.parquet"
+MODELS = config["untrained_models"]
+
+def modality(model):
+    return config["models"][model]["modality"]
+
+rule all_untrained_models:
+    input:
+        model_level_untrained_models = f"{OUTPUT_DIR}/model_level_untrained_models.tsv"
+
+rule untrained_embeddings:
+    # get_embeddings.py as in the main pipeline, with the model built from its configuration
+    input:
+        stimuli_ready = config[DATASET]["stimuli_ready"],
+        excluded_stimuli = config[DATASET]["excluded_stimuli"],
+        model = "resources/models/{model}"
+    output:
+        embeddings = UNTRAINED_EMBEDDINGS
+    resources:
+        gpu = 1
+    params:
+        stimuli_dir = lambda wc: config[DATASET]["stimuli_dir"][modality(wc.model)],
+        modality = lambda wc: modality(wc.model),
+        chunk_max_length = config["max_chunk_length"],
+        chunk_overlap = config["chunk_overlap"],
+        pool = lambda wc: config["pooling"][modality(wc.model)]
+    conda:
+        "../../llm_nearest_neighbours/envs/llm_nearest_neighbours_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/llm_nearest_neighbours/scripts/get_embeddings.py \
+                --stimuli_dir {params.stimuli_dir:q} \
+                --output {output.embeddings:q} \
+                --model_path {input.model:q} \
+                --modality {params.modality:q} \
+                --chunk_max_length {params.chunk_max_length} \
+                --chunk_overlap {params.chunk_overlap} \
+                --pool {params.pool:q} \
+                --excluded_stimuli {input.excluded_stimuli:q} \
+                --random_initialisation_seed {wildcards.seed}
+        """
+
+rule untrained_models_alignment:
+    input:
+        brain_neighbours = expand(
+            "results/mind/{dataset}/isc_{similarity_type}_nearest_neighbours.parquet",
+            dataset = DATASET,
+            similarity_type = config["similarity_types"],
+        ),
+        trained_embeddings = [
+            f"results/{modality(model)}_models/{DATASET}/embeddings/{model}_embeddings.parquet"
+            for model in MODELS
+        ],
+        untrained_embeddings = expand(
+            UNTRAINED_EMBEDDINGS,
+            model = MODELS,
+            seed = config["random_initialisation_seeds"],
+        ),
+        alignment_summary = ALIGNMENT_SUMMARY
+    output:
+        model_level_untrained_models = f"{OUTPUT_DIR}/model_level_untrained_models.tsv"
+    params:
+        models = MODELS,
+        stimuli_types = [modality(model) for model in MODELS],
+        seeds = config["random_initialisation_seeds"],
+        k = config[DATASET]["number_of_neighbours"],
+        similarity_types = config["similarity_types"],
+        relabellings = config["number_of_relabellings"],
+        random_seed = config["random_seed"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/untrained_models/scripts/untrained_models.py \
+                --brain_neighbours {input.brain_neighbours:q} \
+                --similarity_types {params.similarity_types} \
+                --models {params.models} \
+                --stimuli_types {params.stimuli_types} \
+                --seeds {params.seeds} \
+                --trained_embeddings {input.trained_embeddings:q} \
+                --untrained_embeddings {input.untrained_embeddings:q} \
+                --alignment_summary {input.alignment_summary:q} \
+                --numbers_of_neighbours {params.k} \
+                --number_of_relabellings {params.relabellings} \
+                --random_seed {params.random_seed} \
+                --model_level_untrained_models {output.model_level_untrained_models:q}
+        """

@@ -103,7 +103,8 @@ workflow/
                              duration_length_controls/,
                              similarity_type_check/, image_overlap/,
                              regional_crossover/, shapes_checks/,
-                             narratives_block_neighbours/;
+                             narratives_block_neighbours/,
+                             untrained_models/;
                              additional_tests.smk holds
                              their shared definitions
   envs/                     Base environment for running Snakemake itself

@@ -206,9 +206,9 @@ Each point is described in full on the page linked.
   hemodynamic delay").
 - **Few stories.** Narratives has 18 concepts and Nature Stories 11, so the nearest-neighbour
   scores are coarse and the null is discrete ([`statistics.md`](statistics.md), section 3).
-- **The Narratives RSA rests on the two Shapes units.** Without them no model survives correction;
+- **The Narratives RSA rests on the two Shapes tasks.** Without them no model survives correction;
   the local alignment was not rechecked without them ([`statistics.md`](statistics.md), section 8,
-  "Dependencies between the Narratives units").
+  "Dependencies between the Narratives tasks").
 - **The similarity type changes the Narratives result**, mostly through a few high-ISC auditory
   parcels ([`statistics.md`](statistics.md), section 8, "Why the similarity types differ on
   Narratives").
@@ -421,3 +421,8 @@ list. In section 6, the Nature Stories item of "Not reproduced by the repository
 the corrected run onsets as a one-off check, but they have been a workflow rule since `2ad6172`;
 the item now names only what is still one-off, the comparison with the `ds003020` lengths. The
 BOS-token check of `model_embeddings.md`, also run only once, is now listed there too.
+
+### 2026-12-11 15:00 — Narratives tasks
+
+Section on the main findings: the Shapes item says tasks instead of units, and names the renamed
+heading of `statistics.md`, section 8.

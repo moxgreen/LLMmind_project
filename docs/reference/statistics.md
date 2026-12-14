@@ -278,7 +278,7 @@ embeddings and neighbour files; they change no pipeline result. The model-size a
 the main pipeline; every other one is an additional test with its own Snakefile, outside the main
 pipeline; how to run them and their output tables are in the
 [additional-tests guide](../guides/additional_tests.md). Their numbers below come from the
-run of 2026-11-26 on the outputs of the main run of 2026-11-25; the checks without the Shapes units
+run of 2026-11-26 on the outputs of the main run of 2026-11-25; the checks without the Shapes tasks
 were added on 2026-12-10 and 2026-12-11, on the same main outputs, and leave the earlier numbers
 unchanged. Unless stated, each permutation
 null uses the pipeline's relabelling stream (*N* = 10,000, seed 37), and Benjamini-Hochberg (BH)
@@ -304,26 +304,29 @@ The layer-depth test runs the same rule on its 24 language models at 25, 50, 67 
 Narratives and Nature Stories; its results are in [`model_embeddings.md`](model_embeddings.md),
 section 3.
 
-### Dependencies between the Narratives units
+### Dependencies between the Narratives tasks
 
-The relabelling null treats the 18 Narratives units as exchangeable, but several of them share a
-story, a speaker or a source, and dependent units can inflate an RSA coefficient. A permutation test
-that respects these dependencies leaves no model significant, and leaving units out shows why: the
-Narratives RSA rests on the two Shapes units, which stand apart from the other units in both the
+The Narratives stimuli are the dataset's tasks; the test's tables, settings and code call them
+*units* (`unit`, `units`, `unit_blocks`).
+
+The relabelling null treats the 18 Narratives tasks as exchangeable, but several of them share a
+story, a speaker or a source, and dependent tasks can inflate an RSA coefficient. A permutation test
+that respects these dependencies leaves no model significant, and leaving tasks out shows why: the
+Narratives RSA rests on the two Shapes tasks, which stand apart from the other tasks in both the
 brain and the model geometries. Without them no model survives correction. Nearest-neighbour
 alignment under Spearman similarity is weaker without them but remains significant for 14 of 24
 models. The leave-out checks were chosen after seeing the restricted-permutation result, so they are
 exploratory.
 
-**Blocks.** Units sharing a story, speaker or production source form four blocks: {`pieman`,
-`piemanpni`, `bronx`, `slumlordreach`, `notthefallintact`, `black`}, Milky Way (3 units),
-{`merlin`, `sherlock`} and Shapes (2 units). Five units have no listed relation.
+**Blocks.** Tasks sharing a story, speaker or production source form four blocks: {`pieman`,
+`piemanpni`, `bronx`, `slumlordreach`, `notthefallintact`, `black`}, Milky Way (3 tasks),
+{`merlin`, `sherlock`} and Shapes (2 tasks). Five tasks have no listed relation.
 
-Speakers and sources of the 18 units, from Nastase et al. (2021), *Scientific Data* 8:250,
+Speakers and sources of the 18 tasks, from Nastase et al. (2021), *Scientific Data* 8:250,
 "Stimuli" section ([PMC8479122](https://pmc.ncbi.nlm.nih.gov/articles/PMC8479122/)). "Not named"
 means the paper does not name the speaker.
 
-| Unit | Story | Speaker | Source | Block |
+| Task | Story | Speaker | Source | Block |
 |---|---|---|---|---|
 | `pieman` | Pie Man | Jim O'Grady | live at The Moth | Moth / O'Grady |
 | `piemanpni` | Pie Man (PNI) | Jim O'Grady | recorded in the scanner at PNI | Moth / O'Grady |
@@ -349,99 +352,99 @@ speaker, and `pieman`, `slumlordreach`, `notthefallintact` and `black` share The
 source. The paper does not say whether one participant recalled both `merlin` and `sherlock`;
 they are grouped as spoken recalls from the same lab and procedure.
 
-**The Shapes units** are not stories: `shapesphysical` and `shapessocial` describe the same
+**The Shapes tasks** are not stories: `shapesphysical` and `shapessocial` describe the same
 moving-shapes animation ("When Heider Met Simmel") in physical or in social terms
 (`stimuli/transcripts_renamed/shapes*.txt`). They have the lowest mean similarity rank to the other
-units in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
+tasks in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
 them under cosine). What makes them stand apart in the brain has not been tested.
 
-**How far the Shapes units sit from each other unit.** For each source (the brain and each of the
-24 language models) and similarity type, every one of the 153 unit pairs, the Shapes pairs
+**How far the Shapes tasks sit from each other task.** For each source (the brain and each of the
+24 language models) and similarity type, every one of the 153 task pairs, the Shapes pairs
 included, is ranked from the least to the most similar (tied pairs share the mean of the positions
-they occupy) and the rank scaled to 0–100 (0 the least similar pair). Each Shapes unit's rank with
-each of the 16 other units is compared with a reference for that unit *c*, built from the same
-ranks: the mean of the ranks of *c* with the 15 other non-Shapes units (neither Shapes unit, nor
+they occupy) and the rank scaled to 0–100 (0 the least similar pair). Each Shapes task's rank with
+each of the 16 other tasks is compared with a reference for that task *c*, built from the same
+ranks: the mean of the ranks of *c* with the 15 other non-Shapes tasks (neither Shapes task, nor
 *c* itself), computed per source; for the models, this mean is then averaged over the 24 models.
 Raw similarities are never averaged, only ranks, so the reference lies on the same scale as the
-Shapes ranks and does not depend on the Shapes unit. The ranks are taken among all 153 pairs of the
-matrix, not among the 17 other units of each Shapes unit's row: the raw ranks 1–153 are rescaled as
+Shapes ranks and does not depend on the Shapes task. The ranks are taken among all 153 pairs of the
+matrix, not among the 17 other tasks of each Shapes task's row: the raw ranks 1–153 are rescaled as
 100 × (rank − 1)/152, a change of scale only. A ranking within each row would always give each
-Shapes unit a nearest unit at its top rank and a reference fixed at the middle rank for every unit,
-so it could not show whether a unit is far from all the others; the ranks among all pairs are also
-those the Spearman RSA correlates. Medians over the 16 units (cosine / Pearson / Spearman):
+Shapes task a nearest task at its top rank and a reference fixed at the middle rank for every task,
+so it could not show whether a task is far from all the others; the ranks among all pairs are also
+those the Spearman RSA correlates. Medians over the 16 tasks (cosine / Pearson / Spearman):
 
-| | Brain | Models (median over models and units) | Reference, brain | Reference, models |
+| | Brain | Models (median over models and tasks) | Reference, brain | Reference, models |
 |---|---|---|---|---|
 | `shapesphysical` | 8.2 / 5.6 / 4.9 | 5.3 / 5.3 / 5.3 | 64.4 / 64.8 / 64.2 | 60.7 / 60.7 / 60.4 |
 | `shapessocial` | 23.0 / 14.8 / 15.5 | 17.1 / 17.1 / 17.8 | as above | as above |
 
-`shapesphysical` is far from every other unit, alike, in both geometries: its highest rank with any
-unit is 17.8 / 17.8 / 12.5 in the brain and, for half of the models, at most 10–11. `shapessocial` is also far
-from every unit in the brain (highest rank 29.6 / 20.4 / 24.3), but in the models it comes closer to
-some units: half of the models reach a rank of 44–48 with at least one unit, up to 78 / 78 / 70,
-mostly with the Milky Way versions, `merlin`, `21styear` and `forgot`. So both Shapes units stand
+`shapesphysical` is far from every other task, alike, in both geometries: its highest rank with any
+task is 17.8 / 17.8 / 12.5 in the brain and, for half of the models, at most 10–11. `shapessocial` is also far
+from every task in the brain (highest rank 29.6 / 20.4 / 24.3), but in the models it comes closer to
+some tasks: half of the models reach a rank of 44–48 with at least one task, up to 78 / 78 / 70,
+mostly with the Milky Way versions, `merlin`, `21styear` and `forgot`. So both Shapes tasks stand
 apart in the brain, the physical version more; in the models the physical version stands apart
-uniformly and the social one less, unevenly across units. Figures:
+uniformly and the social one less, unevenly across tasks. Figures:
 `results/tests/narratives_dependencies/pictures/shapes_similarity_heatmaps/` and
 `pictures/shapes_similarity_lineplots/`.
 
-**Restricted permutations** on all 18 units use the 240 permutations that permute the five unrelated
-units and optionally swap {`merlin`, `sherlock`} with the Shapes block; the other two blocks stay
+**Restricted permutations** on all 18 tasks use the 240 permutations that permute the five unrelated
+tasks and optionally swap {`merlin`, `sherlock`} with the Shapes block; the other two blocks stay
 fixed, so 36 of the 153 pairs never change. No model reaches q < 0.05 (uncorrected p < 0.05: 1 / 2 / 1
-of 24), and the smallest attainable p is 1/240 ≈ 0.004. The two ways of pairing the swapped units
+of 24), and the smallest attainable p is 1/240 ≈ 0.004. The two ways of pairing the swapped tasks
 give the same p-values for every model but one (Gemma 2 27B under cosine: 0.404 and 0.408). Swapped
 permutations reach the observed ρ only for that model under cosine, whose coefficient is the lowest
 (0.303; 23–24 of 120), and their null means are close to zero (median 0.10 / 0.00 / 0.05), whereas
 the unswapped ones have about the observed ρ (median null mean 0.43 / 0.47 / 0.57, median 53 /
 63.5 / 62 of 120 at least as large), which is what the Shapes dependence predicts.
 
-**Leave-out checks.** To find which units drive the result, the published RSA was recomputed without
-single units and blocks:
+**Leave-out checks.** To find which tasks drive the result, the published RSA was recomputed without
+single tasks and blocks:
 
 | Check | ρ, median over models | Models with q < 0.05 |
 |---|---|---|
-| All 18 units (published) | 0.428 / 0.460 / 0.549 | 24 / 24 / 24 |
+| All 18 tasks (published) | 0.428 / 0.460 / 0.549 | 24 / 24 / 24 |
 | Without the 20 pairs inside a block (133 pairs) | 0.401 / 0.480 / 0.542 | not tested |
-| One unit per block, 72 subsets of 9 units | 0.413 / 0.472 / 0.499 | 3.5% / 8.2% / 8.7% of model-subset tests |
-| Without any one non-Shapes unit (17 units) | 0.421–0.501 / 0.464–0.538 / 0.545–0.615 | 23–24 / 23–24 / 23–24 |
-| Without `shapesphysical` (17 units) | 0.242 / 0.267 / 0.381 | 0 / 0 / 22 |
-| Without `shapessocial` (17 units) | 0.302 / 0.313 / 0.418 | 0 / 0 / 23 |
-| **Without both Shapes units (16 units)** | **0.018 / 0.006 / 0.155** | **0 / 0 / 0** |
-| Without `merlin` and `sherlock` (16 units) | 0.533 / 0.582 / 0.645 | 24 / 24 / 24 |
-| Without the Shapes units, `merlin` and `sherlock` (14 units) | 0.139 / 0.147 / 0.268 | 0 / 0 / 19 |
-| Without Milky Way (15 units) | 0.446 / 0.494 / 0.540 | 24 / 24 / 24 |
-| Without the 6-unit block (12 units) | 0.558 / 0.568 / 0.613 | 23 / 24 / 23 |
+| One task per block, 72 subsets of 9 tasks | 0.413 / 0.472 / 0.499 | 3.5% / 8.2% / 8.7% of model-subset tests |
+| Without any one non-Shapes task (17 tasks) | 0.421–0.501 / 0.464–0.538 / 0.545–0.615 | 23–24 / 23–24 / 23–24 |
+| Without `shapesphysical` (17 tasks) | 0.242 / 0.267 / 0.381 | 0 / 0 / 22 |
+| Without `shapessocial` (17 tasks) | 0.302 / 0.313 / 0.418 | 0 / 0 / 23 |
+| **Without both Shapes tasks (16 tasks)** | **0.018 / 0.006 / 0.155** | **0 / 0 / 0** |
+| Without `merlin` and `sherlock` (16 tasks) | 0.533 / 0.582 / 0.645 | 24 / 24 / 24 |
+| Without the Shapes tasks, `merlin` and `sherlock` (14 tasks) | 0.139 / 0.147 / 0.268 | 0 / 0 / 19 |
+| Without Milky Way (15 tasks) | 0.446 / 0.494 / 0.540 | 24 / 24 / 24 |
+| Without the 6-task block (12 tasks) | 0.558 / 0.568 / 0.613 | 23 / 24 / 23 |
 
-BH runs across the 24 models for each similarity type and unit set. Removing any other unit or block
-leaves the result in place; removing both Shapes units removes it, so the RSA largely reflects the
-Shapes units standing apart in both geometries. Every 72-subset test keeps one Shapes unit, so its
+BH runs across the 24 models for each similarity type and task set. Removing any other task or block
+leaves the result in place; removing both Shapes tasks removes it, so the RSA largely reflects the
+Shapes tasks standing apart in both geometries. Every 72-subset test keeps one Shapes task, so its
 stable coefficient does not show independence from them. Its low significance rates also reflect its
-36 pairs. Keeping 16 units leaves 120 pairs, so the loss without Shapes is a fall in the coefficient,
+36 pairs. Keeping 16 tasks leaves 120 pairs, so the loss without Shapes is a fall in the coefficient,
 not only a loss of power.
 
 **Nearest-neighbour alignment without Shapes.** The model-level nearest-neighbour test at *k* = 5
-(section 3) was repeated without both Shapes units. Brain and model neighbours are recomputed among
-the 16 remaining units, the model side is relabelled with the pipeline's stream (same seed,
+(section 3) was repeated without both Shapes tasks. Brain and model neighbours are recomputed among
+the 16 remaining tasks, the model side is relabelled with the pipeline's stream (same seed,
 *N* = 10,000, ties counted), and BH runs across the 24 language models. The same code run on all 18
-units reproduces the published model-level p-values. With 16 units each neighbour set holds 5 of 15
+tasks reproduces the published model-level p-values. With 16 tasks each neighbour set holds 5 of 15
 candidates instead of 5 of 17, so the null mean rises from about 0.29 to 0.33: compare each
 alignment with its own null, not with the published scores. Enrichment (section 4: the alignment
-divided by its own null mean) makes the two unit sets comparable.
+divided by its own null mean) makes the two task sets comparable.
 
-| Units | Median alignment | Median null mean | Median enrichment (range) | Models with p < 0.05 | Models with q < 0.05 |
+| Tasks | Median alignment | Median null mean | Median enrichment (range) | Models with p < 0.05 | Models with q < 0.05 |
 |---|---|---|---|---|---|
 | All 18 (published) | 0.350 / 0.378 / 0.461 | 0.294 / 0.294 / 0.293 | 1.19 / 1.29 / 1.57 (1.06–1.36 / 1.13–1.36 / 1.32–1.74) | 4 / 9 / 23 | 0 / 0 / 23 |
-| Without both Shapes units (16) | 0.363 / 0.388 / 0.456 | 0.334 / 0.334 / 0.333 | 1.09 / 1.16 / 1.37 (0.97–1.20 / 1.01–1.23 / 1.20–1.50) | 0 / 0 / 17 | 0 / 0 / 14 |
+| Without both Shapes tasks (16) | 0.363 / 0.388 / 0.456 | 0.334 / 0.334 / 0.333 | 1.09 / 1.16 / 1.37 (0.97–1.20 / 1.01–1.23 / 1.20–1.50) | 0 / 0 / 17 | 0 / 0 / 14 |
 
 Under Spearman similarity, local alignment depends on Shapes much less than the RSA does: the median
 enrichment falls from 1.57 to 1.37, every model stays above 1.2, and 14 of 24 models still survive
 correction. Under
-cosine and Pearson similarity, where no model survived correction with all units, none reaches
+cosine and Pearson similarity, where no model survived correction with all tasks, none reaches
 even p < 0.05 without them. The regional and layer-depth analyses were not repeated without Shapes.
 
 ### Duration and length
 
-For Narratives (scan length 7.35–56.2 min, 18 units) and Nature Stories (9.70–14.33 min, 11 units).
+For Narratives (scan length 7.35–56.2 min, 18 tasks) and Nature Stories (9.70–14.33 min, 11 stories).
 Duration is the shortest scan length entering a story's ISC × TR; the covariate is −|Δlog duration|,
 or −|Δlog `n_tokens`| for each model's own token counts. Partial RSA removes the covariate from the
 rank-transformed brain and model similarities and relabels the model residuals; BH runs across the
@@ -459,12 +462,12 @@ and ρ = 0.15, p = 0.66); in Narratives its association with the number of subje
 p = 0.075. Duration and length therefore do not explain the Narratives RSA or its contrast with
 Nature Stories. This is a pairwise control: it does not exclude every effect of duration on the ISC.
 
-**Without the Shapes units.** The same tests on the 16 other Narratives units (geometries, ranks and
+**Without the Shapes tasks.** The same tests on the 16 other Narratives tasks (geometries, ranks and
 permutations recomputed on them; BH across the 24 models of each similarity type). The plain RSA is
 already null there (median ρ 0.018 / 0.006 / 0.155, no model with q < 0.05; tested in the
 dependency section above), so no effect is left for duration or length to explain:
 
-| Narratives, 16 units | Plain ρ | ρ controlling for duration | ρ controlling for tokens | Models with q < 0.05: duration, tokens |
+| Narratives, 16 tasks | Plain ρ | ρ controlling for duration | ρ controlling for tokens | Models with q < 0.05: duration, tokens |
 |---|---|---|---|---|
 | Median over the 24 models | 0.018 / 0.006 / 0.155 | 0.029 / 0.038 / 0.167 | 0.033 / 0.038 / 0.168 | 0 / 0 / 0 in both |
 
@@ -740,3 +743,10 @@ developer asked how the reference line is computed.
 
 Section 8: the Shapes figures are now in subdirectories of
 `results/tests/narratives_dependencies/pictures/`.
+
+### 2026-12-11 15:00 — Narratives tasks
+
+Section 8: the Narratives stimuli are called tasks, the dataset's own name for them, instead of
+units, including in the heading "Dependencies between the Narratives tasks"; a sentence says that
+the tables, settings and code still call them units. The Nature Stories count in "Duration and
+length" says stories.

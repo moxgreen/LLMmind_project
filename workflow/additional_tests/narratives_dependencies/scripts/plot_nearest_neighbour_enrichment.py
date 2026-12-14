@@ -23,6 +23,7 @@ from libraries.visualisation_utils import (
 DATASET = "narratives"
 ALL_UNITS = "without none"
 WITHOUT_SHAPES = "without shapes"
+CHANGE_COLOUR = "red"
 
 def main():
     parser = argparse.ArgumentParser()
@@ -61,11 +62,11 @@ def main():
     x = np.arange(len(all_units))
 
     for check, marker_face, label in [
-        (all_units, "white", f"All {all_units['units'].iloc[0]} units"),
+        (all_units, "white", f"All {all_units['units'].iloc[0]} tasks"),
         (
             without_shapes,
             NEUTRAL_COLOUR,
-            f"Without the Shapes units ({without_shapes['units'].iloc[0]} units)",
+            f"Without the Shapes tasks ({without_shapes['units'].iloc[0]} tasks)",
         ),
     ]:
         ax.plot(
@@ -95,6 +96,17 @@ def main():
                 "shrinkB": 5,
             },
         )
+        # the change in enrichment, to the right of the middle of the arrow
+        ax.annotate(
+            f"{end - start:+.2f}".replace("-", "−"),
+            xy = (position, (start + end)/2),
+            xytext = (4, 0),
+            textcoords = "offset points",
+            ha = "left",
+            va = "center",
+            fontsize = 7,
+            color = CHANGE_COLOUR,
+        )
 
     add_null_line(ax, 1.0, ENRICHMENT_NULL_LABEL)
     ax.set_ylim(
@@ -111,11 +123,11 @@ def main():
         without_shapes["stimuli_type"].tolist(),
         plot_title(
             MODEL_LEVEL,
-            f"{BRAIN_MODEL_ALIGNMENT_ENRICHMENT} with and without the Shapes units",
+            f"{BRAIN_MODEL_ALIGNMENT_ENRICHMENT} with and without the Shapes tasks",
             DATASET,
             args.similarity_type,
             args.number_of_neighbours,
-        ) + "\nasterisks: test without the Shapes units",
+        ) + "\nasterisks: test without the Shapes tasks",
         ALIGNMENT_ENRICHMENT_LABEL,
         without_shapes["p"].to_numpy(),
         without_shapes["q"].to_numpy(),

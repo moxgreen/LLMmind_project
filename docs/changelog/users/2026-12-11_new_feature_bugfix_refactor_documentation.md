@@ -9,6 +9,8 @@
 - Shapes figures: titles and labels (bugfix)
 - Narratives dependency pictures in their own directory (refactor)
 - Shapes checks: enrichment with and without the Shapes units in one plot (new_feature, documentation)
+- Shapes enrichment plot: the drop written beside each arrow (new_feature, documentation)
+- Narratives tasks instead of units in plots and documentation (bugfix, documentation)
 
 ---
 
@@ -121,3 +123,24 @@ The pictures of the Narratives dependency test are now in
 `shapes_similarity_heatmaps/`, `shapes_similarity_lineplots/` and
 `nearest_neighbour_enrichment_lineplots/`. The tables stay where they were. See
 [`additional_tests.md`](../../guides/additional_tests.md), section 2.
+
+---
+
+## 14:32 — Shapes enrichment plot: the drop written beside each arrow
+
+Kind: new_feature, documentation
+
+The enrichment plot with and without the Shapes stories now writes in red, beside each model's arrow, how
+much its enrichment changes when the Shapes stories are left out (for example −0.09). See
+[`additional_tests.md`](../../guides/additional_tests.md), section 2.
+
+---
+
+## 15:00 — Narratives tasks instead of units
+
+Kind: bugfix, documentation
+
+The enrichment plot with and without the Shapes stories and the documentation of the Narratives
+checks now call the Narratives stimuli tasks, the dataset's own name for them, instead of units.
+The tables and settings still use `unit` in their column and key names; the documentation says so.
+No number changed.

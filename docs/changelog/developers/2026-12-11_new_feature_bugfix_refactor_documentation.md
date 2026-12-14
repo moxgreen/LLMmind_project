@@ -9,6 +9,8 @@
 - Shapes figures: titles and labels (bugfix)
 - Narratives dependency pictures in their own directory (refactor)
 - Shapes checks: enrichment line plot with and without the Shapes units (new_feature, documentation)
+- Shapes enrichment plot: change in enrichment beside each arrow (new_feature, documentation)
+- Narratives tasks instead of units in plots and documentation (bugfix, documentation)
 
 ---
 
@@ -226,3 +228,57 @@ Kind: refactor
 - Verified: `snakemake -s workflow/additional_tests/narratives_dependencies/Snakefile --use-conda`
   drew the nine pictures at the new paths (only the two plotting rules ran); the nine old PNGs in
   `results/tests/narratives_dependencies/` were deleted.
+
+---
+
+## 14:32 — Shapes enrichment plot: change in enrichment beside each arrow
+
+Kind: new_feature, documentation
+
+- `workflow/additional_tests/narratives_dependencies/scripts/plot_nearest_neighbour_enrichment.py`:
+  in the arrow loop, a second `ax.annotate` writes `end - start` (without-Shapes minus all-units
+  enrichment, `+.2f` with a true minus sign) 4 points to the right of the arrow's midpoint, size 7,
+  in the new constant `CHANGE_COLOUR = "red"` (the developer asked for red for readability).
+- Documentation: `docs/guides/additional_tests.md`, section 2 (output description, new `## Changes`
+  entry).
+
+### Context
+
+- Request: the developer asked to also show the difference between the two series, written near
+  each arrow. Earlier the same day a y-axis change to the main enrichment plots' symlog axis was
+  made and, at the developer's request, reverted; it is not recorded as a change.
+- Files changed: the script above, the guide and the changelogs of the day.
+- Verified: the three figures rebuilt with `--forcerun plot_nearest_neighbour_enrichment`; the
+  cosine figure inspected: labels match the table (e.g. gemma_7b −0.28, 1.36 → 1.09).
+
+---
+
+## 15:00 — Narratives tasks instead of units in plots and documentation
+
+Kind: bugfix, documentation
+
+- `workflow/additional_tests/narratives_dependencies/scripts/plot_nearest_neighbour_enrichment.py`:
+  the title ("… with and without the Shapes tasks"), the asterisk line and the two legend labels
+  ("All 18 tasks", "Without the Shapes tasks (16 tasks)") say tasks instead of units. Variable
+  names, the `units` column read from the table and every table are unchanged.
+- `docs/reference/statistics.md` (section 8), `docs/guides/additional_tests.md` (sections 2 and 3)
+  and `docs/reference/study_overview.md`: "unit(s)" becomes "task(s)" outside code spans, in the
+  body only (the `## Changes` sections keep their wording). The heading becomes "Dependencies
+  between the Narratives tasks" (only `study_overview.md` names it, by its title). Column names
+  are kept in backticks (`units`, `one unit per block`); one sentence in each page says that the
+  tables, settings and code call the tasks units. Cases covering both datasets become "stories"
+  (Nature Stories count) or "stimuli" (`without none` in the duration and length test). The
+  sentence in the guide saying that the Shapes figures call the units tasks is removed.
+- Not changed, at the developer's choice: the table columns and values (`units`, `unit`,
+  `shapes_unit`, `one unit per block`, `unit_distinctness.tsv`, `stimuli.tsv` `unit`), the config
+  keys (`unit_blocks`, `unrelated_units`), `--excluded_units` and the code identifiers.
+
+### Context
+
+- Request: after the Shapes plots were relabelled, the developer pointed out that "units" was used
+  for the Narratives tasks elsewhere too; of the four places listed (plot text, tables, config and
+  code, documentation), the developer chose the plot text and the documentation.
+- Files changed: the script and the three pages above, `docs/AI_USAGE.md` and the changelogs of
+  the day.
+- Verified: `plot_nearest_neighbour_enrichment` rerun with `--forcerun` (3 PNGs); the cosine plot
+  was inspected. `grep` finds no "unit" outside code spans in the bodies of the three pages.

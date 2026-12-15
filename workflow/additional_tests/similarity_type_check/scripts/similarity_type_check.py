@@ -1,5 +1,5 @@
-# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -15,7 +15,11 @@ from libraries.compute_statistics import (
     benjamini_hochberg,
     empirical_upper_tail_p_value,
 )
-from libraries.relabelled_rsa import brain_matrix, draw_permutations
+from libraries.relabelled_rsa import (
+    RSA_TIE_TOLERANCE, 
+    brain_matrix, 
+    draw_permutations, 
+)
 
 # largest difference allowed between a recomputed and a published value
 TOLERANCE = 1e-6
@@ -64,7 +68,7 @@ def score(isc, condition, draw, model_neighbours, relabelled, args):
                     "model": model,
                     "observed": observed,
                     "p": empirical_upper_tail_p_value(
-                        (null >= observed - 1e-12).sum(),
+                        (null >= observed - RSA_TIE_TOLERANCE).sum(),
                         len(null),
                     ),
                 }

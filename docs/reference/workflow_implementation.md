@@ -483,8 +483,8 @@ for brain, model and model-model comparisons.
   pairs of a subset of units), relabelled coefficients,
   the permutation stream, and a check that every recomputed coefficient matches the published one
   within 1e-5. It also defines `RSA_TIE_TOLERANCE`, the distance below the observed coefficient
-  within which a relabelled coefficient counts as equal to it, which the RSA rule's script
-  and the duration and length test import as well.
+  within which a relabelled coefficient counts as equal to it, which the RSA rule's script,
+  the duration and length test and the similarity-type test import as well.
 - **`path_metadata.py`**: parses dataset, model, stimulus type, similarity type and k from output
   paths and pairs observed with relabelled results.
 - **`parquet_io.py`**: `read_parquet()`, which reads every Parquet table through a pyarrow
@@ -577,3 +577,8 @@ Section 7 and the shared libraries: `compute_spearman_alignment_with_empirical_p
 counts a relabelled coefficient within `RSA_TIE_TOLERANCE` (new constant of `relabelled_rsa.py`)
 below the observed one as at least as large, at model and concept level; before, the comparison
 was exact and such ties were counted or not according to rounding.
+
+### 2026-12-15 06:57 — the similarity-type test imports the tie tolerance
+
+Shared libraries: `similarity_type_check.py` now imports `RSA_TIE_TOLERANCE` from
+`relabelled_rsa.py` in place of the same value written as a number. No change of behaviour.

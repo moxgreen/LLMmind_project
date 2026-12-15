@@ -179,7 +179,8 @@ order and differ by about 10⁻¹⁶ in either direction, so the script counts a
 coefficient as at least as large when it is not more than `RSA_TIE_TOLERANCE` = 10⁻¹² below the
 observed one (`workflow/libraries/relabelled_rsa.py`; the additional tests
 `narratives_dependencies`, `model_dependence` and `duration_length_controls` use the same
-constant). Two different
+constant, and so does `similarity_type_check` when it compares mean alignment scores). Two
+different
 coefficients of *m* values differ by at least 0.25/(*m*(*m*² − 1)/12): 1.8 × 10⁻⁵ for 55 pairs,
 3 × 10⁻⁹ for the 999 values of a concept of the 1000-stimulus datasets, so the tolerance never
 joins two different values there. With the 499,500 pairs of a 1000-stimulus dataset the
@@ -1002,3 +1003,9 @@ already did). Only the p-values of the association between a model's geometry an
 duration moved: 31 of 144 by at most 0.0003 on the two story datasets, 5 of 72 by 0.0001 on
 Narratives without the Shapes tasks. No count of models with p < 0.05 or q < 0.05 changed and
 no number of section 8 ("Duration and length") changed.
+
+### 2026-12-15 06:57 — the similarity-type test uses the same tie tolerance
+
+Section 6, "Ties in the RSA test": the similarity-type test is added to the tests that use
+`RSA_TIE_TOLERANCE`. It already subtracted the same value, written as a number in its script;
+no result changed.

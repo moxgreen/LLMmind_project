@@ -4,6 +4,7 @@
 
 - RSA p-values now count relabellings that reach exactly the observed value (bugfix, documentation)
 - The duration and length test counts them too (bugfix, documentation)
+- Tidying in the similarity-type test (refactor)
 
 ---
 
@@ -51,3 +52,14 @@ flaw in three of its four comparisons. It is corrected and was run again, on all
 on Narratives without the Shapes tasks. Only the p-values of the association between a model's
 similarity structure and story duration moved, by at most 0.0003; none was or became
 significant after correction, and the conclusions of the test are the same.
+
+---
+
+## 06:57 — Tidying in the similarity-type test
+
+Kind: refactor
+
+The similarity-type test wrote its own copy of the small tolerance used when a relabelling
+reaches exactly the observed value. It now takes the value from the one place where the project
+defines it. Nothing changes in the results: the test gives exactly the same tables as before, and
+there is nothing to run again.

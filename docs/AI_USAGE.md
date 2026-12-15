@@ -75,7 +75,7 @@ git history and may include later human edits.
 | `docs/changelog/developers/2026-12-10_new_feature_refactor_documentation.md` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/developers/2026-12-11_new_feature_bugfix_refactor_documentation.md` | written | 2026-12-11 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/developers/2026-12-14_new_feature_refactor_removal_documentation.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
-| `docs/changelog/developers/2026-12-15_bugfix_documentation.md` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
+| `docs/changelog/developers/2026-12-15_bugfix_refactor_documentation.md` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `docs/changelog/users/2026-09-21_new_feature_bugfix_refactor_removal_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/users/2026-09-22_new_feature_optimisation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/users/2026-09-23_new_feature_bugfix_refactor_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -117,7 +117,7 @@ git history and may include later human edits.
 | `docs/changelog/users/2026-12-10_new_feature_refactor_documentation.md` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/users/2026-12-11_new_feature_bugfix_refactor_documentation.md` | written | 2026-12-11 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/users/2026-12-14_new_feature_refactor_removal_documentation.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
-| `docs/changelog/users/2026-12-15_bugfix_documentation.md` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
+| `docs/changelog/users/2026-12-15_bugfix_refactor_documentation.md` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `docs/guides/additional_tests.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `docs/guides/running_and_troubleshooting.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `docs/reference/brain_regions.md` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -164,7 +164,7 @@ git history and may include later human edits.
 | `workflow/additional_tests/shapes_checks/scripts/plot_shapes_similarity.py` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/shapes_checks/scripts/similarity_ranks.py` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/similarity_type_check/Snakefile` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/additional_tests/similarity_type_check/scripts/similarity_type_check.py` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/additional_tests/similarity_type_check/scripts/similarity_type_check.py` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `workflow/additional_tests/untrained_models/Snakefile` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/untrained_models/scripts/untrained_models.py` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/alignment_summaries/Snakefile` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

@@ -4,6 +4,7 @@
 
 - RSA test counts relabelled coefficients equal to the observed one (bugfix, documentation)
 - Duration and length test counts them too (bugfix, documentation)
+- Similarity-type test uses the shared tie tolerance (refactor)
 
 ---
 
@@ -147,3 +148,28 @@ Documentation: `docs/reference/statistics.md` (section 6), `docs/guides/addition
 - Verified: no changed value is quoted in the documentation.
 - The tables overwritten here are those written earlier the same day; the versions of
   2026-12-14 are in `results/archive/2026-12-15_rsa_before_tie_correction/`.
+
+---
+
+## 06:57 — Similarity-type test uses the shared tie tolerance
+
+Kind: refactor
+
+`workflow/additional_tests/similarity_type_check/scripts/similarity_type_check.py`: `score()`
+compared the relabelled mean alignment scores with `null >= observed - 1e-12`; the literal is
+replaced by `RSA_TIE_TOLERANCE`, imported from `workflow/libraries/relabelled_rsa.py`, so the
+value is defined once in the project. Same value, no change of behaviour; the test was not rerun
+in place. The rule's shell text is unchanged, so Snakemake does not mark its outputs as outdated.
+
+Documentation: `docs/reference/statistics.md` (section 6, "Ties in the RSA test"),
+`docs/reference/workflow_implementation.md` (library note), `docs/AI_USAGE.md`. The day's two
+changelog files are renamed to `2026-12-15_bugfix_refactor_documentation.md`, and the references
+to the old name are updated (`docs/AI_USAGE.md`, the archive's `README.md`).
+
+### Context
+
+- Request: I. Molineris asked to correct the duplicated `1e-12`, found while checking which
+  tests compare floating-point statistics for a note in the manuscript's supplement.
+- Files changed: the script, the documentation pages listed, the changelogs of the day.
+- Verified: the edited script, run into a temporary folder with the rule's command, gives the
+  three tables of `results/tests/similarity_type_check/` byte for byte (`cmp`).

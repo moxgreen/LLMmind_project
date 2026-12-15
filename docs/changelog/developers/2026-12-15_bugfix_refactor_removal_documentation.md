@@ -8,6 +8,7 @@
 - RSA test of Caption Scene and NSD recomputed with the corrected script (bugfix, documentation)
 - Markdown files under `results/` are tracked in git (documentation)
 - Check: the tie correction changes no count of significant results (documentation)
+- RSA archive from before the tie correction deleted (removal, documentation)
 
 ---
 
@@ -286,3 +287,31 @@ Documentation: `docs/reference/statistics.md` (section 6, "Ties in the RSA test"
   recounting the ties; the manuscript reports RSA results only as counts of significant tests,
   which all match.
 
+---
+
+## 10:00 — RSA archive from before the tie correction deleted
+
+Kind: removal, documentation
+
+`results/archive/2026-12-15_rsa_before_tie_correction/` (113 MB: the RSA files, summary tables,
+figures and test tables as they were before the tie correction, with `SHA256SUMS` and a
+`README.md`) is deleted, and its two tracked files, the archive's `README.md` and the archived
+`results/tests/model_dependence/REPORT.md` of 2026-12-14, are removed from git. No rule or
+script read the folder. The check of 09:50 showed that it differs from the current results only
+in p-values, q-values and tie counts, with no count of significant results changed; the old
+files can be rebuilt with the RSA script of commit `992244a` and the configured `random_seed`.
+The earlier entries of this file that name the archive are kept as they are.
+
+Documentation: `docs/guides/running_and_troubleshooting.md` (section 6, "Archived results": no
+archive kept at present, how to rebuild the old RSA results), `results/tests/model_dependence/REPORT.md`
+(the sentence that pointed to the archive; attribution line brought to the current format),
+`docs/AI_USAGE.md` (row of the archive's `README.md` removed, changelog rows renamed).
+
+### Context
+
+- Request: J. Salvalaggio asked whether `results/archive/` can be deleted safely, then to update
+  the documentation first.
+- Files changed: the documentation listed, the changelogs of the day (renamed to add `removal`);
+  no code.
+- Verified: `grep` over the workflow, configs and documentation finds no reader of
+  `results/archive/`; the remaining mentions are in dated changelog and Changes entries.

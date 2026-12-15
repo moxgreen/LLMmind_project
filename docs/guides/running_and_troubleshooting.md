@@ -319,20 +319,18 @@ bf16). Before adding a model, check its `config.json` for `num_experts`, `num_lo
 
 ### Archived results
 
-`results/archive/` keeps results that a correction replaced, one folder per correction, named
-with the date and the reason. Inside, a `README.md` says what the files are and how to put them
+`results/archive/` is where results that a correction replaces are kept, one folder per
+correction, named with the date and the reason. Inside, a `README.md` says what the files are and how to put them
 back, `SHA256SUMS` lists their checksums, and `results/` holds the files with the paths they had
 in the project. No rule reads or writes this folder. Like the rest of `results/`, the archived
 files are not tracked in git; only Markdown files are (`.gitignore` lets `*.md` under `results/`
 through), so each archive's `README.md` and the written reports of the tests are versioned.
 
-- `2026-12-15_rsa_before_tie_correction/`: the RSA outputs of all four datasets in the main
-  run and of Narratives and Nature Stories in the four layer-depth runs, their summary tables
-  and figures, and the tables of the additional tests that read them, as they were before the
-  RSA test counted relabelled coefficients equal to the observed one
-  (`docs/reference/statistics.md`, section 6). They differ from the current files only in
-  p-values, q-values and tie counts, and no count of significant results differs, so the
-  archive is needed only to look up an earlier p-value.
+No archive is kept at present. The RSA results from before the tie correction
+(`docs/reference/statistics.md`, section 6) differed from the current ones only in p-values,
+q-values and tie counts, with no count of significant results changed, and were deleted. They
+can be rebuilt by running the RSA script of commit `992244a` (relabellings use the configured
+`random_seed`, so the output is the same).
 
 The RSA rule (`compute_spearman_alignment_with_empirical_p_value`) does not track its script, so
 after a change of that script its jobs must be forced: name the output files to recompute and
@@ -646,3 +644,10 @@ the model-dependence test, the `README.md` of an archive) are versioned with the
 Section 6, "Archived results": the entry of the RSA archive now says that its files differ from
 the current ones only in p-values, q-values and tie counts, with no count of significant results
 changed, so it serves only to look up earlier p-values.
+
+### 2026-12-15 10:00 — RSA archive deleted
+
+Section 6, "Archived results": the archive `results/archive/2026-12-15_rsa_before_tie_correction/`
+was deleted after the check of 09:50 showed that no count of significant results depends on it.
+The section keeps the convention for future archives, states that none is kept at present, and
+says how to rebuild the old RSA results.

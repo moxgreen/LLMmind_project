@@ -1,6 +1,6 @@
 # Dependence between the tests of one Benjamini-Hochberg family: numbers from the existing results
 
-> *Written with AI assistance (Claude Code, Claude Fable 5.2) on 2026-12-14, updated on 2026-12-15; not yet reviewed by a person.*
+> *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../../docs/AI_USAGE.md).*
 
 Standalone report. Everything is for the **Spearman similarity** and the **whole cortex**; "final
 layer" is the main run. R = 10,000 relabellings, seed 37, so the smallest possible p-value (the
@@ -24,7 +24,8 @@ with p < 0.05 or q < 0.05 changed in any family. In this report, 11 of the 24 pe
 of table f) Nature Stories RSA moved by 0.0001–0.0003 (5 rows change at the printed precision),
 and two entries of section 3.1 change in the last digit (Nature Stories RSA median p, 0.157 to
 0.158; depth 0.67 max p, 0.338 to 0.339). Every other number is as on 2026-12-14. The previous
-files are kept in `results/archive/2026-12-15_rsa_before_tie_correction/`.
+files were archived and then deleted on 2026-12-15, since no count of significant results
+differs between them and the current ones.
 
 Names used in the results: datasets `caption_scene` (Caption-Scene), `nsd_data` (NSD),
 `narratives`, `nature_stories`; the Narratives tasks and the Nature Stories stories are "units"

@@ -8,6 +8,7 @@
 - RSA p-values of Caption Scene and NSD recomputed (bugfix, documentation)
 - Written reports kept in `results/` are now saved in git (documentation)
 - Check: no result changes from not significant to significant, or back (documentation)
+- The copy of the results from before the correction is deleted (removal, documentation)
 
 ---
 
@@ -106,3 +107,14 @@ correction for multiple testing, in the main results, at any layer depth, or in 
 tests. Counts of significant models, and the RSA coefficients, are therefore the same as before.
 The earlier files are needed only to look up an old p-value.
 
+---
+
+## 10:00 — The copy of the results from before the correction is deleted
+
+Kind: removal, documentation
+
+The folder `results/archive/2026-12-15_rsa_before_tie_correction/`, which kept the RSA results
+as they were before this morning's correction, is deleted. It differed from the current results
+only in slightly smaller p-values and changed no count of significant results, so nothing
+reported depends on it. If an old p-value is ever needed, the old results can be rebuilt
+exactly (see the running guide, section 6, "Archived results").

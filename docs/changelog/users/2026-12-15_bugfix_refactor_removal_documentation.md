@@ -7,6 +7,7 @@
 - Tidying in the similarity-type test (refactor)
 - RSA p-values of Caption Scene and NSD recomputed (bugfix, documentation)
 - Written reports kept in `results/` are now saved in git (documentation)
+- Check: no result changes from not significant to significant, or back (documentation)
 
 ---
 
@@ -92,3 +93,16 @@ documents that live there, such as the report of the model-dependence test and t
 explains an archive, are now an exception: any Markdown file (`.md`) under `results/` is saved
 with the project and keeps its history. To have a new report versioned, write it as a `.md`
 file; nothing else is needed.
+
+---
+
+## 09:50 — Check: no result changes from not significant to significant, or back
+
+Kind: documentation
+
+After this morning's correction of the RSA p-values, every result table was compared with its
+earlier copy. The p-values rose slightly, but no test moved across 0.05, before or after the
+correction for multiple testing, in the main results, at any layer depth, or in the additional
+tests. Counts of significant models, and the RSA coefficients, are therefore the same as before.
+The earlier files are needed only to look up an old p-value.
+

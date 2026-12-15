@@ -185,6 +185,11 @@ coefficients of *m* values differ by at least 0.25/(*m*(*m*² − 1)/12): 1.8 ×
 3 × 10⁻⁹ for the 999 values of a concept of the 1000-stimulus datasets, so the tolerance never
 joins two different values there. With the 499,500 pairs of a 1000-stimulus dataset the
 model-level coefficient is continuous in practice and the tolerance changes nothing.
+Counting ties only raises p-values (by at most 0.0004 at model level, all on Nature Stories),
+and it changes no count of significant results: in every Benjamini-Hochberg family of the main
+run and of the four layer-depth runs, and in the tables of the additional tests that read the
+RSA results, the numbers of tests with p < 0.05 and with q < 0.05 are the same as with the
+exact comparison.
 
 It runs once per similarity type, so with the `spearman` similarity it is a Spearman correlation
 between two Spearman similarity structures: the first compares stimuli, the second compares the
@@ -1019,3 +1024,11 @@ expected, no model-level count or p-value changed. At concept level 105 of the 3
 have one more relabelling counted (p-value 0.0001 higher); none crosses p = 0.05. The summary
 tables and the figures are the same as before, byte for byte, and no number of this page
 changed.
+
+### 2026-12-15 09:50 — counting ties changes no count of significant results
+
+Section 6, "Ties in the RSA test": new sentence stating that the tie correction moves no test
+across p = 0.05 or q = 0.05, checked on all 75 RSA families of the main run and the layer-depth
+runs (q-values recomputed with Benjamini-Hochberg from the old and the new p-values) and on the
+tables of the additional tests. The counts and coefficients that other documents report from
+these results are therefore the same before and after the correction.

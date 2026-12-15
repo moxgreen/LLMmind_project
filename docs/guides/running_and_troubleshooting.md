@@ -330,7 +330,9 @@ through), so each archive's `README.md` and the written reports of the tests are
   run and of Narratives and Nature Stories in the four layer-depth runs, their summary tables
   and figures, and the tables of the additional tests that read them, as they were before the
   RSA test counted relabelled coefficients equal to the observed one
-  (`docs/reference/statistics.md`, section 6).
+  (`docs/reference/statistics.md`, section 6). They differ from the current files only in
+  p-values, q-values and tie counts, and no count of significant results differs, so the
+  archive is needed only to look up an earlier p-value.
 
 The RSA rule (`compute_spearman_alignment_with_empirical_p_value`) does not track its script, so
 after a change of that script its jobs must be forced: name the output files to recompute and
@@ -638,3 +640,9 @@ place of the earlier estimate of 12 CPU-hours.
 Section 6, "Archived results": `.gitignore` now ignores everything under `results/` except
 Markdown files, so that written documents kept next to the results they describe (the report of
 the model-dependence test, the `README.md` of an archive) are versioned with the project.
+
+### 2026-12-15 09:50 — what the RSA archive is still needed for
+
+Section 6, "Archived results": the entry of the RSA archive now says that its files differ from
+the current ones only in p-values, q-values and tie counts, with no count of significant results
+changed, so it serves only to look up earlier p-values.

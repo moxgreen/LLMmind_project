@@ -7,6 +7,7 @@
 - Similarity-type test uses the shared tie tolerance (refactor)
 - RSA test of Caption Scene and NSD recomputed with the corrected script (bugfix, documentation)
 - Markdown files under `results/` are tracked in git (documentation)
+- Check: the tie correction changes no count of significant results (documentation)
 
 ---
 
@@ -245,3 +246,43 @@ Documentation: `README.md` (repository layout), `docs/guides/running_and_trouble
 - Verified with `git check-ignore -v`: a result table, a file and a Markdown file under a depth
   run's `.snakemake/` and `logs/` are ignored; a Markdown file anywhere else under `results/`
   is not. `git status --untracked-files=all` lists exactly the three files above.
+
+---
+
+## 09:50 — Check: the tie correction changes no count of significant results
+
+Kind: documentation
+
+Every table archived in `results/archive/2026-12-15_rsa_before_tie_correction/` was compared
+with its current version, column by column:
+
+- `tsv_summaries/all_spearman_alignment_scores{,_language}.tsv` of the main run and of the four
+  layer-depth runs: in all 75 (dataset, similarity type) families, Benjamini-Hochberg q-values
+  were recomputed with `benjamini_hochberg()` from the old and the new p-values; the numbers of
+  models with p < 0.05 and with q < 0.05 are identical in every family. Largest change: p
+  +0.0004, q +0.0008, both on Nature Stories;
+- additional tests: `narratives_dependencies/model_level_leave_out.tsv`,
+  `duration_length_controls/model_level_partial_rsa.tsv` (and its `shapes_checks` copy) and the
+  `model_dependence` tables change only in p, q and the Simes, median and maximum p of the
+  summaries, with the same number of values below 0.05 in each column; the other 56 archived
+  tables are byte-identical to the current ones.
+
+Since the correction only raises p-values and a Benjamini-Hochberg q-value cannot fall when a
+p-value rises, equal counts mean that no single test crossed 0.05. The tie count of the
+model-level test on Nature Stories (whole brain, main run) was also recomputed from the
+relabelling stream: 47 tied relabellings in 36 of the 72 tests; the exact comparison counted 24
+(8 bit-identical, 16 rounded up) and missed 23, which reproduces the archived and the current
+`number_of_null_scores_at_least_as_large` of every test.
+
+Documentation: `docs/reference/statistics.md` (section 6, "Ties in the RSA test"),
+`docs/guides/running_and_troubleshooting.md` (section 6, "Archived results").
+
+### Context
+
+- Request: J. Salvalaggio asked which reported numbers have to change after the tie correction,
+  before deciding whether `results/archive/` can be deleted.
+- Files changed: the two documentation pages listed and the changelogs of the day; no code.
+- Verified: scratch scripts (removed afterwards) comparing the archived and current tables and
+  recounting the ties; the manuscript reports RSA results only as counts of significant tests,
+  which all match.
+

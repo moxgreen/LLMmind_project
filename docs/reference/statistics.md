@@ -649,7 +649,9 @@ same relabelling *r*. From it:
 - **null of the counts**: the scores of each relabelling are taken in turn as if observed; each
   model's p-value is the share of its own null scores at least as large, and the models with
   p < 0.05, and with q < 0.05 after BH, are counted. The share of relabellings whose count
-  reaches the observed one is a p-value for the count;
+  reaches the observed one is a p-value for the count. Here a relabelling's p-value is its rank
+  among the model's own *N* null scores divided by *N* (itself included), not (*b* + 1)/(*N* + 1);
+  the two differ by less than 0.0001;
 - **Simes p-value** of the family, the smallest BH q-value: a test of "no model is aligned" that
   stays valid under positive dependence.
 
@@ -657,6 +659,15 @@ The per-model p-values of the families on all stimuli are the published ones; th
 that each equals the p-value of these nulls and stops otherwise. Relabelled RSA coefficients
 equal to the observed one count as at least as large, as in the pipeline (section 6, "Ties in
 the RSA test").
+
+The nulls were also checked against the pipeline directly. The saved nearest-neighbour nulls of
+two Caption Scene language models (all three *k*) and one vision model (*k* = 25), recomputed
+from the embeddings with the configured seed, are equal in all 10,000 relabellings, which
+confirms that every model, *k* and measure of a dataset gets the same permutations. The
+recomputed RSA nulls reproduce the published null mean and SD of all 100 final-layer tests. On
+Narratives without the Shapes tasks, the nearest-neighbour results equal the table of the Shapes
+checks (`results/tests/shapes_checks/nearest_neighbours/`) and the RSA p-values equal those of
+the dependency checks (`results/tests/narratives_dependencies/model_level_leave_out.tsv`).
 
 Spearman similarity, final layer. *r*: median correlation between the null scores of two models;
 "count" columns: observed number of models and, in parentheses, the share of relabellings with at
@@ -704,7 +715,7 @@ least as many:
 
 Every family, with the per-model null means and SDs, is in the test's tables
 ([additional-tests guide](../guides/additional_tests.md), section 10). Numbers from the run of
-2026-12-14 on the main run of 2026-11-25 and the layer-depth runs of 2026-11-27 and 2026-11-30.
+2026-12-15, after the RSA results were recomputed with ties counted.
 
 ## Changes
 
@@ -1032,3 +1043,12 @@ across p = 0.05 or q = 0.05, checked on all 75 RSA families of the main run and 
 runs (q-values recomputed with Benjamini-Hochberg from the old and the new p-values) and on the
 tables of the additional tests. The counts and coefficients that other documents report from
 these results are therefore the same before and after the correction.
+
+### 2026-12-15 10:08 — dependence test: checks of the nulls, count-null p-value
+
+Section 8, "Dependence between the models of a family": new paragraph on how the nulls were
+checked against the pipeline (the shared permutations, the RSA null means and SDs, agreement
+with the Shapes checks and the dependency checks), and a note that the null of the counts uses
+rank/*N* as a relabelling's p-value. These facts were only in the test's written report, which
+was deleted. The table is from the run of 2026-12-15, after the tie correction; its values are
+the same as in the run of 2026-12-14 at the printed precision.

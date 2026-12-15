@@ -140,7 +140,6 @@ git history and may include later human edits.
 | `config/regional_crossover.yaml` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/similarity_type_check.yaml` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `parquet2tsv.sh` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `results/tests/model_dependence/REPORT.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `workflow/Snakefile` | edited | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/additional_tests.smk` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/duration_length_controls/Snakefile` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

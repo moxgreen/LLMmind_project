@@ -9,6 +9,7 @@
 - Written reports kept in `results/` are now saved in git (documentation)
 - Check: no result changes from not significant to significant, or back (documentation)
 - The copy of the results from before the correction is deleted (removal, documentation)
+- The written report of the model-dependence test is deleted (removal, documentation)
 
 ---
 
@@ -118,3 +119,16 @@ as they were before this morning's correction, is deleted. It differed from the 
 only in slightly smaller p-values and changed no count of significant results, so nothing
 reported depends on it. If an old p-value is ever needed, the old results can be rebuilt
 exactly (see the running guide, section 6, "Archived results").
+
+---
+
+## 10:08 — The written report of the model-dependence test is deleted
+
+Kind: removal, documentation
+
+`results/tests/model_dependence/REPORT.md` is gone. Its tables were the test's own result tables
+in another layout, and its explanations were already in the statistics reference (section 8,
+"Dependence between the models of a family") and the additional-tests guide. The few details
+found only in the report, how the test's random relabellings were checked against the main
+results, are now in the statistics reference. For the numbers, read the test's tables in
+`results/tests/model_dependence/`.

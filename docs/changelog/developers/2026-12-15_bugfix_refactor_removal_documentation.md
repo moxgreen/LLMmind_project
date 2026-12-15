@@ -9,6 +9,7 @@
 - Markdown files under `results/` are tracked in git (documentation)
 - Check: the tie correction changes no count of significant results (documentation)
 - RSA archive from before the tie correction deleted (removal, documentation)
+- Written report of the model-dependence test deleted (removal, documentation)
 
 ---
 
@@ -315,3 +316,47 @@ archive kept at present, how to rebuild the old RSA results), `results/tests/mod
   no code.
 - Verified: `grep` over the workflow, configs and documentation finds no reader of
   `results/archive/`; the remaining mentions are in dated changelog and Changes entries.
+
+---
+
+## 10:08 — Written report of the model-dependence test deleted
+
+Kind: removal, documentation
+
+`results/tests/model_dependence/REPORT.md` (1091 lines, written on 2026-12-14 and updated this
+morning) is deleted with `git rm`. Its tables were the test's three TSV files
+(`model_level_model_dependence.tsv`, `summary_model_dependence.tsv`, `null_correlations.tsv`)
+reformatted, and its methods, settings, run time and outputs were already in
+`docs/reference/statistics.md` (section 8, "Dependence between the models of a family") and
+`docs/guides/additional_tests.md` (section 10). What was only in the report moves to
+`statistics.md`, section 8:
+
+- the checks of the nulls: the saved nearest-neighbour nulls of three Caption Scene models,
+  recomputed with the seed, equal in all 10,000 relabellings; the recomputed RSA nulls
+  reproducing the published null mean and SD of the 100 final-layer tests; the results without
+  Shapes equal to the `shapes_checks` and `narratives_dependencies` tables;
+- the null of the counts uses rank/*N* as a relabelling's p-value, not (*b* + 1)/(*N* + 1).
+
+The sentence giving the date of the table's numbers now says 2026-12-15; the table itself was
+checked against the current `summary_model_dependence.tsv` and `null_correlations.tsv` and is
+unchanged. Not carried over: the report's notes on the session that produced it (two deviations
+from the request: the test lives in `workflow/additional_tests/model_dependence/` instead of a
+top-level `dependence_check/` folder, and two helpers moved into shared libraries), its git
+state, and its count of RSA ties on Nature Stories ("19 in all, of which the pipeline counted
+5"), which was wrong: the 19 are the tests with a missed tie; there are 47 ties in 36 tests, of
+which the exact comparison counted 24 (entry of 09:50).
+
+Documentation: `docs/reference/statistics.md`, `docs/guides/running_and_troubleshooting.md`
+(section 6: only an archive's `README.md` is named as a versioned Markdown file under
+`results/`), `docs/AI_USAGE.md` (row removed).
+
+### Context
+
+- Request: J. Salvalaggio asked to bring the report into line with the rest of the
+  documentation, check that everything in it that still matters is found elsewhere, and delete
+  it if safe.
+- Files changed: the documentation listed, the changelogs of the day; no code.
+- Verified: section by section against `statistics.md` and the guide; the final-layer table of
+  `statistics.md` compared with the current summary and correlation tables; no rule, script or
+  living document refers to `REPORT.md`; the project's Snakemake dry run of
+  `workflow/additional_tests/model_dependence/Snakefile` has nothing to do.

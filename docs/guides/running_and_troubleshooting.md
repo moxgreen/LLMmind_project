@@ -324,7 +324,7 @@ correction, named with the date and the reason. Inside, a `README.md` says what 
 back, `SHA256SUMS` lists their checksums, and `results/` holds the files with the paths they had
 in the project. No rule reads or writes this folder. Like the rest of `results/`, the archived
 files are not tracked in git; only Markdown files are (`.gitignore` lets `*.md` under `results/`
-through), so each archive's `README.md` and the written reports of the tests are versioned.
+through), so each archive's `README.md` is versioned.
 
 No archive is kept at present. The RSA results from before the tie correction
 (`docs/reference/statistics.md`, section 6) differed from the current ones only in p-values,
@@ -651,3 +651,9 @@ Section 6, "Archived results": the archive `results/archive/2026-12-15_rsa_befor
 was deleted after the check of 09:50 showed that no count of significant results depends on it.
 The section keeps the convention for future archives, states that none is kept at present, and
 says how to rebuild the old RSA results.
+
+### 2026-12-15 10:08 — no written test reports under `results/`
+
+Section 6, "Archived results": the written report of the model-dependence test was deleted, so
+the sentence on which Markdown files under `results/` are versioned now names only an
+archive's `README.md`.

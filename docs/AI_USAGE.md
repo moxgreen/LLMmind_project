@@ -131,7 +131,7 @@ git history and may include later human edits.
 | `docs/reference/workflow_implementation.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `llmmind_paper_temp/CHANGELOG_jonas.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `llmmind_paper_temp/notes/INDICE-risolto.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `.gitignore` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) * | not yet reviewed |
+| `.gitignore` | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `config/layer_depth.yaml` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/config.yaml` | edited | 2026-11-30 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/duration_length_controls.yaml` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

@@ -6,6 +6,7 @@
 - Duration and length test counts them too (bugfix, documentation)
 - Similarity-type test uses the shared tie tolerance (refactor)
 - RSA test of Caption Scene and NSD recomputed with the corrected script (bugfix, documentation)
+- Markdown files under `results/` are tracked in git (documentation)
 
 ---
 
@@ -217,3 +218,30 @@ Documentation: `docs/reference/statistics.md`, `docs/guides/running_and_troubles
 - Files changed: the documentation pages listed and the changelogs of the day; no code.
 - Verified: every recomputed file compared with its archived copy, column by column; final dry
   runs of the main workflow and of the additional tests.
+
+---
+
+## 09:15 — Markdown files under `results/` are tracked in git
+
+Kind: documentation
+
+`.gitignore`: the rule `results/` is replaced by `results/**`, `!results/**/` and
+`!results/**/*.md`, placed above `.snakemake/` and `logs/` so that those two still hide
+everything inside the working folders of the layer-depth runs. Git cannot re-include a file
+below an ignored directory, hence the directories are re-included and their contents ignored
+file by file. Three files become tracked: `results/tests/model_dependence/REPORT.md`,
+`results/archive/2026-12-15_rsa_before_tie_correction/README.md` and the archived report of
+2026-12-14 in the same archive. `SHA256SUMS` (870 kB, generated) and all result files stay
+untracked. `git status` still takes 0.2 s.
+
+Documentation: `README.md` (repository layout), `docs/guides/running_and_troubleshooting.md`
+(section 6), `docs/AI_USAGE.md`.
+
+### Context
+
+- Request: I. Molineris asked to bring written documents such as `REPORT.md` into git even
+  though they are under `results/`.
+- Files changed: `.gitignore`, the documentation pages listed, the changelogs of the day.
+- Verified with `git check-ignore -v`: a result table, a file and a Markdown file under a depth
+  run's `.snakemake/` and `logs/` are ignored; a Markdown file anywhere else under `results/`
+  is not. `git status --untracked-files=all` lists exactly the three files above.

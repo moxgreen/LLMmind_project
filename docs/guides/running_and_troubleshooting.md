@@ -322,7 +322,9 @@ bf16). Before adding a model, check its `config.json` for `num_experts`, `num_lo
 `results/archive/` keeps results that a correction replaced, one folder per correction, named
 with the date and the reason. Inside, a `README.md` says what the files are and how to put them
 back, `SHA256SUMS` lists their checksums, and `results/` holds the files with the paths they had
-in the project. No rule reads or writes this folder.
+in the project. No rule reads or writes this folder. Like the rest of `results/`, the archived
+files are not tracked in git; only Markdown files are (`.gitignore` lets `*.md` under `results/`
+through), so each archive's `README.md` and the written reports of the tests are versioned.
 
 - `2026-12-15_rsa_before_tie_correction/`: the RSA outputs of all four datasets in the main
   run and of Narratives and Nature Stories in the four layer-depth runs, their summary tables
@@ -630,3 +632,9 @@ Section 6, "Archived results": the archive of the tie correction now also holds 
 Caption Scene and NSD, which were recomputed after the story datasets. The note on forcing the
 RSA rule gives the measured running time and the advice to run its jobs on one thread each, in
 place of the earlier estimate of 12 CPU-hours.
+
+### 2026-12-15 09:15 — Markdown files under `results/` are tracked in git
+
+Section 6, "Archived results": `.gitignore` now ignores everything under `results/` except
+Markdown files, so that written documents kept next to the results they describe (the report of
+the model-dependence test, the `README.md` of an archive) are versioned with the project.

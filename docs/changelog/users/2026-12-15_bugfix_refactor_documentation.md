@@ -6,6 +6,7 @@
 - The duration and length test counts them too (bugfix, documentation)
 - Tidying in the similarity-type test (refactor)
 - RSA p-values of Caption Scene and NSD recomputed (bugfix, documentation)
+- Written reports kept in `results/` are now saved in git (documentation)
 
 ---
 
@@ -79,3 +80,15 @@ kept in `results/archive/2026-12-15_rsa_before_tie_correction/`.
 
 If you need to run the RSA step again: it is fastest with one thread per job (set
 `OMP_NUM_THREADS=1`) and many jobs side by side; see the running guide, section 6.
+
+---
+
+## 09:15 — Written reports kept in `results/` are now saved in git
+
+Kind: documentation
+
+The results folder is not saved in git, because it is large and can be rebuilt. Written
+documents that live there, such as the report of the model-dependence test and the note that
+explains an archive, are now an exception: any Markdown file (`.md`) under `results/` is saved
+with the project and keeps its history. To have a new report versioned, write it as a `.md`
+file; nothing else is needed.

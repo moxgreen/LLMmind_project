@@ -1,10 +1,13 @@
 parquet2tsv.sh
 run_additional_test.sh
 run_snakemake_workflow.sh
+# results are not tracked, except the written documents in them (reports, READMEs)
+results/**
+!results/**/
+!results/**/*.md
 .snakemake/
 logs/
 resources/
-results/
 workflow/envs/LLMmind_project/
 __pycache__/
 llmmind_paper_temp/

@@ -115,7 +115,8 @@ resources/                  Inputs — not tracked in git
   atlases/                  Downloaded brain parcellation atlases and MNI template
   datasets/                 Raw dataset inputs (fMRI + stimuli)
   models/                   Downloaded pretrained model weights
-results/                    Pipeline outputs — not tracked in git
+results/                    Pipeline outputs — not tracked in git, except the
+                             written documents in them (`*.md`: reports, READMEs)
 docs/
   guides/                   How to run the pipeline and fix failed runs
   reference/                How the study and the workflow work: study overview, fMRI processing, stimuli,

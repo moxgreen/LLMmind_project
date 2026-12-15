@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
@@ -13,6 +13,11 @@ from libraries.parquet_io import read_parquet
 
 # largest difference allowed between a recomputed and a published RSA coefficient
 PUBLISHED_TOLERANCE = 1e-5
+
+# a relabelled RSA coefficient this close to the observed one is equal to it up to rounding
+# (about 1e-16) and counts as at least as large; two different coefficients differ by far
+# more (at least 3e-9 for the per-concept coefficients of 1000 stimuli)
+RSA_TIE_TOLERANCE = 1e-12
 
 def similarity_matrix(embedding_matrix, similarity_type):
     normalised = normalize_fn_for_similarity_type(similarity_type)(embedding_matrix)

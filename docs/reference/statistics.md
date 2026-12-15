@@ -154,7 +154,8 @@ from the **Spearman similarity** type of section 1, which compares two stimuli w
   *n* − 1 concepts in the brain and in the model;
 - **null:** the model's concept labels are permuted *N* times, with all permutations drawn from
   one `default_rng(random_seed)` stream, and ρ is recomputed;
-- **p-value:** upper tail, (*b* + 1)/(*N* + 1) as in section 3;
+- **p-value:** upper tail, (*b* + 1)/(*N* + 1) as in section 3, a relabelled ρ equal to the
+  observed one counting towards *b* (see "Ties in the RSA test" below);
 - **null mean and null SD:** the mean and SD of the *N* relabelled model-level coefficients
   (`empirical_null_mean_spearman_coefficient`,
   `empirical_null_standard_deviation_spearman_coefficient`).
@@ -167,6 +168,22 @@ permutation of the centred ranks of another row, with expectation 0 again. The s
 agree within the Monte Carlo error of *N* = 10,000 relabellings (SD/√*N*): over all datasets,
 similarity types and models, |null mean| ≤ 3.4e-4 for Caption Scene, ≤ 1.2e-4 for NSD and
 ≤ 3.7e-3 for Narratives and Nature Stories, whose null SD is about 0.15.
+
+**Ties in the RSA test.** With few values ρ takes few distinct values, so a relabelling can
+give exactly the observed ρ: at model level on Nature Stories (55 pairs of stories; in the
+main run 86 such relabellings in 65 of the 144 tests of the three similarity types and the two
+brain regions, at most 5 in one test), and at concept level on both story datasets, where a
+concept has 10 or 17 values and most tests have such relabellings. No model-level tie occurs on
+Narratives with all 18 tasks (153 pairs). Two equal coefficients are sums taken in a different
+order and differ by about 10⁻¹⁶ in either direction, so the script counts a relabelled
+coefficient as at least as large when it is not more than `RSA_TIE_TOLERANCE` = 10⁻¹² below the
+observed one (`workflow/libraries/relabelled_rsa.py`; the additional tests
+`narratives_dependencies`, `model_dependence` and `duration_length_controls` use the same
+constant). Two different
+coefficients of *m* values differ by at least 0.25/(*m*(*m*² − 1)/12): 1.8 × 10⁻⁵ for 55 pairs,
+3 × 10⁻⁹ for the 999 values of a concept of the 1000-stimulus datasets, so the tolerance never
+joins two different values there. With the 499,500 pairs of a 1000-stimulus dataset the
+model-level coefficient is continuous in practice and the tolerance changes nothing.
 
 It runs once per similarity type, so with the `spearman` similarity it is a Spearman correlation
 between two Spearman similarity structures: the first compares stimuli, the second compares the
@@ -603,6 +620,86 @@ seed per model and the whole cortex only; more seeds, the visual and language re
 controls on caption length and simple image properties would show how stable the random level is
 and which stimulus properties produce it.
 
+### Dependence between the models of a family
+
+Within one Benjamini-Hochberg family every model is tested against the same brain matrix with the
+same 10,000 relabellings (section 2: one stream, shared by the models, the similarity types, the
+*k* and the two measures of a dataset), and the models resemble one another. Their tests are
+therefore dependent: a count such as "24 of 24 models" is not 24 independent confirmations. The
+additional test `model_dependence` measures this for every family of the Spearman similarity
+(whole cortex): the main run, Narratives without the two Shapes tasks, and each depth of the
+layer-depth test.
+
+For each family it builds the table of null scores, relabellings × models: the sums of common
+neighbours saved by the main workflow, or the RSA coefficients, which the workflow does not save
+and which are recomputed with the same stream. Row *r* holds what every model scores under the
+same relabelling *r*. From it:
+
+- **correlation between models**: the Pearson correlation, over the relabellings, between the null
+  scores of each pair of models;
+- **one test per family**: the median (and the mean) of the models' observed scores against the
+  same statistic in each relabelling, with the pipeline's upper-tail p-value (section 2). It uses
+  the family once, whatever the dependence;
+- **null of the counts**: the scores of each relabelling are taken in turn as if observed; each
+  model's p-value is the share of its own null scores at least as large, and the models with
+  p < 0.05, and with q < 0.05 after BH, are counted. The share of relabellings whose count
+  reaches the observed one is a p-value for the count;
+- **Simes p-value** of the family, the smallest BH q-value: a test of "no model is aligned" that
+  stays valid under positive dependence.
+
+The per-model p-values of the families on all stimuli are the published ones; the test checks
+that each equals the p-value of these nulls and stops otherwise. Relabelled RSA coefficients
+equal to the observed one count as at least as large, as in the pipeline (section 6, "Ties in
+the RSA test").
+
+Spearman similarity, final layer. *r*: median correlation between the null scores of two models;
+"count" columns: observed number of models and, in parentheses, the share of relabellings with at
+least as many:
+
+| Family | Models | *r* (range) | Median score: p | Mean score: p | p < 0.05 | q < 0.05 | Simes p |
+|---|---|---|---|---|---|---|---|
+| Caption Scene, neighbours *k* = 5 | 38 | 0.34 (0.09–0.84) | 0.023 | 0.012 | 12 (0.031) | 0 | 0.13 |
+| Caption Scene, neighbours *k* = 25 | 38 | 0.39 (0.11–0.88) | 0.0001 | 0.0001 | 38 (0) | 38 (0) | 0.0003 |
+| Caption Scene, neighbours *k* = 125 | 38 | 0.33 (0.04–0.96) | 0.0001 | 0.0001 | 38 (0) | 38 (0) | 0.0001 |
+| Caption Scene, RSA | 38 | 0.23 (−0.15–0.97) | 0.059 | 0.052 | 9 (0.058) | 2 (0.021) | 0.011 |
+| NSD, neighbours *k* = 5 | 14 | 0.50 (0.38–0.77) | 0.64 | 0.58 | 0 | 0 | 0.93 |
+| NSD, neighbours *k* = 25 | 14 | 0.64 (0.55–0.82) | 0.40 | 0.38 | 0 | 0 | 0.53 |
+| NSD, neighbours *k* = 125 | 14 | 0.49 (0.34–0.82) | 0.39 | 0.45 | 0 | 0 | 0.76 |
+| NSD, RSA | 14 | 0.23 (0.01–0.80) | 0.021 | 0.076 | 4 (0.042) | 0 | 0.12 |
+| Narratives, neighbours *k* = 5 | 24 | 0.72 (0.28–0.98) | 0.0007 | 0.0006 | 23 (0.0017) | 23 (0.0016) | 0.0024 |
+| Narratives without Shapes, neighbours *k* = 5 | 24 | 0.71 (0.26–0.99) | 0.011 | 0.0092 | 17 (0.014) | 14 (0.012) | 0.026 |
+| Narratives, RSA | 24 | 0.90 (0.52–1.00) | 0.0004 | 0.0004 | 24 (0.0069) | 24 (0.0069) | 0.0007 |
+| Narratives without Shapes, RSA | 24 | 0.71 (0.15–1.00) | 0.080 | 0.068 | 7 (0.062) | 0 | 0.11 |
+| Nature Stories, neighbours *k* = 3 | 24 | 0.62 (0.09–0.94) | 0.021 | 0.0081 | 12 (0.012) | 3 (0.013) | 0.0048 |
+| Nature Stories, RSA | 24 | 0.80 (0.18–0.99) | 0.12 | 0.11 | 7 (0.064) | 1 (0.026) | 0.012 |
+
+- **The models are strongly dependent.** Among the language models the median correlation is
+  0.62–0.90 (0.65–0.77 on Caption Scene); among the vision models 0.22–0.64; between a language
+  and a vision model on Caption Scene 0.12–0.28. The whole table of null scores of a family is
+  close to one test repeated, more so for the story datasets and for the RSA.
+- **Under the null the counts are all-or-nothing.** At least one model has p < 0.05 in 14–49% of
+  the relabellings, but at least one has q < 0.05 in only 1.9–4.2%: BH keeps its level under this
+  dependence. When a relabelling is significant for one model it is often significant for many:
+  on Narratives all 24 RSA tests have q < 0.05 in 0.69% of the relabellings, far more often than
+  24 independent tests would.
+- **One test per family gives the evidence without the count.** The median score is above its null
+  for the Caption Scene neighbours at *k* = 25 and 125 (p = 0.0001, the smallest possible), the
+  Narratives neighbours (p = 0.0007; 0.011 without Shapes), the Nature Stories neighbours
+  (p = 0.021) and the Narratives RSA (p = 0.0004; 0.080 without Shapes). It is not for the Caption
+  Scene RSA (0.059), the Nature Stories RSA (0.12) or the NSD neighbours; for the NSD RSA the
+  median (0.021) and the mean (0.076) disagree and no model has q < 0.05.
+- **Without the Shapes tasks** the 14 Narratives models with q < 0.05 (17 with p < 0.05) are
+  reached by 1.2% (1.4%) of the relabellings; every model's enrichment falls by 0.08–0.24
+  (median 1.57 to 1.37).
+- **Intermediate depths** (0.25, 0.50, 0.67, 0.75; language models): the median-score test of the
+  neighbours gives p = 0.0003–0.0004 on Narratives and 0.0025–0.010 on Nature Stories; of the RSA,
+  0.0002–0.0006 on Narratives and 0.042–0.079 on Nature Stories. The correlations between models
+  are as high as at the final layer (medians 0.68–0.80 for the neighbours, 0.78–0.94 for the RSA).
+
+Every family, with the per-model null means and SDs, is in the test's tables
+([additional-tests guide](../guides/additional_tests.md), section 10). Numbers from the run of
+2026-12-14 on the main run of 2026-11-25 and the layer-depth runs of 2026-11-27 and 2026-11-30.
+
 ## Changes
 
 Changes to the methods described above, oldest first. Each entry gives when the change happened,
@@ -868,3 +965,40 @@ alignment of Narratives does not survive the control; the closing summary says s
 
 Section 8: new subsection on the additional test `untrained_models`, which runs the Caption Scene
 model-level test on four models with random weights beside their trained versions.
+
+### 2026-12-14 19:20 — dependence between the models of a family
+
+Section 8: new subsection on the additional test `model_dependence`: the correlations between the
+models' null scores over the shared relabellings, one test per family (median and mean score), the
+null of the numbers of significant models and the Simes p-value, for every family of the Spearman
+similarity.
+
+### 2026-12-15 06:30 — ties in the RSA test
+
+Section 6: new paragraph "Ties in the RSA test". Until this date the RSA script compared the
+relabelled and the observed coefficient exactly, so a relabelling whose coefficient equals the
+observed one was counted or not according to floating-point rounding, although the p-value is
+defined with ties included. It now counts them (tolerance 10⁻¹²). The RSA test of Narratives and
+Nature Stories was recomputed in the main run and in the four runs of the layer-depth test;
+coefficients, null means and null SDs are unchanged. Model level: only Nature Stories p-values
+changed, in 27 of the 144 tests of the main run and 118 of the 576 of the depth runs, by at
+most 0.0004; in none of the 30 Benjamini-Hochberg families (5 runs × 2 regions × 3 similarity
+types) did the number of models with p < 0.05 or q < 0.05 change. Concept level: most p-values
+of both datasets rose, by up to 0.016 on Nature Stories and 0.006 on Narratives (main run:
+1489 of 1584 and 1959 of 2592 tests). The RSA test of Caption Scene and NSD was not recomputed:
+at model level their coefficients cannot tie in practice (the `model_dependence` test confirms
+that the published Spearman-similarity p-values equal those of the recomputed null); at concept
+level a few p-values may be 0.0001 too small. Section 8, dependence between the models of a
+family: the test now requires the published RSA p-values to equal the recomputed ones; of its
+numbers only p-values of Nature Stories RSA moved (the table of that subsection is unchanged at
+the digits shown). The files as they were are in
+`results/archive/2026-12-15_rsa_before_tie_correction/`.
+
+### 2026-12-15 06:40 — ties in the duration and length test
+
+Section 6, "Ties in the RSA test": the duration and length test now counts relabelled
+coefficients equal to the observed one with the same constant (one of its four comparisons
+already did). Only the p-values of the association between a model's geometry and story
+duration moved: 31 of 144 by at most 0.0003 on the two story datasets, 5 of 72 by 0.0001 on
+Narratives without the Shapes tasks. No count of models with p < 0.05 or q < 0.05 changed and
+no number of section 8 ("Duration and length") changed.

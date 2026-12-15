@@ -1,5 +1,5 @@
-# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -12,6 +12,7 @@ from libraries.compute_statistics import (
 )
 from libraries.parquet_io import read_parquet
 from libraries.relabelled_rsa import (
+    RSA_TIE_TOLERANCE, 
     brain_matrix,
     draw_permutations,
     read_published_spearman,
@@ -50,7 +51,11 @@ def log_distance_ranks(values, rows, columns):
     return unit_ranks(-np.abs(np.subtract.outer(log_values, log_values))[rows, columns])
 
 def p_value(null, observed):
-    return empirical_upper_tail_p_value((null >= observed).sum(), len(null))
+    # a null value equal to the observed one up to rounding counts as at least as large
+    return empirical_upper_tail_p_value(
+        (null >= observed - RSA_TIE_TOLERANCE).sum(), 
+        len(null), 
+    )
 
 def analyse(
     dataset, 
@@ -210,7 +215,7 @@ def mean_isc_associations(dataset, table, args):
                 "dataset": dataset,
                 "property": name,
                 "rho": observed,
-                "p": p_value(np.abs(null), abs(observed) - 1e-12),
+                "p": p_value(np.abs(null), abs(observed)),
             }
         )
 

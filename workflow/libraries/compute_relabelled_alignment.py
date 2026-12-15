@@ -153,7 +153,9 @@ def total_common_neighbours_and_null(
 ):
     # the number of common neighbours summed over `concepts`, and the same sum in every relabelling
     # of the model: the neighbours of the fixed side (one row of the matrix per concept) and of
-    # the model are both taken among `concepts`
+    # the model are both taken among `concepts`, directly at this k. The pipeline takes them at
+    # the dataset's largest k and cuts them, which gives other neighbours where similarities tie
+    # (the duplicated Caption Scene captions), so this reproduces it only for a dataset's largest k
     fixed_neighbours, _ = compute_blockwise_topk_from_embeddings(
         fixed_embedding_matrix, 
         number_of_neighbours, 

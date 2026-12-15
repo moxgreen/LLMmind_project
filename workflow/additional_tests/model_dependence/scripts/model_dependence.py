@@ -1,7 +1,6 @@
 # written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
-from itertools import combinations_with_replacement
 
 import numpy as np
 import pandas as pd
@@ -15,6 +14,7 @@ from libraries.compute_statistics import (
 from libraries.parquet_io import read_parquet
 from libraries.relabelled_rsa import (
     PUBLISHED_TOLERANCE, 
+    RSA_TIE_TOLERANCE, 
     brain_matrix, 
     draw_permutations, 
     pair_ranks, 
@@ -27,10 +27,6 @@ from libraries.summarise_model_level import summarise_model_level
 
 # the level below which a test counts as significant, as in the summary tables
 SIGNIFICANCE_LEVEL = 0.05
-
-# two RSA coefficients closer than this are equal up to rounding: far above the rounding
-# error, far below the smallest difference between two coefficients of the story datasets
-RSA_TIE_TOLERANCE = 1e-9
 
 NEAREST_NEIGHBOURS = "nearest_neighbours"
 RSA = "rsa"
@@ -48,22 +44,17 @@ def upper_tail_p_values(observed, null, tolerance):
     )
 
 def published_p_values(family, published, label):
-    # the published p-values, checked against the null. A null coefficient equal to the
-    # observed one up to rounding falls on either side of it in the pipeline, so a published
-    # p-value must lie between the p-values without and with such ties; sums of common
-    # neighbours are integers, their tolerance is 0 and the two are the same
-    bounds = [
-        upper_tail_p_values(family["observed"], family["null"], tolerance)
-        for tolerance in [-family["tie_tolerance"], family["tie_tolerance"]]
-    ]
-    outside = (
-        (published < bounds[0] - PUBLISHED_TOLERANCE)
-        | (published > bounds[1] + PUBLISHED_TOLERANCE)
+    # the published p-values, which must be those of the recomputed null
+    recomputed = upper_tail_p_values(
+        family["observed"], 
+        family["null"], 
+        family["tie_tolerance"], 
     )
+    different = np.abs(published - recomputed) > PUBLISHED_TOLERANCE
 
-    if outside.any():
+    if different.any():
         raise ValueError(
-            f"{label}: {outside.sum()} published p-values are not those of the "
+            f"{label}: {different.sum()} published p-values are not those of the "
             "recomputed null"
         )
 
@@ -143,17 +134,17 @@ def relabelled_rsa_coefficients(brain, model_ranks, permutations, rows, columns)
     # the RSA coefficient of every model in every relabelling of its units (relabellings x
     # models). Relabelling the brain with the inverse of a permutation gives the coefficient
     # of the model relabelled with that permutation, so each relabelling is done once for
-    # all models; the matrices are symmetric with an empty diagonal, so the sum over the
-    # whole matrix counts every pair twice
+    # all models: the brain matrix is relabelled and its pairs are read again in the order
+    # of the models' pairs
     size = permutations.shape[1]
     brain_square = to_square(brain, size, rows, columns)
-    model_squares = np.column_stack(
-        [to_square(ranks, size, rows, columns).ravel() for ranks in model_ranks]
-    )
+    is_pair = np.zeros((size, size), dtype = bool)
+    is_pair[rows, columns] = True
+    model_ranks = np.stack(model_ranks)
     null = np.empty((len(permutations), len(model_ranks)))
 
     for shuffle_i, inverse in enumerate(np.argsort(permutations, axis = 1)):
-        null[shuffle_i] = brain_square[inverse][:, inverse].ravel() @ model_squares/2
+        null[shuffle_i] = model_ranks @ brain_square[inverse][:, inverse][is_pair]
 
     return null
 
@@ -310,32 +301,27 @@ def summary_row(family, model_level):
 
 def null_correlations(family, args):
     # Pearson correlation between the null scores of two models over the relabellings: its
-    # median and range over the pairs of models, by the pair's stimulus types
-    correlations = np.corrcoef(family["null"], rowvar = False)
-    stimuli_types = np.asarray(args.stimuli_types)
-    rows, columns = np.triu_indices(len(stimuli_types), k = 1)
-    results = []
+    # median and range over the pairs of models, by the pair's stimulus types and, when the
+    # family has more than one type, over all pairs
+    rows, columns = np.triu_indices(len(args.stimuli_types), k = 1)
+    stimuli_types = np.asarray(args.stimuli_types)[np.stack([rows, columns])]
+    stimuli_types.sort(axis = 0)
+    pairs = pd.DataFrame(
+        {
+            "stimuli_types": pd.Series(stimuli_types[0]) + "-" + stimuli_types[1], 
+            "correlation": np.corrcoef(family["null"], rowvar = False)[rows, columns], 
+        }
+    )
 
-    for first, second in combinations_with_replacement(
-        dict.fromkeys(args.stimuli_types), 
-        2, 
-    ):
-        selected = (
-            ((stimuli_types[rows] == first) & (stimuli_types[columns] == second))
-            | ((stimuli_types[rows] == second) & (stimuli_types[columns] == first))
-        )
-        values = correlations[rows[selected], columns[selected]]
-        results.append(
-            {
-                "stimuli_types": f"{first}-{second}", 
-                "pairs": len(values), 
-                "median_correlation": np.median(values), 
-                "minimum_correlation": values.min(), 
-                "maximum_correlation": values.max(), 
-            }
-        )
+    if pairs["stimuli_types"].nunique() > 1:
+        pairs = pd.concat([pairs, pairs.assign(stimuli_types = "all")])
 
-    return pd.DataFrame(results)
+    return pairs.groupby("stimuli_types", sort = False)["correlation"].agg(
+        pairs = "size", 
+        median_correlation = "median", 
+        minimum_correlation = "min", 
+        maximum_correlation = "max", 
+    ).reset_index()
 
 def main():
     parser = argparse.ArgumentParser()

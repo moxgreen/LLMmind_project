@@ -1,5 +1,5 @@
-# edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-20, see docs/changelog/developers/ for details
+# edited with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from libraries.compute_similarity import (
 )
 from libraries.compute_statistics import empirical_upper_tail_p_value
 from libraries.parquet_io import read_parquet
+from libraries.relabelled_rsa import RSA_TIE_TOLERANCE
 from libraries.validate_data import validate_similarity_dataframe
 
 def compute_similarity_dataframe(embedding_matrix, concepts, normalize_fn):
@@ -189,7 +190,9 @@ def main():
         )
         model_null_sum += model_coefficient
         model_null_sum_of_squares += model_coefficient**2
-        model_exceedances += model_coefficient >= observed_model_coefficient
+        model_exceedances += (
+            model_coefficient >= observed_model_coefficient - RSA_TIE_TOLERANCE
+        )
 
         relabelled_concept_rank = model_concept_rank[
             np.ix_(permutation, permutation)
@@ -205,7 +208,9 @@ def main():
         )
         concept_null_sum += concept_coefficients
         concept_null_sum_of_squares += concept_coefficients**2
-        concept_exceedances += concept_coefficients >= observed_concept_coefficients
+        concept_exceedances += (
+            concept_coefficients >= observed_concept_coefficients - RSA_TIE_TOLERANCE
+        )
 
         if (
             shuffle_i == 0

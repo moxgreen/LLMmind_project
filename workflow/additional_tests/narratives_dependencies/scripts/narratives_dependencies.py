@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
 from itertools import permutations, product
 
@@ -12,6 +12,7 @@ from libraries.compute_statistics import (
     empirical_upper_tail_p_value,
 )
 from libraries.relabelled_rsa import (
+    RSA_TIE_TOLERANCE, 
     draw_permutations,
     pair_ranks,
     read_published_spearman,
@@ -50,7 +51,7 @@ def test_units(matrices, kept, stream, args):
             )
             p_values.append(
                 empirical_upper_tail_p_value(
-                    (null >= coefficients[-1]).sum(),
+                    (null >= coefficients[-1] - RSA_TIE_TOLERANCE).sum(),
                     len(stream),
                 )
             )
@@ -229,7 +230,7 @@ def restricted_tests(units, matrices, blocks, full, published, args):
                     rows,
                     columns,
                 )
-                exceeds = null >= full[similarity_type, model] - 1e-12
+                exceeds = null >= full[similarity_type, model] - RSA_TIE_TOLERANCE
                 # the identity is in the set, so the exact p-value is the share at least as large
                 p_values.append(exceeds.mean())
                 diagnostics.append(

@@ -254,8 +254,9 @@ the coefficients across similarity types. The statistic and its null are in
 - **`compute_spearman_alignment_with_empirical_p_value.py`** builds the full brain and (clipped)
   model similarity matrices on the shared stimuli, computes the model-level and stimulus-level
   RSA coefficients, and relabels the model side to obtain, at both levels, the null mean, the
-  null standard deviation and the upper-tail empirical p-value. It stops if one side's
-  similarities have constant ranks.
+  null standard deviation and the upper-tail empirical p-value, counting relabelled coefficients
+  equal to the observed one up to rounding ([`statistics.md`](statistics.md), section 6). It
+  stops if one side's similarities have constant ranks.
 - **`aggregate_all_spearman_outputs.py`** gathers the model-level results over datasets, models,
   stimulus types and similarity types into one long table (one row per statistic) with the
   observed coefficients, the null statistics and the uncorrected empirical p-values.
@@ -481,7 +482,9 @@ for brain, model and model-model comparisons.
   similarity matrices read as the RSA rule reads them, rank transforms (`pair_ranks()` for the
   pairs of a subset of units), relabelled coefficients,
   the permutation stream, and a check that every recomputed coefficient matches the published one
-  within 1e-5.
+  within 1e-5. It also defines `RSA_TIE_TOLERANCE`, the distance below the observed coefficient
+  within which a relabelled coefficient counts as equal to it, which the RSA rule's script
+  and the duration and length test import as well.
 - **`path_metadata.py`**: parses dataset, model, stimulus type, similarity type and k from output
   paths and pairs observed with relabelled results.
 - **`parquet_io.py`**: `read_parquet()`, which reads every Parquet table through a pyarrow
@@ -560,3 +563,17 @@ Additional tests: new entry for `narratives_block_neighbours`.
 
 Additional tests: new entry for `untrained_models`; `encode_brain_nearest_neighbours()` moved
 from the pipeline's relabelling script into `workflow/libraries/compute_relabelled_alignment.py`.
+
+### 2026-12-14 19:20 — model-dependence test
+
+Additional tests: new entry for `model_dependence`. Shared libraries:
+`total_common_neighbours_and_null()` added to `compute_relabelled_alignment.py` (taken from the
+Shapes checks' nearest-neighbour script, which now calls it) and `pair_ranks()` moved from the
+dependency script to `relabelled_rsa.py`.
+
+### 2026-12-15 06:30 — ties in the RSA test
+
+Section 7 and the shared libraries: `compute_spearman_alignment_with_empirical_p_value.py` now
+counts a relabelled coefficient within `RSA_TIE_TOLERANCE` (new constant of `relabelled_rsa.py`)
+below the observed one as at least as large, at model and concept level; before, the comparison
+was exact and such ties were counted or not according to rounding.

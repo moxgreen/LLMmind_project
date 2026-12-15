@@ -99,7 +99,7 @@ its whole dataset:
   `write_nature_stories_parcel_manifest`, `write_nature_stories_isc_manifest`,
   `write_nsd_parcel_manifest`, `write_nsd_isc_manifest`;
 - the summary tables: `aggregate_all_p_value_outputs`, `aggregate_all_llm_llm_p_value_outputs`,
-  `aggregate_all_spearman_alignment_scores`.
+  `aggregate_all_spearman_alignment_scores`, `summarise_alignment_scores`.
 
 The `write_*_manifest` rules also have a `data` param listing the values their helpers read
 (for example `NARRATIVES_TASK_GROUPS`, built from the `narratives:` config section,
@@ -316,6 +316,23 @@ bf16). Before adding a model, check its `config.json` for `num_experts`, `num_lo
   schedules no new jobs.
 - **"Requested k neighbours, but only n candidates"**: a dataset's `number_of_neighbours` must be
   smaller than its number of included stimuli (about 1,000 for `nsd_data` and `caption_scene`).
+
+### Archived results
+
+`results/archive/` keeps results that a correction replaced, one folder per correction, named
+with the date and the reason. Inside, a `README.md` says what the files are and how to put them
+back, `SHA256SUMS` lists their checksums, and `results/` holds the files with the paths they had
+in the project. No rule reads or writes this folder.
+
+- `2026-12-15_rsa_before_tie_correction/`: the RSA outputs of Narratives and Nature Stories
+  (main run and the four layer-depth runs), their summary tables and figures, and the tables of
+  the additional tests that read them, as they were before the RSA test counted relabelled
+  coefficients equal to the observed one (`docs/reference/statistics.md`, section 6).
+
+The RSA rule (`compute_spearman_alignment_with_empirical_p_value`) does not track its script, so
+after a change of that script its jobs must be forced: name the output files to recompute and
+add `-f`, or use `--forcerun` with the rule's name to recompute all of them (about 12
+CPU-hours).
 
 ### Leftover outputs from older versions
 
@@ -591,3 +608,14 @@ other change.
 
 "Leftover outputs from older versions": the old layer-depth directories and the combined table
 directly in `results/tests/` are listed, with how to move them into `results/tests/layer_depth/`.
+
+### 2026-12-14 19:05 — rules that track their code
+
+Section 2: `summarise_alignment_scores` added to the rules whose `code` parameter reruns them
+when their script or a library it imports changes; the rule had the parameter but was not listed.
+
+### 2026-12-15 06:30 — archived results
+
+Section 6: new subsection "Archived results" on `results/archive/`, created
+when the RSA test of Narratives and Nature Stories was recomputed after the tie correction, and
+on forcing the RSA rule, which does not track its script.

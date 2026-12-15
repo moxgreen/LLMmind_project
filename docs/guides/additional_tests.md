@@ -525,14 +525,13 @@ run and of the layer-depth test, so both must have run.
   `relabelled_common_neighbours` files; the RSA nulls, which the main workflow does not save, are
   recomputed from the embeddings with the pipeline's relabelling stream; without the Shapes tasks
   both are recomputed among the 16 remaining tasks. On all tasks it stops if the published
-  results are not those of these nulls: a nearest-neighbour p-value differing by more than 10⁻⁵,
-  an RSA coefficient differing by more than 10⁻⁵, or an RSA p-value outside the two values
-  obtained without and with the relabellings whose coefficient equals the observed one up to
-  rounding (within 10⁻⁹);
+  results are not those of these nulls: a nearest-neighbour or RSA p-value differing by more
+  than 10⁻⁵, or an RSA coefficient differing by more than 10⁻⁵;
 - `gather_model_dependence` joins the jobs' tables into the three tables below.
 
-Takes about 25 min of CPU time, most of it for the RSA nulls of Caption Scene and NSD
-(1000 stimuli each); about 12 min with `--cores 4` (frontend, 2026-12-14).
+The 12 jobs take about 7 min in all on one core, and about 3 min with `--cores 3`: nearly all
+of it is the Caption Scene and NSD jobs (1000 stimuli each, under 3 min each; frontend,
+2026-12-14).
 
 **Outputs**, in `results/tests/model_dependence/` (the jobs' own tables are in
 `parts/<run>/<dataset>/`). Every table starts with the columns that name a family:
@@ -554,8 +553,9 @@ for the RSA).
   which that number of significant models is 0 (`_null_none`), at least 1 (`_null_any`), at least
   the observed number (`_null_at_least_observed`) and every model (`_null_all`);
 - `null_correlations.tsv`: one row per family and pair of stimulus types (`stimuli_types`, for
-  example `language-vision`): `pairs`, the number of pairs of models, and the median, minimum and
-  maximum Pearson correlation between the null scores of two models over the relabellings.
+  example `language-vision`; `all`, every pair, when the family has both types): `pairs`, the
+  number of pairs of models, and the median, minimum and maximum Pearson correlation between the
+  null scores of two models over the relabellings.
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -749,3 +749,25 @@ nearest-neighbour test on models with random weights beside the same models trai
 New section 10 and table row: the test `model_dependence`, which measures how dependent the tests
 of one Benjamini-Hochberg family are and gives one test per family on the relabellings that all
 models share.
+
+### 2026-12-15 06:30 — ties in the RSA test
+
+Section 10: the model-dependence test now requires the published RSA p-values to equal those of
+its recomputed nulls, instead of accepting a range, since the pipeline now counts relabelled
+coefficients equal to the observed one (`docs/reference/statistics.md`, section 6). The tests
+`narratives_dependencies` and `model_dependence` count them with the same constant; both were
+rerun, with `duration_length_controls` and `shapes_checks`, which read the RSA summary table.
+Changed outputs: p- and q-values of `narratives_dependencies/model_level_leave_out.tsv` (1434 of
+6984 p-values, by at most 0.0009; `summary_leave_out.tsv` is unchanged), the published p- and
+q-values of Nature Stories in `duration_length_controls/model_level_partial_rsa.tsv` (19 each),
+and the Nature Stories RSA p- and q-values of the `model_dependence` tables (27 and 31 rows).
+The `shapes_checks` tables are unchanged.
+
+### 2026-12-15 06:40 — ties in the duration and length test
+
+Section 3: `duration_length_controls.py` counts relabelled coefficients equal to the observed
+one with the shared constant in all its tests. Both runs of the script were repeated (the test
+itself and `shapes_duration_length_controls` of the Shapes checks): in
+`model_level_partial_rsa.tsv`, 31 of 144 `model_duration_p` values rose by at most 0.0003 (5 of
+72, by 0.0001, without the Shapes tasks), with the q-values that follow from them; the other
+columns and the other three tables are unchanged.

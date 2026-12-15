@@ -1,0 +1,53 @@
+# 2026-12-15 — changes for users
+
+> *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
+
+- RSA p-values now count relabellings that reach exactly the observed value (bugfix, documentation)
+- The duration and length test counts them too (bugfix, documentation)
+
+---
+
+## 06:30 — RSA p-values now count relabellings that reach exactly the observed value
+
+Kind: bugfix, documentation
+
+**What was wrong.** The RSA p-value is the share of relabellings whose coefficient is at least as
+large as the observed one. With few stimuli a relabelling can give exactly the observed
+coefficient. Because of rounding in the computer's arithmetic, the pipeline counted such a
+relabelling in some cases and not in others, so some p-values were slightly too small.
+
+**What changed.** These relabellings are now always counted. The RSA test of Narratives and
+Nature Stories was recomputed, in the main results and in the layer-depth test.
+
+**What it means for the results.**
+
+- Coefficients, null means and null standard deviations are the same as before.
+- Per model: only Nature Stories p-values changed, by at most 0.0004. No family gained or lost a
+  model with p < 0.05 or q < 0.05, at any depth, in either brain region, with any similarity type.
+- Per story or task: these p-values changed more, because one story has few values to compare:
+  by up to 0.016 on Nature Stories and 0.006 on Narratives. If the manuscript quotes any of them,
+  they must be read again from the result files.
+- Caption Scene and NSD were not recomputed (it takes about 12 CPU-hours): with 1000 stimuli a
+  model's coefficient cannot be reached exactly by a relabelling in practice. A few of their
+  per-stimulus p-values may be 0.0001 too small.
+
+**Where the old results are.** Every file that was replaced is kept, with the same folder
+structure, in `results/archive/2026-12-15_rsa_before_tie_correction/`; its `README.md` says how to
+put the files back. The guide `docs/guides/running_and_troubleshooting.md` (section 6, "Archived
+results") describes the folder.
+
+**Also today.** The model-dependence test was run through Snakemake for the first time and gave
+exactly the tables produced by hand the day before. Its report,
+`results/tests/model_dependence/REPORT.md`, was updated to the corrected p-values.
+
+---
+
+## 06:40 — The duration and length test counts them too
+
+Kind: bugfix, documentation
+
+The test that checks whether story duration or length explains the RSA results had the same
+flaw in three of its four comparisons. It is corrected and was run again, on all stories and
+on Narratives without the Shapes tasks. Only the p-values of the association between a model's
+similarity structure and story duration moved, by at most 0.0003; none was or became
+significant after correction, and the conclusions of the test are the same.

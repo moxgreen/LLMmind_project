@@ -10,6 +10,7 @@
 - Caption Scene test with untrained models (new feature, refactor, documentation)
 - Solved items of the advisor's to-do index tracked (documentation)
 - Untrained-models result added to the index of solved items (documentation)
+- Dependence between the models of a family: new additional test (new feature, refactor, documentation)
 
 ---
 
@@ -135,3 +136,33 @@ Kind: documentation
 
 `llmmind_paper_temp/notes/INDICE-risolto.md` now also records the control with untrained models
 on Caption Scene: how it was run, its results, and what is still to do.
+
+---
+
+## 19:20 — Dependence between the models of a family
+
+Kind: new feature, refactor, documentation
+
+A new additional test, `model_dependence`, measures how far the tests of the models of one family
+repeat one another. All models of a dataset are tested against the same brain data with the same
+10,000 relabellings, and the models are similar, so "24 of 24 models are significant" is much less
+than 24 independent results. For every family (Spearman similarity, whole cortex) the test gives:
+
+- how correlated the models' chance scores are (for the language models the typical correlation
+  is 0.6–0.9);
+- one test for the whole family, on the median (and the mean) score of the models;
+- how often chance alone gives as many significant models as observed;
+- a table with each model's score, chance mean and spread, p and q.
+
+Run it with
+`snakemake -s workflow/additional_tests/model_dependence/Snakefile --use-conda --cores <N>`
+(a few minutes); the tables are in `results/tests/model_dependence/`. Method and results:
+`docs/reference/statistics.md`, section 8, "Dependence between the models of a family"; how to
+run it and the columns of the tables: `docs/guides/additional_tests.md`, section 10.
+
+Main results: the single test confirms the Caption Scene neighbours at sizes 25 and 125, the
+Narratives and Nature Stories neighbours and the Narratives RSA; it does not confirm the Caption
+Scene and Nature Stories RSA. Without the Shapes tasks the Narratives neighbours hold (p = 0.011)
+and the Narratives RSA does not (p = 0.080).
+
+Nothing in the main pipeline changes and no existing result is recomputed.

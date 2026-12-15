@@ -10,6 +10,7 @@
 - Caption Scene test with untrained models (new feature, refactor, documentation)
 - Solved items of the advisor's to-do index tracked in the manuscript copy (documentation)
 - Untrained-models result added to the index of solved items (documentation)
+- Dependence between the models of a family: new additional test (new feature, refactor, documentation)
 
 ---
 
@@ -329,3 +330,84 @@ model is above chance, as the language models are).
 - Files changed: the note, `llmmind_paper_temp/CHANGELOG_jonas.md` and the changelogs of the day.
 - Verified: every number copied from `docs/reference/statistics.md`, section 8, "Models with
   random weights".
+
+---
+
+## 19:20 — Dependence between the models of a family
+
+Kind: new feature, refactor, documentation
+
+New additional test `model_dependence` (`workflow/additional_tests/model_dependence/`), outside
+the main pipeline. For every Benjamini-Hochberg family of the Spearman similarity on the whole
+cortex (nearest neighbours at each *k* and RSA; the four datasets of the main run, Narratives
+without the block `shapes` of `config/narratives_dependencies.yaml`, and Narratives and Nature
+Stories at each depth of `config/layer_depth.yaml`: 30 families) it builds the relabellings ×
+models matrix of null scores and writes three tables in `results/tests/model_dependence/`:
+
+- `model_level_model_dependence.tsv`: score, null mean and SD, enrichment, p and q of each model;
+- `summary_model_dependence.tsv`: one row per family: `summarise_model_level()` of score,
+  enrichment and p, `tests_at_minimum_p`, `simes_p`, the single tests on the median and the mean
+  score, and the shares of relabellings in which the numbers of tests with p < 0.05 and q < 0.05
+  are 0, at least 1, at least the observed number, and all;
+- `null_correlations.tsv`: median and range of the Pearson correlation between the null scores
+  of two models, by pair of stimulus types and over all pairs.
+
+Snakefile: rule `model_dependence`, one job per run and dataset (12 jobs, numeric environment,
+`--excluded_block shapes=…` only for Narratives of the main run), and `gather_model_dependence`,
+which joins the jobs' tables with `awk`. `config/layer_depth.yaml` is read with `yaml.safe_load`
+instead of a `configfile:` line, because its `datasets` and `model_subset` keys would replace
+those of the main config. No settings file of its own.
+
+Script `scripts/model_dependence.py`: the nearest-neighbour nulls on all stimuli are the per-shuffle
+sums of the main workflow's `relabelled_common_neighbours` files, and the observed sums come from
+the summary table; the RSA nulls are recomputed by `relabelled_rsa_coefficients()`, which relabels
+the brain matrix with the inverse permutation once per relabelling and multiplies its pairs by the
+models × pairs matrix of ranks (about 7 ms per relabelling for 38 models and 1000 stimuli). On all
+stimuli the published results are checked: nearest-neighbour p-values within 10⁻⁵; RSA
+coefficients within 10⁻⁵ (`require_published_coefficient()`); RSA p-values between the values
+without and with the relabellings whose coefficient is within `RSA_TIE_TOLERANCE` = 10⁻⁹ of the
+observed one. Such ties exist on Nature Stories (55 pairs) and the pipeline counts them or not
+according to floating-point rounding, so its counts cannot be reproduced exactly; where the test
+computes a p-value itself it counts them as at least as large.
+
+Refactor, to avoid copies of existing code:
+
+- `workflow/libraries/compute_relabelled_alignment.py`: new
+  `total_common_neighbours_and_null()`, the body of the loop of
+  `shapes_checks/scripts/nearest_neighbours.py`, which now calls it;
+- `workflow/libraries/relabelled_rsa.py`: `pair_ranks()` moved here from
+  `narratives_dependencies/scripts/narratives_dependencies.py`, which imports it.
+
+Neither library is imported by a script whose rule has a `code = code_version(...)` parameter, and
+the tests' rules call their scripts from `shell:` blocks, so no existing rule reruns.
+
+Documentation: `docs/guides/additional_tests.md` (section 10, table row),
+`docs/reference/statistics.md` (section 8, "Dependence between the models of a family"),
+`docs/reference/workflow_implementation.md`, `README.md`, `docs/AI_USAGE.md`. In
+`docs/guides/running_and_troubleshooting.md`, section 2, `summarise_alignment_scores` is added to
+the rules that track their code: it has the `code` parameter and was missing from the list.
+
+### Context
+
+- Request: I. Molineris asked for the numbers needed to rewrite the manuscript's argument on
+  the dependence between the tests of one Benjamini-Hochberg family (per-model tables, the
+  correlations between the models' null scores, one test per family, the null of the counts),
+  as an additional test consistent with the project, without duplicating code and without
+  triggering reruns.
+- Files changed: the two new files, the two libraries and the two scripts above, the
+  documentation pages listed, and the changelogs of the day.
+- Verified: `shapes_checks/scripts/nearest_neighbours.py` and `narratives_dependencies.py`, run
+  after the refactor into a temporary folder, give tables identical to the existing ones (2 and 4
+  files, `cmp`).
+- Verified: every family on all stimuli passes the checks against the published results; the
+  Narratives families without Shapes equal `results/tests/shapes_checks/nearest_neighbours/`
+  (17 tests with p < 0.05, 14 with q < 0.05, same enrichments). The saved nearest-neighbour
+  nulls of two Caption Scene language models (every *k*) and of one vision model (*k* = 25)
+  were recomputed from the embeddings with seed 37 and are equal in all 10,000 relabellings.
+- Verified: the tables of a first run, with a slower RSA null (the whole relabelled matrix
+  against the models' whole matrices), equal those of the final script in every column.
+- Run: the requester's account cannot start the project's Snakemake (some files of the base
+  environment are readable by their owner only), so the 12 jobs were run with the commands of
+  the rule in the numeric environment (under 3 min each for Caption Scene and NSD, 6–17 s for the
+  others) and their tables placed in `results/tests/model_dependence/` with the layout of the
+  Snakefile. The Snakefile itself was checked with a dry run in a temporary copy (12 + 3 + 1 jobs).

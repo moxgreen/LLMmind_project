@@ -324,15 +324,19 @@ with the date and the reason. Inside, a `README.md` says what the files are and 
 back, `SHA256SUMS` lists their checksums, and `results/` holds the files with the paths they had
 in the project. No rule reads or writes this folder.
 
-- `2026-12-15_rsa_before_tie_correction/`: the RSA outputs of Narratives and Nature Stories
-  (main run and the four layer-depth runs), their summary tables and figures, and the tables of
-  the additional tests that read them, as they were before the RSA test counted relabelled
-  coefficients equal to the observed one (`docs/reference/statistics.md`, section 6).
+- `2026-12-15_rsa_before_tie_correction/`: the RSA outputs of all four datasets in the main
+  run and of Narratives and Nature Stories in the four layer-depth runs, their summary tables
+  and figures, and the tables of the additional tests that read them, as they were before the
+  RSA test counted relabelled coefficients equal to the observed one
+  (`docs/reference/statistics.md`, section 6).
 
 The RSA rule (`compute_spearman_alignment_with_empirical_p_value`) does not track its script, so
 after a change of that script its jobs must be forced: name the output files to recompute and
-add `-f`, or use `--forcerun` with the rule's name to recompute all of them (about 12
-CPU-hours).
+add `-f`, or use `--forcerun` with the rule's name to recompute all of them. The 312 jobs of
+Caption Scene and NSD are the long ones: about 6 minutes each on one thread, half an hour in
+all with `--cores 64`; the 288 jobs of the two story datasets take under 2 minutes together.
+Set `OMP_NUM_THREADS=1` before starting Snakemake: a job with 8 threads takes almost twice as
+long as with one and keeps several processors busy, with the same output.
 
 ### Leftover outputs from older versions
 
@@ -619,3 +623,10 @@ when their script or a library it imports changes; the rule had the parameter bu
 Section 6: new subsection "Archived results" on `results/archive/`, created
 when the RSA test of Narratives and Nature Stories was recomputed after the tie correction, and
 on forcing the RSA rule, which does not track its script.
+
+### 2026-12-15 07:35 — archive covers Caption Scene and NSD; timing of the RSA rule
+
+Section 6, "Archived results": the archive of the tie correction now also holds the RSA files of
+Caption Scene and NSD, which were recomputed after the story datasets. The note on forcing the
+RSA rule gives the measured running time and the advice to run its jobs on one thread each, in
+place of the earlier estimate of 12 CPU-hours.

@@ -5,6 +5,7 @@
 - RSA p-values now count relabellings that reach exactly the observed value (bugfix, documentation)
 - The duration and length test counts them too (bugfix, documentation)
 - Tidying in the similarity-type test (refactor)
+- RSA p-values of Caption Scene and NSD recomputed (bugfix, documentation)
 
 ---
 
@@ -63,3 +64,18 @@ The similarity-type test wrote its own copy of the small tolerance used when a r
 reaches exactly the observed value. It now takes the value from the one place where the project
 defines it. Nothing changes in the results: the test gives exactly the same tables as before, and
 there is nothing to run again.
+
+---
+
+## 07:35 — RSA p-values of Caption Scene and NSD recomputed
+
+Kind: bugfix, documentation
+
+The RSA test of Caption Scene and NSD was run again with the corrected counting, so all RSA
+results of the project are now computed in the same way. Nothing changes for the models: every
+per-model coefficient, p-value and figure is the same as before. Among the 312,000 per-stimulus
+tests, 105 have a p-value 0.0001 higher, and none changes side of 0.05. The earlier files are
+kept in `results/archive/2026-12-15_rsa_before_tie_correction/`.
+
+If you need to run the RSA step again: it is fastest with one thread per job (set
+`OMP_NUM_THREADS=1`) and many jobs side by side; see the running guide, section 6.

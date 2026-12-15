@@ -1009,3 +1009,13 @@ no number of section 8 ("Duration and length") changed.
 Section 6, "Ties in the RSA test": the similarity-type test is added to the tests that use
 `RSA_TIE_TOLERANCE`. It already subtracted the same value, written as a number in its script;
 no result changed.
+
+### 2026-12-15 07:35 — RSA test of Caption Scene and NSD recomputed
+
+Section 6, "Ties in the RSA test": the RSA test of Caption Scene and NSD, which the entry of
+06:30 left as it was, has been recomputed too (312 tests, whole brain, language and vision
+regions), so every RSA output of the project now comes from the script that counts ties. As
+expected, no model-level count or p-value changed. At concept level 105 of the 312,000 tests
+have one more relabelling counted (p-value 0.0001 higher); none crosses p = 0.05. The summary
+tables and the figures are the same as before, byte for byte, and no number of this page
+changed.

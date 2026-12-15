@@ -5,6 +5,7 @@
 - RSA test counts relabelled coefficients equal to the observed one (bugfix, documentation)
 - Duration and length test counts them too (bugfix, documentation)
 - Similarity-type test uses the shared tie tolerance (refactor)
+- RSA test of Caption Scene and NSD recomputed with the corrected script (bugfix, documentation)
 
 ---
 
@@ -173,3 +174,46 @@ to the old name are updated (`docs/AI_USAGE.md`, the archive's `README.md`).
 - Files changed: the script, the documentation pages listed, the changelogs of the day.
 - Verified: the edited script, run into a temporary folder with the rule's command, gives the
   three tables of `results/tests/similarity_type_check/` byte for byte (`cmp`).
+
+---
+
+## 07:35 — RSA test of Caption Scene and NSD recomputed with the corrected script
+
+Kind: bugfix, documentation
+
+No code change. The 312 jobs of `compute_spearman_alignment_with_empirical_p_value` for
+`caption_scene` and `nsd_data` (whole brain, language and vision regions; 624 files) were forced
+by naming their output files with `-f --allowed-rules`, with `--cores 64` and
+`OMP_NUM_THREADS=1` (29 min 40 s). After this run every RSA output file under `results/` is
+written by the script that uses `RSA_TIE_TOLERANCE`.
+
+What changed in the files:
+
+- model level: nothing, in any of the 312 files;
+- concept level: `number_of_null_scores_at_least_as_large` is one higher, and the p-value
+  0.0001 higher, in 105 of 312,000 tests (Caption Scene whole brain 32 of 114,000, language
+  region 20 of 72,000, vision region 10 of 42,000; NSD whole brain 25 of 42,000, vision region
+  18 of 42,000); no count decreased, no test crosses p = 0.05, every other column is identical;
+- the three `all_spearman_alignment_scores` tables hold only model-level rows and are unchanged
+  (Snakemake did not rebuild them);
+- `plot_spearman_alignment` was outdated for 15 dataset and similarity combinations and was run
+  again: its 30 figures are byte-identical to the previous ones.
+
+Archived before being overwritten, in `results/archive/2026-12-15_rsa_before_tie_correction/`:
+the 624 RSA files, the two vision summary tables and the 30 figures; `SHA256SUMS` and the
+archive's `README.md` are updated.
+
+Timing, measured on one Caption Scene job cut to 300 relabellings: 9.3 s with the session's
+`OMP_NUM_THREADS=8` (51 s of CPU time) against 5.1 s with one thread (5.0 s of CPU time), with
+identical output files; hence 64 single-threaded jobs.
+
+Documentation: `docs/reference/statistics.md`, `docs/guides/running_and_troubleshooting.md`
+(section 6: archive contents, timing of the RSA rule), `results/tests/model_dependence/REPORT.md`
+(caveat 2), the archive's `README.md`.
+
+### Context
+
+- Request: I. Molineris asked to recompute Caption Scene and NSD as well, with 64 processors.
+- Files changed: the documentation pages listed and the changelogs of the day; no code.
+- Verified: every recomputed file compared with its archived copy, column by column; final dry
+  runs of the main workflow and of the additional tests.

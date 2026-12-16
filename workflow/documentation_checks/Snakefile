@@ -1,0 +1,51 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+import json
+
+configfile: "config/config.yaml"
+
+# the documentation check: writes the dataset counts, regenerates the dataset-count and model
+# tables of docs/reference/study_overview.md, checks its parameter table against the config and
+# every relative link of README.md and docs/; not part of the main pipeline. Run from the project
+# root, after the main pipeline, with
+#     snakemake -s workflow/documentation_checks/Snakefile --use-conda --cores 1 --forceall
+# (--forceall, so that it also runs after an edit of the documentation)
+
+# per dataset, the manifest with one row per presentation (scan, story or image shown to one
+# subject); the script knows its columns
+PRESENTATION_MANIFESTS = {
+    "narratives": "isc_manifest.tsv",
+    "nature_stories": "parcel_extraction_manifest.tsv",
+    "nsd_data": "parcel_extraction_manifest.tsv",
+    "caption_scene": "csd_events_manifest.tsv",
+}
+
+def manifest(dataset, name):
+    return f"{config[dataset]['processing_output_dir']}/manifests/{name}"
+
+rule check_documentation:
+    input:
+        concepts = [manifest(dataset, "isc_inputs.tsv") for dataset in config["datasets"]],
+        presentations = [
+            manifest(dataset, PRESENTATION_MANIFESTS[dataset])
+            for dataset in config["datasets"]
+        ]
+    output:
+        dataset_counts = "results/tsv_summaries/dataset_counts.tsv"
+    params:
+        config_json = lambda wildcards: json.dumps(config),
+        datasets = config["datasets"],
+        study_overview = "docs/reference/study_overview.md"
+    conda:
+        "../llm_mind_alignment/envs/llm_mind_alignment_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/documentation_checks/scripts/check_documentation.py \
+                --config_json {params.config_json:q} \
+                --datasets {params.datasets} \
+                --concepts {input.concepts:q} \
+                --presentations {input.presentations:q} \
+                --study_overview {params.study_overview:q} \
+                --documentation README.md docs \
+                --dataset_counts {output.dataset_counts:q}
+        """

@@ -1,0 +1,9 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+
+# settings of workflow/additional_tests/hemodynamic_shift/Snakefile, added on top of
+# config/config.yaml
+
+# shifts of every NSD stimulus window after the stimulus onset, in volumes (1.333 s each); shift 0
+# is the main pipeline's window, and its alignment must equal the published one
+shifts_volumes: [0, 1, 2, 3, 4]

@@ -1,0 +1,125 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+import pandas as pd
+
+configfile: "config/config.yaml"
+configfile: "config/hemodynamic_shift.yaml"
+
+include: "../additional_tests.smk"
+
+# whether the NSD alignment changes when every stimulus window is shifted towards the peak of the
+# BOLD response: the parcels of every presentation are extracted again over a window longer by
+# the largest shift, and the model-level alignment of every vision model is recomputed for each
+# shift; run from the project root with
+#     snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
+# the parcel extraction takes about a day (on node5, as the main pipeline's assemble_nsd_bold)
+
+DATASET = "nsd_data"
+OUTPUT_DIR = f"{TESTS_DIR}/hemodynamic_shift"
+PROCESSING_DIR = config[DATASET]["processing_output_dir"]
+PARCEL_MANIFEST = f"{OUTPUT_DIR}/parcel_extraction_manifest.tsv"
+PARCELS_DONE = f"{OUTPUT_DIR}/.parcels_done"
+VISION_MODELS = models_of("vision")
+
+rule all_hemodynamic_shift:
+    input:
+        model_level_hemodynamic_shift = f"{OUTPUT_DIR}/model_level_hemodynamic_shift.tsv",
+        summary_hemodynamic_shift = f"{OUTPUT_DIR}/summary_hemodynamic_shift.tsv"
+
+rule write_hemodynamic_shift_parcel_manifest:
+    # the main pipeline's presentations, each window longer by the largest shift, with the
+    # parcel files written below OUTPUT_DIR instead of PROCESSING_DIR
+    input:
+        manifest = f"{PROCESSING_DIR}/manifests/parcel_extraction_manifest.tsv"
+    output:
+        manifest = PARCEL_MANIFEST
+    params:
+        longest_shift = max(config["shifts_volumes"])
+    run:
+        manifest = pd.read_csv(input.manifest, sep = "\t")
+        main_parcels_dir = f"{PROCESSING_DIR}/parcels/"
+
+        if not manifest["parcel_time_series"].str.startswith(main_parcels_dir).all():
+            raise ValueError(f"{input.manifest} has parcel files outside {main_parcels_dir}")
+
+        manifest["end_vol"] += params.longest_shift
+        manifest["n_vols"] += params.longest_shift
+        manifest["parcel_time_series"] = manifest["parcel_time_series"].str.replace(
+            main_parcels_dir,
+            f"{OUTPUT_DIR}/parcels/",
+            n = 1,
+            regex = False,
+        )
+        manifest.to_csv(output.manifest, sep = "\t", index = False)
+
+rule extract_hemodynamic_shift_parcels:
+    # assemble_nsd_bold.py of the main pipeline, unchanged, on the longer windows; it stops if a
+    # window runs past the end of its run
+    input:
+        manifest = PARCEL_MANIFEST
+    output:
+        parcels_done = touch(PARCELS_DONE)
+    params:
+        dataset_dir = config[DATASET]["dataset_dir"],
+        interpolation = config[DATASET]["map_interpolation"],
+        number_of_regions = config["atlas"]["n_rois"],
+        number_of_yeo_networks = config["atlas"]["yeo_networks"],
+        atlas_dir = config["atlas"]["atlas_dir"],
+        number_of_workers = config["number_of_workers"]
+    conda:
+        "../../dataset_processing/nsd_data_dataset/envs/nsd_data_dataset_processing_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/dataset_processing/nsd_data_dataset/scripts/assemble_nsd_bold.py \
+                --manifest {input.manifest:q} \
+                --dataset_dir {params.dataset_dir:q} \
+                --interpolation {params.interpolation:q} \
+                --number_of_regions {params.number_of_regions} \
+                --number_of_yeo_networks {params.number_of_yeo_networks} \
+                --atlas_dir {params.atlas_dir:q} \
+                --jobs {params.number_of_workers}
+        """
+
+rule hemodynamic_shift:
+    # the ISC, brain nearest neighbours and model-level alignment of every shift, on the whole
+    # cortex and on the visual region, against the main pipeline's model nearest neighbours
+    input:
+        manifest = PARCEL_MANIFEST,
+        parcels_done = PARCELS_DONE,
+        brain_embeddings = f"results/mind/{DATASET}/isc_dataframe.parquet",
+        model_neighbours = [
+            f"results/vision_models/{DATASET}/{similarity_type}_nearest_neighbours/{model}_{similarity_type}_nearest_neighbours.parquet"
+            for similarity_type in config["similarity_types"]
+            for model in VISION_MODELS
+        ],
+        whole_cortex_summary = ALIGNMENT_SUMMARY,
+        region_summary = "results/tsv_summaries/all_model_brain_alignment_scores_vision.tsv"
+    output:
+        model_level = f"{OUTPUT_DIR}/model_level_hemodynamic_shift.tsv",
+        summary = f"{OUTPUT_DIR}/summary_hemodynamic_shift.tsv"
+    params:
+        models = VISION_MODELS,
+        similarity_types = config["similarity_types"],
+        numbers_of_neighbours = config[DATASET]["number_of_neighbours"],
+        shifts_volumes = config["shifts_volumes"],
+        region_parcels = config["atlas"]["regions"]["vision"],
+        n_rois = config["atlas"]["n_rois"]
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/hemodynamic_shift/scripts/hemodynamic_shift.py \
+                --manifest {input.manifest:q} \
+                --brain_embeddings {input.brain_embeddings:q} \
+                --models {params.models} \
+                --similarity_types {params.similarity_types} \
+                --model_neighbours {input.model_neighbours:q} \
+                --numbers_of_neighbours {params.numbers_of_neighbours} \
+                --shifts_volumes {params.shifts_volumes} \
+                --region_parcels {params.region_parcels} \
+                --n_rois {params.n_rois} \
+                --whole_cortex_summary {input.whole_cortex_summary:q} \
+                --region_summary {input.region_summary:q} \
+                --model_level {output.model_level:q} \
+                --summary {output.summary:q}
+        """

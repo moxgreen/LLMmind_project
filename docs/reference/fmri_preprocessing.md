@@ -13,7 +13,7 @@ source for the methods section.
 |---|---|---|---|---|
 | Files used | `derivatives/afni-smooth/sub-*/func/*_space-MNI152NLin2009cAsym_res-native_desc-clean_bold.nii.gz` | `V1/derivatives/pp_data/sub-*/func/*_task-CSD_run-*.nii.gz` | `responses/S*_BOLD.hdf` (`zRresp`, `zPresp`) | `nsddata_timeseries/ppdata/subj*/func1pt8mm/timeseries/*.nii.gz` |
 | Space | MNI152NLin2009cAsym (`sform_code` 3) | **each subject's native anatomical space** (`sform_code` 1, 2.5 mm) | native cortical voxels (pycortex mask) | native functional space, 1.8 mm (`sform_code` 1) |
-| TR | 1.5 s | 2.0 s | 2.0 s | 1.333 s (temporally resampled) |
+| TR | 1.5 s; 1.52 s for the 17 `milkywaysynonyms` scans | 2.0 s | 2.0 s | 1.333 s (temporally resampled) |
 | Motion / distortion / slice timing | fMRIPrep: realignment, susceptibility distortion correction, normalisation | FSL: slice timing, `topup` distortion correction, rigid motion correction, BBR alignment to the subject's anatomy, one-step resampling | done upstream (not detailed in the dataset README) | one temporal resampling (slice timing) and one spatial resampling (motion, EPI distortion, gradient non-linearity) |
 | Spatial smoothing | 6 mm FWHM (AFNI `3dBlurToFWHM`, `desc-sm6`) | none described | none described | none |
 | Confound regression | AFNI `3dTproject`: 6 motion parameters, first 5 aCompCor components (CSF + WM), cosine high-pass basis (128 s) | none described | none described | none |
@@ -254,6 +254,10 @@ The NSD numbers were computed on 2026-10-15 from `nsd_occurrence_manifest.tsv` a
 files (the trial 3 volumes before each retained onset). The methods section should state this
 limitation.
 
+The hemodynamic shift test ([additional-tests guide](../guides/additional_tests.md), section 11)
+recomputes the NSD alignment with the windows shifted 1 to 4 volumes (1.3–5.3 s) after the onset,
+leaving the main pipeline unchanged. It has not been run yet; its results will go here.
+
 ### Overlap between the Caption Scene and NSD images
 
 Both image datasets draw on COCO. Counted by COCO image ID, over the 1000 retained images of each
@@ -420,3 +424,14 @@ New section "Corrected Nature Stories story boundaries", moved from the README's
 files that need an extra step: the corrected `new_run_onsets.json` used to be produced by the
 separate download workflow and is now written by the rule `derive_nature_stories_run_onsets`
 of this workflow.
+
+### 2026-12-15 14:25 — hemodynamic shift test
+
+"Limitation: the hemodynamic delay" points to the new hemodynamic shift test, which recomputes the
+NSD alignment with shifted windows. The limitation itself is unchanged.
+
+### 2026-12-15 15:15 — `milkywaysynonyms` TR
+
+Section 1: the TR of Narratives is 1.5 s except for the 17 `milkywaysynonyms` scans, whose BOLD
+sidecars give a `RepetitionTime` of 1.52 s. The workflow itself does not use the TR; the duration
+controls do (`config/duration_length_controls.yaml`).

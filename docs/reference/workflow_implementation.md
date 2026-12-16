@@ -263,8 +263,9 @@ the coefficients across similarity types. The statistic and its null are in
 
 ## 8. Additional tests
 
-Each additional test has its own `Snakefile` under `workflow/additional_tests/`, reads the outputs
-of the main workflow and recomputes nothing upstream; the definitions they share are in
+Each additional test has its own `Snakefile` under `workflow/additional_tests/` and reads the
+outputs of the main workflow; only the hemodynamic shift test recomputes something upstream, the
+NSD parcels, into its own folder. The definitions they share are in
 [`additional_tests.smk`](../../workflow/additional_tests/additional_tests.smk). How to run them,
 their settings and their outputs are in the [additional-tests guide](../guides/additional_tests.md).
 
@@ -329,15 +330,24 @@ differ from the main workflow's tables. What they compute, and their results, ar
   apart from the others.
 - **`duration_length_controls`** (`duration_length_controls.py`): partial RSA controlling for story
   duration and token count in both story datasets, and the association of duration with the
-  brain and model geometries and with mean ISC; its optional `--excluded_units` leaves tasks out.
-- **`shapes_checks`** (three scripts and two plotting scripts, settings read from
-  `config/narratives_dependencies.yaml` and `config/duration_length_controls.yaml`): three checks
-  on the two Shapes tasks of Narratives. `similarity_ranks.py` ranks every pair of tasks among all
+  brain and model geometries and with mean ISC; its optional `--excluded_units` leaves tasks out,
+  and `--repetition_time_exceptions` gives the tasks scanned with another TR than their dataset
+  (`repetition_time_exceptions()` of `additional_tests.smk` builds it from the config).
+- **`shapes_checks`** (five scripts and three plotting scripts of its own, settings read from
+  `config/shapes_checks.yaml`, `config/narratives_dependencies.yaml` and
+  `config/duration_length_controls.yaml`): seven checks on the two Shapes tasks of Narratives. `similarity_ranks.py` ranks every pair of tasks among all
   pairs of the brain and of each language model, and `plot_shapes_similarity.py` draws the
   18 × 18 heatmaps and the line plots of the Shapes rows; the rule `shapes_duration_length_controls`
   runs `duration_length_controls.py` on Narratives without the Shapes tasks; `nearest_neighbours.py`
   runs the model-level nearest-neighbour test without the Shapes tasks, after reproducing the
-  published p-values on all tasks, and `plot_nearest_neighbour_enrichment.py` draws it. The
+  published p-values on all tasks, and `plot_nearest_neighbour_enrichment.py` draws it.
+  `story_window_isc.py` recomputes every task's ISC on its story window (`event_meta.json`) with
+  `average_repeats_by_subject()` and `compute_leave_one_out_isc()`; `shapes_scans.py` writes the time window, participants and task
+  tables after checking the BOLD sidecars against the config (`check_protocols()`) and counts the
+  subjects who saw the animation first (`prior_viewing()`, from the condition order of
+  `participants.tsv`); `isc_profile.py` compares each Shapes task's ISC with the 16 other tasks,
+  parcel by parcel and per Yeo network, on the whole scan and on the story window, and
+  `plot_isc_profile.py` draws it. The
   similarity matrices of the RSA tests come from `similarity_matrices()` in
   `workflow/libraries/relabelled_rsa.py`.
 - **`narratives_block_neighbours`** (`block_neighbours.py`, blocks read from
@@ -370,6 +380,16 @@ differ from the main workflow's tables. What they compute, and their results, ar
   and with the ISC recomputed from subsampled participants.
 - **`image_overlap`** (`image_overlap.py`): the COCO images shared by the retained NSD and Caption
   Scene stimuli, matched by COCO image identifier.
+- **`hemodynamic_shift`** (`hemodynamic_shift.py`, settings in `config/hemodynamic_shift.yaml`):
+  the NSD model-level alignment with the stimulus windows shifted by each of `shifts_volumes`.
+  `write_hemodynamic_shift_parcel_manifest` lengthens every window of the main parcel manifest by
+  the largest shift; `extract_hemodynamic_shift_parcels` runs the main workflow's
+  `assemble_nsd_bold.py` on it, in the NSD environment. The script cuts each shift's window out of
+  the longer series and recomputes the ISC (`average_repeats_by_subject()`,
+  `compute_leave_one_out_isc()`), the brain nearest neighbours
+  (`compute_blockwise_topk_from_embeddings()`, at the largest *k*, then sliced) and the alignment
+  (`compute_alignment_scores()`), on the whole cortex and the visual region, and checks shift 0
+  against the published alignment.
 
 ## 9. Summary tables
 
@@ -498,7 +518,22 @@ for brain, model and model-model comparisons.
   they import, so that Snakemake reruns a job when its code changes (see the
   [running guide](../guides/running_and_troubleshooting.md), section 2).
 
-## 12. Sources
+## 12. Documentation check
+
+`workflow/documentation_checks/Snakefile`, not part of the main workflow, has one rule,
+`check_documentation`, in the numeric environment of the alignment step. Its script,
+`check_documentation.py`, receives the whole config as JSON (`json.dumps(config)` passed through a
+function, so that Snakemake does not read its braces as wildcards), since that environment has no
+YAML reader. It counts each dataset from its `isc_inputs.tsv` and a manifest with one row per
+presentation, named in the Snakefile (`PRESENTATION_MANIFESTS`), whose columns are in the script
+(`PRESENTATION_COLUMNS`); for Narratives the time points are read from the parcel files. It writes
+`results/tsv_summaries/dataset_counts.tsv`, replaces the generated blocks of `study_overview.md`
+(`replace_block()`), checks the parameter rows of its section 4 (`parameter_problems()`) and the
+relative links of `README.md` and `docs/` (`broken_links()`), and exits with the list of problems.
+A rule without a conda environment is not used because on the frontend its `python3` is the
+system Miniconda's, which lacks NumPy.
+
+## 13. Sources
 
 Taken from Appendix A ("Workflow Implementation and Script Inventory") of the manuscript draft of
 2026-12-09. On 2026-12-10 every description was checked against the code of commit `20d9d89`
@@ -582,3 +617,21 @@ was exact and such ties were counted or not according to rounding.
 
 Shared libraries: `similarity_type_check.py` now imports `RSA_TIE_TOLERANCE` from
 `relabelled_rsa.py` in place of the same value written as a number. No change of behaviour.
+
+### 2026-12-15 14:30 — hemodynamic shift test and documentation check
+
+Section 8: the hemodynamic shift test, the only additional test that recomputes something upstream
+(the NSD parcels, in its own folder). New section 12: the documentation check; the sources are now
+section 13.
+
+### 2026-12-15 15:10 — Shapes checks extended; repetition-time exception
+
+Section 8.3: the `shapes_checks` entry lists the four new scripts (story-window ISC, scans and
+participants, ISC profile and its plot) and its settings file `config/shapes_checks.yaml`; the
+`duration_length_controls` entry describes `--repetition_time_exceptions`.
+
+### 2026-12-15 15:45 — functions of the story-window ISC
+
+Section 8.3: `story_window_isc.py` calls `average_repeats_by_subject()` and
+`compute_leave_one_out_isc()` of `workflow/libraries/compute_isc.py`, not
+`compute_isc_from_files()`, which cannot cut the scans to a window.

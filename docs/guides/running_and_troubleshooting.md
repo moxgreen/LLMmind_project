@@ -70,6 +70,36 @@ runs alongside other jobs the run briefly uses more CPUs than `--cores`. Lower
 The tests outside the main pipeline, such as the layer-depth test, have their own Snakefiles in
 `workflow/additional_tests/`; how to run each one is in [`additional_tests.md`](additional_tests.md).
 
+### Checking the documentation
+
+Some numbers in the documentation are copies of the config or of the manifests. A separate
+Snakefile writes them or checks them; run it after the main pipeline, and after editing the
+documentation:
+
+```bash
+snakemake -s workflow/documentation_checks/Snakefile --use-conda --cores 1 --forceall
+```
+
+`--forceall` is needed because the documentation is not an input of the rule, so an edit would
+not make it run. It takes a few seconds and:
+
+- writes `results/tsv_summaries/dataset_counts.tsv`, one row per dataset: concepts, subjects,
+  presentations, subjects per concept, presentations per subject and concept, and the time points
+  per concept, counted over the concepts of each dataset's `isc_inputs.tsv`;
+- rewrites the two generated tables of
+  [`study_overview.md`](../reference/study_overview.md): the dataset counts (section 2, with *k*
+  from the config) and the models (section 3, from `config/config.yaml`). Each sits between a
+  `<!-- generated: ... -->` line and `<!-- end of generated table -->`; an edit made by hand there
+  is overwritten;
+- checks that every row of the parameter table (section 4) that comes from the config holds its
+  current values: atlas, minimum subjects, regions, text chunks, similarity types, relabellings
+  and seed;
+- checks that every relative link in `README.md` and in `docs/` points to an existing file
+  (anchors are not checked).
+
+It stops with the list of problems if a parameter row or a link is wrong; the regenerated tables
+are written even then. Review the change with `git diff docs/reference/study_overview.md`.
+
 ### Version used for the manuscript
 
 The results reported in the manuscript come from commit `2ad6172`
@@ -657,3 +687,10 @@ says how to rebuild the old RSA results.
 Section 6, "Archived results": the written report of the model-dependence test was deleted, so
 the sentence on which Markdown files under `results/` are versioned now names only an
 archive's `README.md`.
+
+### 2026-12-15 14:30 — documentation check
+
+New subsection "Checking the documentation" in section 1: the Snakefile
+`workflow/documentation_checks/Snakefile`, which writes the dataset counts, regenerates the
+dataset-count and model tables of the study overview, and checks its parameter table and every
+relative link of the documentation.

@@ -10,6 +10,11 @@
 - Check: no result changes from not significant to significant, or back (documentation)
 - The copy of the results from before the correction is deleted (removal, documentation)
 - The written report of the model-dependence test is deleted (removal, documentation)
+- New test: does NSD improve when the brain response is read a few seconds later? (new feature, documentation)
+- New documentation check, and generated dataset and model tables (new feature, documentation)
+- Shapes checks: what else sets the two Shapes tasks apart (new feature, documentation)
+- The `milkywaysynonyms` scans have a TR of 1.52 s (bugfix, documentation)
+- Two details of the story-window check documented (documentation)
 
 ---
 
@@ -132,3 +137,95 @@ in another layout, and its explanations were already in the statistics reference
 found only in the report, how the test's random relabellings were checked against the main
 results, are now in the statistics reference. For the numbers, read the test's tables in
 `results/tests/model_dependence/`.
+
+---
+
+## 14:25 — New test: does NSD improve when the brain response is read a few seconds later?
+
+Kind: new feature, documentation
+
+The brain's blood-flow response to an image peaks about 5 s after the image appears, but the
+pipeline reads NSD's response in the first 4 s, which mostly holds the response to the images
+before. The new hemodynamic shift test reads the response 1, 2, 3 and 4 volumes (1.3 to 5.3 s)
+later and recomputes how well each vision model aligns with the brain, without changing the main
+results.
+
+Run it on node5 (the first step takes about a day):
+
+```bash
+snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
+```
+
+The shifts are set in `config/hemodynamic_shift.yaml`. The results are in
+`results/tests/hemodynamic_shift/`: `model_level_hemodynamic_shift.tsv` gives, for every model,
+similarity type and neighbourhood size, on the whole cortex and on the visual region, the
+alignment at each shift; `summary_hemodynamic_shift.tsv` summarises it over the models and counts
+the models that improve. Shift 0 is the main pipeline's window, and the test stops if it does not
+give the published values. Details: the additional-tests guide, section 11.
+
+---
+
+## 14:30 — New documentation check, and generated dataset and model tables
+
+Kind: new feature, documentation
+
+A new command writes the dataset counts and checks the documentation:
+
+```bash
+snakemake -s workflow/documentation_checks/Snakefile --use-conda --cores 1 --forceall
+```
+
+It writes `results/tsv_summaries/dataset_counts.tsv`, rewrites the dataset-count and model tables
+of the study overview from the manifests and the config (do not edit them by hand), checks that
+the parameter table matches the config, and checks every link of the documentation. It stops
+with a list of what is wrong. The model table now has one row per model. The new counts corrected
+one value: not every NSD image is seen by all 8 subjects, but by 4 to 8. Details: the running
+guide, "Checking the documentation".
+
+---
+
+## 15:10 — Shapes checks: what else sets the two Shapes tasks apart
+
+Kind: new feature, documentation
+
+The Shapes checks now also look at how the two Shapes tasks differ from the other 16 apart from
+their content, reproducing and extending a collaborator's one-off checks:
+
+- **Time window.** Their story starts only 49.5 s into the scan, after an introduction; on the
+  story alone their mean ISC is lower (0.168 → 0.137 and 0.201 → 0.175), while the other tasks
+  change little.
+- **Participants.** About half of the subjects watched the animation before hearing the story.
+- **Acquisition.** They are the only tasks scanned with their scanner protocol; a new table lists
+  every task's scanner, site and period, checked against the scan files.
+- **Brain profile.** Much of their extra visual ISC comes from the part before the story.
+
+So the Shapes tasks' distance from the others in the brain cannot be put down to their content
+alone. Results: the statistics reference, section 8, "What else sets the Shapes tasks apart". Run
+the test as before (additional-tests guide, section 7); the new tables are in
+`results/tests/shapes_checks/` (`story_window/`, `time_window/`, `participants/`, `task_table/`,
+`isc_profile/`).
+
+---
+
+## 15:15 — The `milkywaysynonyms` scans have a TR of 1.52 s
+
+Kind: bugfix, documentation
+
+The 17 scans of the `milkywaysynonyms` version of Narratives were taken every 1.52 s, not every
+1.5 s like the others. The duration and length test now uses 1.52 s for them, so that story
+lasts 7.52 min instead of 7.43 min. The results barely change: the duration-controlled RSA is
+0.423 / 0.467 / 0.549 instead of 0.424 / 0.468 / 0.549, with still all 24 models significant.
+The main results do not use the TR. The manuscript quotes the old numbers in the supplementary
+material.
+
+---
+
+## 15:45 — Two details of the story-window check documented
+
+Kind: documentation
+
+The Shapes section of the statistics reference now says two things about the ISC computed on the
+story window alone. First, the dataset authors also left out the first 6 volumes of each story,
+and this check does not, so its values are close to theirs but not identical. Second, two Milky Way
+subjects started their story a few seconds earlier than the others, so their window starts 4–5
+volumes late, as in the authors' own analysis. No result changes.

@@ -36,6 +36,7 @@ definitions are in `workflow/additional_tests/additional_tests.smk`.
 | Related-tasks neighbour test | `workflow/additional_tests/narratives_block_neighbours/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Untrained-models test | `workflow/additional_tests/untrained_models/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
 | Model-dependence test | `workflow/additional_tests/model_dependence/Snakefile` | [`statistics.md`](../reference/statistics.md), section 8 |
+| Hemodynamic shift test | `workflow/additional_tests/hemodynamic_shift/Snakefile` | [`fmri_preprocessing.md`](../reference/fmri_preprocessing.md), "Limitation: the hemodynamic delay" |
 
 **Running the tests.** `<test>` is the name of the test's folder, as in its Snakefile path above:
 
@@ -206,7 +207,9 @@ snakemake -s workflow/additional_tests/duration_length_controls/Snakefile --use-
 
 **Settings.** `config/duration_length_controls.yaml` lists the datasets with the repetition time
 of their scans (`repetition_times`: Narratives 1.5 s, Nature Stories 2.0 s), which turns a scan
-length in volumes into minutes. Relabellings and seed come from the main config.
+length in volumes into minutes, and `repetition_time_exceptions`, the tasks scanned with another
+TR than their dataset (now `milkywaysynonyms`, 1.52 s, the `RepetitionTime` of its BOLD
+sidecars). Relabellings and seed come from the main config.
 
 **What it does.** One rule, `duration_length_controls`. For each dataset it reads each story's
 shortest scan from the parcel time series listed in `results/mind/<dataset>/manifests/isc_manifest.tsv`,
@@ -336,12 +339,15 @@ bootstrap intervals differ slightly from the collaborator's. Runs in about 1 min
 
 ## 7. Shapes checks
 
-Three checks on the two Shapes tasks of Narratives (`shapesphysical`, `shapessocial`), which the
+Seven checks on the two Shapes tasks of Narratives (`shapesphysical`, `shapessocial`), which the
 whole-cortex RSA depends on: how far they sit from every other task in the brain and in each
-language model, whether the duration and length controls hold without them, and whether the
-nearest-neighbour alignment survives without them. Method and results:
-[`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the Narratives
-tasks" and "Duration and length".
+language model, whether the duration and length controls hold without them, whether the
+nearest-neighbour alignment survives without them, and four checks of what else sets them apart:
+the time window of the ISC and the ISC on the story window alone, the subjects and who saw the
+animation first, a table of the 18 tasks with their acquisition, and the ISC profile across the
+cortex. The last four reproduce a collaborator's one-off scripts with the project's code. Method
+and results: [`statistics.md`](../reference/statistics.md), section 8, "Dependencies between the
+Narratives tasks" (with "What else sets the Shapes tasks apart") and "Duration and length".
 
 **Running it.**
 
@@ -350,12 +356,20 @@ snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cor
 ```
 
 **Settings.** The Shapes tasks are the block named `shapes` in
-`config/narratives_dependencies.yaml`, and the order of the tasks in the tables and plots is the
-order of its blocks followed by its unrelated tasks. The repetition time of Narratives comes from
+`config/narratives_dependencies.yaml`, and the order of the tasks in the similarity tables and
+plots is the order of its blocks followed by its unrelated tasks; the tables of the four newer
+checks list the tasks in alphabetical order. The repetition times of Narratives
+(`repetition_times`, `repetition_time_exceptions`) come from
 `config/duration_length_controls.yaml`; *k* is the main config's `narratives: number_of_neighbours`
-(5); relabellings and seed come from the main config.
+(5); relabellings and seed come from the main config. `config/shapes_checks.yaml` holds what the
+release does not, copied from Nastase et al. (2021): the length of the Shapes introduction and of
+its silences (used only in a note), the scanning site, the three scanner protocols (a label and
+the scanner model the sidecars must report), the protocol and acquisition period of every task,
+and `release_tasks`, the release's name of the three Milky Way versions (`milkyway`). The release
+files are the `narratives:` keys `event_meta`, `participants_table` and `bold_sidecar_pattern` of
+the main config.
 
-**What it does.** Five rules (target rule `all_shapes_checks`, the default):
+**What it does.** Nine rules (target rule `all_shapes_checks`, the default):
 
 - `shapes_similarity_ranks` rebuilds the brain and model similarity matrices as the Spearman RSA
   rule does and ranks every pair of tasks among the 153 pairs of its source (the brain or a
@@ -367,9 +381,19 @@ order of its blocks followed by its unrelated tasks. The repetition time of Narr
   its p-values differ from `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more
   than 10⁻⁵, and repeats it without the Shapes tasks, with brain and model neighbours recomputed
   among the remaining 16; `plot_nearest_neighbour_enrichment` (visualisation environment, one job
-  per similarity type) draws both.
+  per similarity type) draws both;
+- `shapes_story_window_isc` recomputes the ISC of every task on its story window alone: each scan
+  cut to the story onset and duration of `event_meta.json`, as the release's own ISC code does;
+- `shapes_scans` writes the time window, participants and task tables. It first reads the BOLD
+  sidecar of every scan and stops if a task's scans differ in scanner, coil, sequence, echo time
+  or TR, if a task's scanner or TR is not that of the config, or if the protocols of the config
+  cannot be told apart in the sidecars;
+- `shapes_isc_profile` (one job per window, `whole_scan` or `story_window`) compares each Shapes
+  task's ISC, parcel by parcel, with the mean and SD of the 16 other tasks, per task and per Yeo
+  network; `plot_shapes_isc_profile` (visualisation environment) draws it.
 
-Takes about 2 min on one core of the frontend (2026-12-14).
+Takes about 2 min on one core of the frontend (2026-12-14), of which about 15 s for the four
+newer rules (2026-12-15).
 
 **Outputs**, in `results/tests/shapes_checks/`, one folder per check:
 
@@ -403,7 +427,32 @@ Takes about 2 min on one core of the frontend (2026-12-14).
   circles) and without the Shapes tasks (filled circles), an arrow per model from the first to the
   second labelled in red with the change in enrichment (e.g. −0.09), and the p- and q-value
   asterisks of the test without Shapes. The y-axis is linear and fitted to the values, not the main
-  plot's symlog axis from 0, so that the drops stay visible.
+  plot's symlog axis from 0, so that the drops stay visible;
+- `story_window/story_window.tsv`: one row per task: scan volumes, story onset, end and length in
+  volumes, and the mean ISC over the 200 parcels on the whole scan and on the story window; and
+  `story_window/task-<task>_story_isc.npy`, the story-window ISC vectors;
+- `time_window/p1_temporal_windows.tsv`: one row per task: subjects, scans, repeated scans
+  averaged, TR, the volumes used by the ISC (the shortest scan), the longest and median scan and
+  how many volumes are cut at the end, the duration used and the longest, in seconds, the story
+  onset and duration of `event_meta.json`, and a note;
+- `participants/`: `p2_subject_overlap_counts_18x18.tsv` and `p2_subject_overlap_jaccard_18x18.tsv`,
+  the subjects shared by every pair of tasks (count and Jaccard index);
+  `p2_shapes_subject_overlap_summary.tsv`, per task its subjects and their overlap with each Shapes
+  task; `p2_shapes_overlap_details.json`, the Shapes subjects in both tasks, in one only and in
+  other tasks; `shapes_prior_viewing.tsv`, per Shapes task the subjects who watched the animation
+  before and after hearing the story (`participants.tsv`);
+- `task_table/p3_stories_summary_table.tsv`: one row per task: volumes and duration used, subjects,
+  mean ISC over the 200 parcels, site, protocol and acquisition period;
+- `isc_profile/<window>/` (`whole_scan`, `story_window`): `parcel_isc_profile_shapes_vs_other16.tsv`
+  (per parcel: the ISC of each Shapes task, the mean, SD, median and range of the 16 others, the
+  differences, *z* and the rank among the 18 tasks), `network_summary_shapes_vs_other16.tsv` (per
+  Yeo network: means, mean *z* and parcels with |*z*| > 2), `story_spatial_profile_comparison_18.tsv`
+  (per task: correlation across parcels with the mean of the others, and the same differences
+  against the 16 non-Shapes tasks), `isc_profile_summary.json` (the same comparisons in summary,
+  with the range among the 16 non-Shapes tasks), and two figures,
+  `isc_profile_shapes_vs_other16.png` (the profiles with their difference and *z*) and
+  `isc_scatter_and_story_correlations.png` (parcel ISC of each Shapes task against the mean of
+  the others, and every task's correlation with the others).
 
 **Rerunning.** Add `--forceall` to the command above.
 
@@ -558,6 +607,66 @@ for the RSA).
   null scores of two models over the relabellings.
 
 **Rerunning.** Add `--forceall` to the command above.
+
+## 11. Hemodynamic shift test
+
+Whether the NSD alignment changes when every stimulus window starts later, closer to the peak of
+the BOLD response. The main pipeline's NSD window covers the first 3 volumes (4 s) after the
+onset, so it mostly holds the response to the trials before. Why this matters:
+[`fmri_preprocessing.md`](../reference/fmri_preprocessing.md), "Limitation: the hemodynamic
+delay". Only NSD for now; Caption Scene would need its own extraction rule.
+
+**Running it.** On node5, as the main pipeline: the parcel extraction takes about as long as the
+main pipeline's `assemble_nsd_bold`, or longer (see below):
+
+```bash
+snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
+```
+
+**Settings**, in `config/hemodynamic_shift.yaml`: `shifts_volumes`, the shifts in volumes of
+1.333 s (now `[0, 1, 2, 3, 4]`). It must include 0, the main pipeline's window. The window length
+(3 volumes), the vision models, the similarity types, *k* (5, 25, 125), the parcels of the visual
+region and `number_of_workers` come from the main config.
+
+**What it does.** Three rules (target rule `all_hemodynamic_shift`, the default):
+
+- `write_hemodynamic_shift_parcel_manifest` copies the main pipeline's
+  `results/mind/nsd_data/manifests/parcel_extraction_manifest.tsv`, with each window lengthened by
+  the largest shift (from 3 to 7 volumes) and the parcel files moved to this test's folder. Every
+  NSD window ends at least 5 volumes before the end of its run (checked on 2026-12-15), so no
+  presentation is lost.
+- `extract_hemodynamic_shift_parcels` runs the main pipeline's `assemble_nsd_bold.py`, unchanged,
+  in its NSD environment (the same environment file, so no new environment is built). It maps 7
+  volumes per presentation instead of 3, so it takes longer than the main pipeline's 11.4–18.6 h:
+  about a day or more (an estimate, not measured). The first 3 volumes of each window are the
+  main pipeline's values, bit for bit (checked on 3 presentations, 2026-12-15).
+- `hemodynamic_shift` (numeric environment) runs `scripts/hemodynamic_shift.py`. For each shift
+  it takes the 3 volumes starting that many volumes after the onset and computes the ISC,
+  the brain nearest neighbours and the alignment of every vision model as the main pipeline
+  does, on the whole cortex and on the visual region. It compares them with the main pipeline's
+  model nearest-neighbour files. It stops if the shift-0 alignment differs from
+  `observed_average_alignment_score` in `results/tsv_summaries/all_model_brain_alignment_scores.tsv`
+  (or `_vision.tsv`) by more than 10⁻⁶. Run on the main pipeline's parcels, shift 0 reproduces
+  all 252 published values (2026-12-15), and takes about 5 min for one shift on the frontend.
+
+**Outputs**, in `results/tests/hemodynamic_shift/`:
+
+- `parcel_extraction_manifest.tsv` and `parcels/`, the 21,118 parcel series of the longer
+  windows (about 120 MB);
+- `model_level_hemodynamic_shift.tsv`: one row per `brain_region` (`whole_cortex`, `vision`),
+  `similarity_type`, `number_of_neighbours` and `model`, with one column per shift,
+  `alignment_shift_0` … `alignment_shift_4`: the mean alignment score over the concepts, as the
+  pipeline's `observed_average_alignment_score`;
+- `summary_hemodynamic_shift.tsv`: one row per brain region, similarity type, *k* and
+  `shift_volumes`: the median, minimum and maximum alignment over the 14 models, `models`, and
+  `models_above_shift_0`, the models whose alignment is higher than with the main pipeline's
+  window.
+
+The test computes no p-values. The alignment expected by chance depends only on *k* and the
+number of concepts, so it is the same at every shift.
+
+**Rerunning.** `--forceall` also repeats the parcel extraction. To recompute only the alignment,
+add `--forcerun hemodynamic_shift` instead.
 
 ## Leftover outputs from older versions
 
@@ -771,3 +880,21 @@ itself and `shapes_duration_length_controls` of the Shapes checks): in
 `model_level_partial_rsa.tsv`, 31 of 144 `model_duration_p` values rose by at most 0.0003 (5 of
 72, by 0.0001, without the Shapes tasks), with the q-values that follow from them; the other
 columns and the other three tables are unchanged.
+
+### 2026-12-15 14:25 — hemodynamic shift test
+
+New section 11 and table row: the test `hemodynamic_shift`, which recomputes the NSD alignment with
+the stimulus windows shifted by 1 to 4 volumes after the onset.
+
+### 2026-12-15 15:10 — Shapes checks: time window, participants, task table, ISC profile
+
+Section 7: the Shapes checks now have nine rules. Four new ones reproduce a collaborator's one-off
+checks and extend them: the ISC on the story window alone, the time window and participants tables
+(with who saw the animation first), the table of the 18 tasks checked against the BOLD sidecars,
+and the ISC profile on the whole scan and on the story window. New settings file
+`config/shapes_checks.yaml` and three new keys of the main config.
+
+### 2026-12-15 15:15 — repetition-time exception
+
+Section 3: the duration and length test reads `repetition_time_exceptions`, the tasks with
+another TR than their dataset: the 17 `milkywaysynonyms` scans have a TR of 1.52 s.

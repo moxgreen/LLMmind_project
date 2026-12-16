@@ -56,17 +56,30 @@ whole cortex and on the region of the model's modality (language or visual,
 
 ## 2. Datasets
 
-Counted from the workflow's manifests (`results/mind/<dataset>/manifests/`) on 2026-11-25. The
-code and configuration of commit `2ad6172`, the version used for the manuscript, give the same
-manifests. A "concept" is one stimulus that enters
-the analysis.
+A "concept" is one stimulus that enters the analysis; a "presentation" is one scan, story or
+image shown to one subject. The second table is generated from the workflow's manifests
+(`results/mind/<dataset>/manifests/`) by the documentation check, which also writes it to
+`results/tsv_summaries/dataset_counts.tsv` (see the
+[running guide](../guides/running_and_troubleshooting.md), "Checking the documentation"); do not
+edit it by hand. Its time points are those of the shortest presentation of each concept, the
+length the ISC uses. The code and configuration of commit `2ad6172`, the version used for the
+manuscript, give the same manifests (checked on 2026-11-25).
 
-| Dataset | Task | Stimuli given to the models | Concepts *n* | Subjects | TR | Time points per concept | *k* |
+| Dataset | Task | Stimuli given to the models | TR |
+|---|---|---|---|
+| Narratives | listening to spoken stories | transcripts | 1.5 s; 1.52 s for `milkywaysynonyms` |
+| Nature Stories | listening to spoken stories | TextGrid word sequences | 2.0 s |
+| NSD | viewing natural images | images | 1.333 s |
+| Caption Scene | reading a caption, then viewing the image | captions (English translation) and images | 2.0 s |
+
+<!-- generated: dataset counts -->
+| Dataset | Concepts *n* | Subjects | Presentations | Subjects per concept | Presentations per subject and concept | Time points per concept | *k* |
 |---|---|---|---|---|---|---|---|
-| Narratives | listening to spoken stories | transcripts | 18 stories | 324 (14–75 per story; 681 scans) | 1.5 s | the whole story | 5 |
-| Nature Stories | listening to spoken stories | TextGrid word sequences | 11 stories | 11 (all hear every story) | 2.0 s | the whole story (291–430 TRs) | 3 |
-| NSD | viewing natural images | images | 1000 images | 8 (all see every image, up to 3 times) | 1.333 s | 3 volumes (4 s) | 5, 25, 125 |
-| Caption Scene | reading a caption, then viewing the image | captions (English translation) and images | 1000 images | 8 (all see every image, once or twice; mean 1.99) | 2.0 s | 6 volumes (12 s) | 5, 25, 125 |
+| Narratives | 18 | 324 | 681 | 14–75 | 1–2 (mean 1.02) | 294–2249 | 5 |
+| Nature Stories | 11 | 11 | 121 | 11 | 1 | 291–430 | 3 |
+| NSD | 1000 | 8 | 21118 | 4–8 | 1–3 (mean 2.75) | 3 | 5, 25, 125 |
+| Caption Scene | 1000 | 8 | 15900 | 8 | 1–2 (mean 1.99) | 6 | 5, 25, 125 |
+<!-- end of generated table -->
 
 - Which stimuli, runs and subjects are kept: [`fmri_preprocessing.md`](fmri_preprocessing.md),
   section 2, step 1.
@@ -81,24 +94,57 @@ the analysis.
 
 ## 3. Models
 
-38 models, 24 language and 14 vision, from `config/config.yaml` (`models:`) at commit
-`2ad6172`. All are loaded without their task head, from Hugging Face. "Parameters" is `parameters_millions` in the config,
-the value used for ordering the figures and for the model-size analysis; for the Gemma 3n and
-Gemma 4 "E" models it is the total, not the "effective" 2B or 4B of their names.
+All models are loaded without their task head, from Hugging Face. "Parameters" is
+`parameters_millions` in the config, the value used for ordering the figures and for the
+model-size analysis; for the Gemma 3n and Gemma 4 "E" models it is the total, not the "effective"
+2B or 4B of their names. The table below is generated from `config/config.yaml` by the
+documentation check; do not edit it by hand. The model list is the same at commit `2ad6172`, the
+version used for the manuscript (checked on 2026-12-15).
 
-| Family | Models (parameters, millions) | Hugging Face IDs | Quantisation |
-|---|---|---|---|
-| BLOOMZ | 560M (560), 1.1B (1100), 1.7B (1700), 3B (3000), 7.1B (7100) | `bigscience/bloomz-*` | none |
-| Gemma | 2B (2510), 7B (8540) | `google/gemma-2b`, `google/gemma-7b` | none |
-| Gemma 2 | 2B (2600), 9B (9200), 27B (27200) | `google/gemma-2-{2b,9b,27b}` | 9B 8-bit, 27B 4-bit |
-| Gemma 3 | 270M (270), 1B (1000), 4B (4300), 12B (12000), 27B (27000) | `google/gemma-3-270m`, `google/gemma-3-{1b,4b,12b,27b}-pt` | 12B 8-bit, 27B 4-bit |
-| Gemma 3n | E2B (6000), E4B (8000) | `google/gemma-3n-{E2B,E4B}` | none |
-| Gemma 4 | E2B (5100), E4B (8000), 12B (12000), 31B (31000) | `google/gemma-4-{E2B,E4B,12B,31B}` | 12B 8-bit, 31B 4-bit |
-| OpenLLaMA | 3B (3000), 7B (7000), 13B (13000) | `openlm-research/open_llama_{3b,7b,13b}` | 13B 8-bit |
-| CLIP (LAION-2B) | ViT-B/16 (86), ViT-L/14 (304), ViT-H/14 (632) | `timm/vit_{base_patch16,large_patch14,huge_patch14}_clip_224.laion2b` | none |
-| CLIP (LAION-2B), ImageNet-12k fine-tuned | ViT-B/16 (86), ViT-L/14 (304), ViT-H/14 (632) | the same IDs with suffix `_ft_in12k` | none |
-| DINOv2 | ViT-S/14 (22), ViT-B/14 (87), ViT-L/14 (304), ViT-g/14 (1100) | `facebook/dinov2-{small,base,large,giant}` | none |
-| ViT, ImageNet-21k | Tiny/16 (6), Small/16 (22), Base/16 (86), Large/16 (307) | `timm/vit_{tiny,small,base,large}_patch16_224.augreg_in21k` | none |
+<!-- generated: models -->
+38 models, 24 language and 14 vision, from `config/config.yaml` (`models:`):
+
+| Model | Modality | Parameters (millions) | Hugging Face ID | Quantisation |
+|---|---|---|---|---|
+| BLOOMZ-560M | language | 560 | `bigscience/bloomz-560m` | none |
+| BLOOMZ-1.1B | language | 1100 | `bigscience/bloomz-1b1` | none |
+| BLOOMZ-1.7B | language | 1700 | `bigscience/bloomz-1b7` | none |
+| BLOOMZ-3B | language | 3000 | `bigscience/bloomz-3b` | none |
+| BLOOMZ-7.1B | language | 7100 | `bigscience/bloomz-7b1` | none |
+| CLIP ViT-B/16 LAION-2B | vision | 86 | `timm/vit_base_patch16_clip_224.laion2b` | none |
+| CLIP ViT-L/14 LAION-2B | vision | 304 | `timm/vit_large_patch14_clip_224.laion2b` | none |
+| CLIP ViT-H/14 LAION-2B | vision | 632 | `timm/vit_huge_patch14_clip_224.laion2b` | none |
+| CLIP ViT-B/16 LAION-2B, ImageNet-12K fine-tuned | vision | 86 | `timm/vit_base_patch16_clip_224.laion2b_ft_in12k` | none |
+| CLIP ViT-L/14 LAION-2B, ImageNet-12K fine-tuned | vision | 304 | `timm/vit_large_patch14_clip_224.laion2b_ft_in12k` | none |
+| CLIP ViT-H/14 LAION-2B, ImageNet-12K fine-tuned | vision | 632 | `timm/vit_huge_patch14_clip_224.laion2b_ft_in12k` | none |
+| DINOv2 ViT-S/14 | vision | 22 | `facebook/dinov2-small` | none |
+| DINOv2 ViT-B/14 | vision | 87 | `facebook/dinov2-base` | none |
+| DINOv2 ViT-L/14 | vision | 304 | `facebook/dinov2-large` | none |
+| DINOv2 ViT-g/14 | vision | 1100 | `facebook/dinov2-giant` | none |
+| Gemma 2B | language | 2510 | `google/gemma-2b` | none |
+| Gemma 7B | language | 8540 | `google/gemma-7b` | none |
+| Gemma 2 2B | language | 2600 | `google/gemma-2-2b` | none |
+| Gemma 2 9B | language | 9200 | `google/gemma-2-9b` | 8-bit |
+| Gemma 2 27B | language | 27200 | `google/gemma-2-27b` | 4-bit |
+| Gemma 3 270M | language | 270 | `google/gemma-3-270m` | none |
+| Gemma 3 1B | language | 1000 | `google/gemma-3-1b-pt` | none |
+| Gemma 3 4B | language | 4300 | `google/gemma-3-4b-pt` | none |
+| Gemma 3 12B | language | 12000 | `google/gemma-3-12b-pt` | 8-bit |
+| Gemma 3 27B | language | 27000 | `google/gemma-3-27b-pt` | 4-bit |
+| Gemma 3n E2B | language | 6000 | `google/gemma-3n-E2B` | none |
+| Gemma 3n E4B | language | 8000 | `google/gemma-3n-E4B` | none |
+| Gemma 4 E2B | language | 5100 | `google/gemma-4-E2B` | none |
+| Gemma 4 E4B | language | 8000 | `google/gemma-4-E4B` | none |
+| Gemma 4 12B | language | 12000 | `google/gemma-4-12B` | 8-bit |
+| Gemma 4 31B | language | 31000 | `google/gemma-4-31B` | 4-bit |
+| ViT-Tiny/16 ImageNet-21K | vision | 6 | `timm/vit_tiny_patch16_224.augreg_in21k` | none |
+| ViT-Small/16 ImageNet-21K | vision | 22 | `timm/vit_small_patch16_224.augreg_in21k` | none |
+| ViT-Base/16 ImageNet-21K | vision | 86 | `timm/vit_base_patch16_224.augreg_in21k` | none |
+| ViT-Large/16 ImageNet-21K | vision | 307 | `timm/vit_large_patch16_224.augreg_in21k` | none |
+| OpenLLaMA-3B | language | 3000 | `openlm-research/open_llama_3b` | none |
+| OpenLLaMA-7B | language | 7000 | `openlm-research/open_llama_7b` | none |
+| OpenLLaMA-13B | language | 13000 | `openlm-research/open_llama_13b` | 8-bit |
+<!-- end of generated table -->
 
 The language models are base (pretrained) checkpoints, except BLOOMZ, which is instruction-tuned.
 Quantisation (`bitsandbytes`) is used only so that the largest models fit on one 24 GB GPU.
@@ -154,6 +200,9 @@ Hardware and run time: one NVIDIA RTX A5000 (24 GB); a clean run takes about 33 
   for counts such as "how many models survive correction";
 - `results/tsv_summaries/model_size_within_family_spearman.tsv`, the model-size analysis
   ([`statistics.md`](statistics.md), section 8, "Model size");
+- `results/tsv_summaries/dataset_counts.tsv`, the dataset counts of section 2, written by the
+  documentation check (`workflow/documentation_checks/Snakefile`), which also generates the tables
+  of sections 2 and 3;
 - the figures under `results/pictures/` ([`statistics.md`](statistics.md), section 7).
 
 Take result numbers from these tables, not from the pages: the pages quote some of them, at the
@@ -179,7 +228,10 @@ in the [additional-tests guide](../guides/additional_tests.md):
   analysis (main pipeline): the Narratives dependency, duration and length, similarity-type and
   Shapes checks tests;
 - the overlap of the NSD and Caption Scene images ([`fmri_preprocessing.md`](fmri_preprocessing.md));
-- the regional crossover test ([`regional_crossover.md`](regional_crossover.md)).
+- the regional crossover test ([`regional_crossover.md`](regional_crossover.md));
+- the hemodynamic shift test: the NSD alignment with the stimulus windows shifted towards the peak
+  of the BOLD response ([`fmri_preprocessing.md`](fmri_preprocessing.md), "Limitation: the
+  hemodynamic delay"; not run yet).
 
 **Not reproduced by the repository.** These numbers come from one-off checks, run once on the
 workflow's outputs; no rule or script in the repository rebuilds them:
@@ -208,9 +260,12 @@ Each point is described in full on the page linked.
 - **Few stories.** Narratives has 18 concepts and Nature Stories 11, so the nearest-neighbour
   scores are coarse and the null is discrete ([`statistics.md`](statistics.md), section 3).
 - **The Narratives RSA rests on the two Shapes tasks.** Without them no model survives correction;
-  local alignment under Spearman similarity is weaker without them but 14 of 24 models survive, and
-  what sets them apart in the brain was not tested ([`statistics.md`](statistics.md), section 8,
-  "Dependencies between the Narratives tasks").
+  local alignment under Spearman similarity is weaker without them but 14 of 24 models survive.
+  Besides their content, they differ from every other task in scanner protocol, in a 37 s
+  introduction before the story that carries much of their visual ISC, and in the animation that
+  half of the subjects saw first, so their distance in the brain cannot be attributed to content
+  alone ([`statistics.md`](statistics.md), section 8, "Dependencies between the Narratives
+  tasks").
 - **The similarity type changes the Narratives result**, mostly through a few high-ISC auditory
   parcels ([`statistics.md`](statistics.md), section 8, "Why the similarity types differ on
   Narratives").
@@ -435,3 +490,20 @@ The list of analyses reproduced by the additional tests names the new Shapes che
 limitation on the Shapes tasks no longer says that local alignment was not rechecked without them:
 the nearest-neighbour test without them gives 14 of 24 models with q < 0.05 under Spearman
 similarity; what sets them apart in the brain remains untested.
+
+### 2026-12-15 14:30 — generated dataset-count and model tables
+
+Sections 2 and 3: the dataset counts and the model table are now generated by the documentation
+check (`workflow/documentation_checks/Snakefile`) from the manifests and from
+`config/config.yaml`, between marker lines. The dataset table now holds only the task, the stimuli
+and the TR; the counts, the time points and *k* are in the generated table below it. The model
+table has one row per model instead of one per family. The generated counts correct one copied
+value: not every NSD image is seen by all 8 subjects, but by 4 to 8. Section 6 lists the counts
+table and the hemodynamic shift test.
+
+### 2026-12-15 15:15 — Shapes tasks and the `milkywaysynonyms` TR
+
+Section 7: the limitation on the Shapes tasks no longer says that what sets them apart in the brain
+was not tested; it names their protocol, the introduction before the story and the prior viewing
+of the animation, from the extended Shapes checks. Section 2: the Narratives TR is 1.52 s for the
+`milkywaysynonyms` scans.

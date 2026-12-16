@@ -379,10 +379,11 @@ they are grouped as spoken recalls from the same lab and procedure.
 moving-shapes animation ("When Heider Met Simmel") in physical or in social terms
 (`stimuli/transcripts_renamed/shapes*.txt`). They have the lowest mean similarity rank to the other
 tasks in the model geometry, and among the lowest in the brain geometry (only `lucy` falls between
-them under cosine). Three checks on them form a test of their own, the Shapes checks
-([guide](../guides/additional_tests.md), section 7): how far they sit from each other task, the
-nearest-neighbour test without them (both below) and the duration and length controls without them
-("Duration and length"). What makes them stand apart in the brain has not been tested.
+them under cosine). The Shapes checks ([guide](../guides/additional_tests.md), section 7) test
+how far they sit from each other task and the nearest-neighbour test without them (both below),
+the duration and length controls without them ("Duration and length"), and what else sets them
+apart from the other tasks besides their content ("What else sets the Shapes tasks apart",
+below).
 
 **How far the Shapes tasks sit from each other task.** For each source (the brain and each of the
 24 language models) and similarity type, every one of the 153 task pairs, the Shapes pairs
@@ -505,28 +506,74 @@ each other in both spaces. Most of it comes from the Moth / O'Grady block, whose
 speaker or a production source rather than a text. The regional and layer-depth analyses of
 Narratives use the same statistic and were not repeated with the blocks controlled.
 
+**What else sets the Shapes tasks apart.** Besides their content, the two Shapes tasks differ from
+the 16 others in how the scans were made and in what the subjects saw. The Shapes checks describe
+these differences from the release's metadata (`code/event_meta.json`, `participants.tsv` and the
+BOLD sidecars of the raw scans) and from the ISC. They reproduce the one-off scripts of a
+collaborator, and add the ISC on the story window, the prior viewing and the check of the
+sidecars:
+
+- **Time window.** The ISC uses every scan whole, cut at its end to the shortest scan of the task:
+  309 volumes (463.5 s) for both Shapes tasks. In the Shapes scans the story starts at volume 33
+  (49.5 s, from `event_meta.json`) and lasts 270 (`shapesphysical`) and 272 volumes
+  (`shapessocial`); before it, the Shapes audio has a 37 s introduction and silences of 7 s and
+  5 s (Nastase et al., 2021). The other tasks start their story within the first 22 volumes.
+  Recomputed on the story window alone (each scan cut to the story onset and duration of
+  `event_meta.json`), the mean ISC over the 200 parcels falls from 0.168 to 0.137
+  (`shapesphysical`) and from 0.201 to 0.175 (`shapessocial`); in the other tasks it changes by at
+  most 0.020. The release's own ISC code cuts the scans the same way, then also drops the first 6
+  volumes of the story, which this check keeps, so the story-window ISC is close to the published
+  ISC but not identical. `event_meta.json` gives one onset per task: in 2 of the 36
+  `milkywayoriginal` and `milkywayvodka` scans the story starts 5 and 4 volumes earlier than in the
+  others (13.5 s and 15 s instead of 21 s in their `events.tsv`), so for these two subjects the
+  window starts that much after the story onset, as in the release.
+- **Participants and prior viewing.** 59 and 58 subjects, 58 of them in both tasks; 49 of the 59
+  were scanned on no other task. 32 of 59 (`shapesphysical`) and 29 of 58 (`shapessocial`) watched
+  the animation before hearing the story (`participants.tsv`), the others after it.
+- **Acquisition.** The Shapes tasks are the only ones scanned with the Prisma protocol at 2.0 mm
+  isotropic, multiband 4 (May 2015 – July 2016); the other tasks were scanned on the Skyra
+  (3 × 3 × 4 mm) or on the Prisma at 2.5 mm, multiband 3 (Nastase et al., 2021, Table 1). The
+  sidecars confirm the scanner of every task, and that only the Shapes scans use the sequence
+  `epfSM2d1_96` with an echo time of 39 ms; they also show the 1.52 s TR of `milkywaysynonyms`
+  ("Duration and length").
+- **ISC profile.** Parcel by parcel, each Shapes task's ISC is compared with the mean and SD of
+  the 16 other tasks (*z*). On the whole scan the visual network (29 parcels) has a mean *z* of
+  3.92 (`shapesphysical`) and 4.58 (`shapessocial`), with 22 and 23 parcels above 2 SD; on the
+  story window, 2.09 and 2.95, with 14 and 17 parcels. The correlation across parcels of each
+  Shapes profile with the mean profile of the 16 others rises from 0.600 to 0.661 and from 0.672
+  to 0.732; each of the 16 correlates 0.87–0.97 with the mean of the other 15 (0.86–0.97 on the
+  story window).
+
+So part of the Shapes tasks' distinct brain profile, mostly visual, comes from the part of the
+scan before the story, and what is left cannot be separated from their scanner protocol or from
+the animation seen by half of the subjects before the story. The RSA and the nearest-neighbour
+test were not rerun on the story-window ISC.
+
 Taken together: without Shapes the RSA result disappears, with or without the duration control,
 and the local result partly survives under Spearman similarity, but it does not survive once the
-related tasks are controlled (previous paragraph). Because the models also place Shapes
-apart, content contributes; whether the distance on the brain side comes from content alone was not
-tested.
+related tasks are controlled (above). Because the models also place Shapes apart, content
+contributes; but the Shapes tasks also differ from every other task in their scanner protocol, in
+what precedes the story in the scan, and in the animation that half of the subjects saw first, so
+the distance on the brain side cannot be attributed to content alone.
 
 ### Duration and length
 
 For Narratives (scan length 7.35–56.2 min, 18 tasks) and Nature Stories (9.70–14.33 min, 11 stories).
-Duration is the shortest scan length entering a story's ISC × TR; the covariate is −|Δlog duration|,
+Duration is the shortest scan length entering a story's ISC × TR: 1.5 s for Narratives, except
+1.52 s for the 17 `milkywaysynonyms` scans (the `RepetitionTime` of their BOLD sidecars), and
+2.0 s for Nature Stories; the covariate is −|Δlog duration|,
 or −|Δlog `n_tokens`| for each model's own token counts. Partial RSA removes the covariate from the
 rank-transformed brain and model similarities and relabels the model residuals; BH runs across the
 24 models of each similarity type.
 
 | Dataset | Published ρ | ρ controlling for duration | ρ controlling for tokens | Models with q < 0.05: published, duration, tokens |
 |---|---|---|---|---|
-| Narratives | 0.428 / 0.460 / 0.549 | 0.424 / 0.468 / 0.549 | 0.431 / 0.468 / 0.554 | 24 / 24 / 24 in all three |
+| Narratives | 0.428 / 0.460 / 0.549 | 0.423 / 0.467 / 0.549 | 0.431 / 0.468 / 0.554 | 24 / 24 / 24 in all three |
 | Nature Stories | 0.237 / 0.210 / 0.197 | 0.221 / 0.234 / 0.241 | 0.230 / 0.196 / 0.196 | 0 / 1 / 1; 0 / 3 / 2; 0 / 1 / 1 |
 
-Duration similarity does not predict brain geometry (one-sided upper-tail p ≥ 0.79 in Narratives,
+Duration similarity does not predict brain geometry (one-sided upper-tail p ≥ 0.80 in Narratives,
 ≥ 0.17 in Nature Stories) or any model's geometry (no q < 0.05). Mean ISC per story is not associated
-with duration (ρ = 0.18, p = 0.48 and ρ = −0.12, p = 0.73) or with mean tokens (ρ = −0.003, p = 0.99
+with duration (ρ = 0.17, p = 0.50 and ρ = −0.12, p = 0.73) or with mean tokens (ρ = −0.003, p = 0.99
 and ρ = 0.15, p = 0.66); in Narratives its association with the number of subjects is ρ = 0.43,
 p = 0.075. Duration and length therefore do not explain the Narratives RSA or its contrast with
 Nature Stories. This is a pairwise control: it does not exclude every effect of duration on the ISC.
@@ -539,12 +586,13 @@ dependency section above), so no effect is left for duration or length to explai
 
 | Narratives, 16 tasks | Plain ρ | ρ controlling for duration | ρ controlling for tokens | Models with q < 0.05: duration, tokens |
 |---|---|---|---|---|
-| Median over the 24 models | 0.018 / 0.006 / 0.155 | 0.029 / 0.038 / 0.167 | 0.033 / 0.038 / 0.168 | 0 / 0 / 0 in both |
+| Median over the 24 models | 0.018 / 0.006 / 0.155 | 0.028 / 0.037 / 0.166 | 0.033 / 0.038 / 0.168 | 0 / 0 / 0 in both |
 
 Under Spearman similarity 7 of 24 models have uncorrected p < 0.05 in each partial RSA, none after
-correction. Duration similarity does not predict the brain geometry (ρ −0.097 / −0.165 / −0.123,
-p ≥ 0.73) or any model's geometry (no q < 0.05), and mean ISC is not associated with duration
-(ρ = 0.28, p = 0.30), mean tokens (ρ = 0.24, p = 0.37) or the number of subjects (ρ = 0.33,
+correction. Duration similarity does not predict the brain geometry (ρ −0.100 / −0.168 / −0.128,
+p ≥ 0.74) or any model's geometry (no q < 0.05; 2 models with uncorrected p < 0.05 under
+Spearman similarity), and mean ISC is not associated with duration (ρ = 0.27, p = 0.32), mean
+tokens (ρ = 0.24, p = 0.37) or the number of subjects (ρ = 0.33,
 p = 0.22).
 
 ### Why the similarity types differ on Narratives
@@ -1052,3 +1100,31 @@ with the Shapes checks and the dependency checks), and a note that the null of t
 rank/*N* as a relabelling's p-value. These facts were only in the test's written report, which
 was deleted. The table is from the run of 2026-12-15, after the tie correction; its values are
 the same as in the run of 2026-12-14 at the printed precision.
+
+### 2026-12-15 15:10 — what else sets the Shapes tasks apart
+
+Section 8, "Dependencies between the Narratives tasks": new block "What else sets the Shapes tasks
+apart" (time window and ISC on the story window, participants and prior viewing, acquisition, ISC
+profile on the whole scan and on the story window), from the four new rules of the Shapes checks.
+The text no longer says that what sets the Shapes tasks apart in the brain was not tested, and
+"Taken together" now says that the distance on the brain side cannot be attributed to content
+alone.
+
+### 2026-12-15 15:15 — 1.52 s TR of `milkywaysynonyms` in the duration controls
+
+Section 8, "Duration and length": the 17 `milkywaysynonyms` scans have a TR of 1.52 s, not 1.5 s,
+and the duration controls now use it (the story is 7.52 min instead of 7.43 min). Changed numbers,
+old → new: Narratives ρ controlling for duration 0.424 / 0.468 / 0.549 → 0.423 / 0.467 / 0.549,
+still 24 / 24 / 24 models with q < 0.05; brain-duration p ≥ 0.79 → ≥ 0.80; mean ISC with duration
+ρ = 0.18, p = 0.48 → ρ = 0.17, p = 0.50. Without the Shapes tasks: ρ controlling for duration
+0.029 / 0.038 / 0.167 → 0.028 / 0.037 / 0.166; brain-duration ρ −0.097 / −0.165 / −0.123 →
+−0.100 / −0.168 / −0.128, p ≥ 0.73 → ≥ 0.74; mean ISC with duration ρ = 0.28, p = 0.30 →
+ρ = 0.27, p = 0.32; models with uncorrected model-duration p < 0.05: 4 → 2 (none after
+correction). Nature Stories is unchanged.
+
+### 2026-12-15 15:45 — story window: the release's 6-volume trim and two Milky Way subjects
+
+Section 8, "What else sets the Shapes tasks apart": the story-window ISC keeps the first 6 volumes
+of the story, which the release's own ISC code drops; and in two Milky Way scans the story starts
+4–5 volumes before the window that `event_meta.json` gives for the task. Both found while checking
+the collaborator's summary against the release's events files and code.

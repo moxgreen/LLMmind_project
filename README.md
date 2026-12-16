@@ -31,7 +31,7 @@ the pipeline:
 - [`docs/guides/running_and_troubleshooting.md`](docs/guides/running_and_troubleshooting.md)
   — how to run parts of the pipeline, when Snakemake reruns a job, the
   settings that change many results, the software environments, model
-  limitations and what to do when a run fails
+  limitations, what to do when a run fails, and the documentation check
 - [`docs/guides/additional_tests.md`](docs/guides/additional_tests.md)
   — how to run each test outside the main pipeline (the layer-depth test, the
   robustness tests, the image overlap test, the regional crossover test, the
@@ -104,9 +104,14 @@ workflow/
                              similarity_type_check/, image_overlap/,
                              regional_crossover/, shapes_checks/,
                              narratives_block_neighbours/,
-                             untrained_models/, model_dependence/;
+                             untrained_models/, model_dependence/,
+                             hemodynamic_shift/;
                              additional_tests.smk holds
                              their shared definitions
+  documentation_checks/     Writes the dataset counts, regenerates the
+                             generated tables of the study overview and
+                             checks its parameters and the links of the
+                             documentation (not part of the main pipeline)
   envs/                     Base environment for running Snakemake itself
                              (LLMmind_project_environment.yaml spec + the
                              materialized LLMmind_project/ conda prefix,
@@ -264,6 +269,10 @@ They need the following raw files, at these exact paths relative to
   `stimuli/transcripts/*_transcript.txt`
 - Scan exclusion metadata:
   `scan_exclude.json`
+- Release metadata, read only by the Shapes checks (an additional test): the
+  story onset and duration of every task, `code/event_meta.json`; the
+  participants table, `participants.tsv`; and the BOLD sidecars of the raw
+  scans, `sub-{subject}/func/sub-{subject}_task-{task}{run_tag}_bold.json`
 
 **Nature Stories dataset** (`nature_stories_dataset/`)
 
@@ -329,7 +338,7 @@ downloaded files:
 | Dataset | Keys in `config/config.yaml` |
 |---|---|
 | Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `run_tables_dir`, `image_caption_table`, `stimuli_dir: vision` |
-| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded`, `transcripts_dir` |
+| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded`, `transcripts_dir`; `event_meta`, `participants_table` and `bold_sidecar_pattern` are read only by the Shapes checks |
 | Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `archive_run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
 | NSD | `nsd_data: dataset_dir` (the design files, time series and transforms are found inside it), `stimuli_hdf5` |
 
@@ -340,7 +349,7 @@ directory must therefore be writable.
 
 ### Input files that are not plain downloads
 
-The download workflow obtains two of the files listed above from the
+The download workflow obtains some of the files listed above from the
 public releases with an extra step, which must be repeated by hand when the
 data are downloaded some other way:
 
@@ -350,6 +359,10 @@ data are downloaded some other way:
 - **`narratives_dataset/scan_exclude.json`**: a copy of
   `code/scan_exclude.json` from the Narratives DataLad dataset, where it is
   tracked in git and needs no `datalad get`.
+- **`narratives_dataset/code/event_meta.json`, `participants.tsv` and
+  `sub-*/func/*_bold.json`**: copies of the same files of the Narratives
+  DataLad dataset, also tracked in git there; the sidecars keep their
+  `sub-*/func/` paths.
 
 One file is not in any public release:
 `caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv`,

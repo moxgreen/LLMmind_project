@@ -533,7 +533,31 @@ relative links of `README.md` and `docs/` (`broken_links()`), and exits with the
 A rule without a conda environment is not used because on the frontend its `python3` is the
 system Miniconda's, which lacks NumPy.
 
-## 13. Sources
+## 13. Dataset download
+
+`workflow/dataset_download/Snakefile`, not included by the top-level Snakefile and run on its own
+before the pipeline, downloads the four datasets into `resources/datasets/`. It reads
+`config/config.yaml` and the overlay `config/dataset_download.yaml` (`narratives_release_tasks`);
+every rule that runs a tool uses `envs/dataset_download_environment.yaml`. The paths of the
+Narratives release files it copies (`scan_exclude.json`, `event_meta.json`, `participants.tsv`)
+are read from the `narratives:` keys of the main config, so they are the files the pipeline
+reads. Two scripts:
+
+- `scripts/make_narratives_manifest.py` (checkpoint `make_narratives_manifest`): lists the
+  Narratives BOLD runs and transcripts to fetch in `resources/narratives_files.tsv`, filtering
+  the BOLD runs of the DataLad clone by the subject count, tasks plus release task labels, run
+  tags, space, resolution and descriptor passed as params, and naming each run after the story
+  in its events file.
+- `scripts/download_caption_scene_dataset.sh` (rule `all_caption_scene`): downloads every URL of
+  `config/caption_scene_dataset_links.txt` with `wget`, skipping existing files and retrying on
+  HTTP 429.
+
+The other rules run their tools in `shell:` blocks: DataLad for the Narratives clone and files,
+`cp` for the Narratives release files, `7zz` for `CSD.rar`, `wget` and `unzip` for the Nature
+Stories archive, and `aws s3` for the TextGrids and NSD. What each rule downloads is in
+[`downloads.md`](downloads.md).
+
+## 14. Sources
 
 Taken from Appendix A ("Workflow Implementation and Script Inventory") of the manuscript draft of
 2026-12-09. On 2026-12-10 every description was checked against the code of commit `20d9d89`
@@ -635,3 +659,8 @@ participants, ISC profile and its plot) and its settings file `config/shapes_che
 Section 8.3: `story_window_isc.py` calls `average_repeats_by_subject()` and
 `compute_leave_one_out_isc()` of `workflow/libraries/compute_isc.py`, not
 `compute_isc_from_files()`, which cannot cut the scans to a window.
+
+### 2026-12-16 12:30 — dataset download sub-project
+
+New section 13 on `workflow/dataset_download/`, its config overlay, environment and two scripts;
+Sources renumbered to 14.

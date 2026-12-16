@@ -1,0 +1,463 @@
+# edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+import pandas as pd
+
+configfile: "config/config.yaml"
+configfile: "config/dataset_download.yaml"
+
+# download the four datasets from their public releases into resources/datasets/, where the
+# main pipeline reads them; not included by workflow/Snakefile, so a run of the pipeline never
+# downloads; run from the project root with
+#     snakemake -s workflow/dataset_download/Snakefile --use-conda --cores 1
+# start with a dry run (-n), and never force a rule of this file (--forceall, --forcerun):
+# Snakemake deletes a job's outputs before running it, so a forced rule downloads again and
+# leaves newer data files, which rerun the main pipeline; downloaded archives are never deleted
+# after extraction
+
+DATASETS_DIR = "resources/datasets"
+ENVIRONMENT = "envs/dataset_download_environment.yaml"
+SCRIPTS_DIR = "workflow/dataset_download/scripts"
+
+NARRATIVES_DONE = f"{DATASETS_DIR}/narratives_dataset/.fetch_complete"
+CAPTION_SCENE_DONE = f"{DATASETS_DIR}/caption_scene_dataset/.download_complete"
+CAPTION_SCENE_CSD_EXTRACTED = f"{DATASETS_DIR}/caption_scene_dataset/.csd_extracted"
+NATURE_STORIES_DONE = f"{DATASETS_DIR}/nature_stories_dataset/.download_complete"
+NSD_DATA_DONE = f"{DATASETS_DIR}/nsd_data_dataset/.download_complete"
+
+rule all_dataset_download:
+    input:
+        narratives = NARRATIVES_DONE,
+        caption_scene = CAPTION_SCENE_DONE,
+        caption_scene_csd = CAPTION_SCENE_CSD_EXTRACTED,
+        nature_stories = NATURE_STORIES_DONE,
+        nsd_data = NSD_DATA_DONE,
+
+
+##### Narratives dataset #####
+
+# the selected files go to narratives_dataset/, the DataLad clone they are fetched from to
+# narratives_clone/
+NARRATIVES_DATASET_DIR = f"{DATASETS_DIR}/narratives_dataset"
+CLONED_NARRATIVES_DATASET_PARENT_DIR = f"{DATASETS_DIR}/narratives_clone"
+CLONED_NARRATIVES_DATASET_DIR = f"{CLONED_NARRATIVES_DATASET_PARENT_DIR}/narratives"
+CLONE_OK = f"{CLONED_NARRATIVES_DATASET_PARENT_DIR}/.clone_complete"
+
+NARRATIVES_MANIFEST = "resources/narratives_files.tsv"
+
+# release files copied from the clone, at the paths where the main pipeline reads them: the
+# dataset authors' list of scans to leave out, and the story windows, participants table and
+# BOLD sidecars read by the Shapes checks
+NARRATIVES_SCAN_EXCLUDE = config["narratives"]["scans_to_be_excluded"]
+NARRATIVES_EVENT_META = config["narratives"]["event_meta"]
+NARRATIVES_PARTICIPANTS = config["narratives"]["participants_table"]
+NARRATIVES_SIDECARS_COPIED = f"{NARRATIVES_DATASET_DIR}/.bold_sidecars_copied"
+
+def load_narratives_manifest_from_checkpoint(wildcards):
+    manifest_path = checkpoints.make_narratives_manifest.get(**wildcards).output["manifest"]
+
+    return pd.read_csv(manifest_path, sep = "\t", dtype = str).fillna("")
+
+def narratives_manifest_outputs(wildcards):
+    df = load_narratives_manifest_from_checkpoint(wildcards)
+    return [
+        f"{NARRATIVES_DATASET_DIR}/{relpath}"
+        for relpath in df["new_relpath"].tolist()
+    ]
+
+def narratives_dataset_relpath_for_output(wildcards):
+    df = load_narratives_manifest_from_checkpoint(wildcards)
+
+    matches = df.loc[
+        df["new_relpath"] == wildcards.relpath,
+        "dataset_relpath"
+    ].tolist()
+
+    if len(matches) == 0:
+        raise ValueError(f"No manifest entry found for new_relpath={wildcards.relpath}")
+
+    if len(matches) > 1:
+        raise ValueError(f"Multiple manifest entries found for new_relpath={wildcards.relpath}: {matches}")
+
+    return matches[0]
+
+rule all_narratives:
+    input:
+        fetched = narratives_manifest_outputs,
+        scan_exclude = NARRATIVES_SCAN_EXCLUDE,
+        event_meta = NARRATIVES_EVENT_META,
+        participants = NARRATIVES_PARTICIPANTS,
+        sidecars_copied = NARRATIVES_SIDECARS_COPIED,
+    output:
+        done = touch(NARRATIVES_DONE),
+
+rule clone_narratives_dataset:
+    output:
+        clone_ok = CLONE_OK,
+    params:
+        cloned_narratives_dataset_parent_dir = CLONED_NARRATIVES_DATASET_PARENT_DIR,
+        narratives_dataset_url = "https://datasets.datalad.org/labs/hasson/narratives",
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            target={params.cloned_narratives_dataset_parent_dir:q}
+
+            # create the directory to clone the Narratives dataset into
+            mkdir -p "$target"
+
+            # clone the Narratives dataset inside it with datalad (metadata only)
+            cd "$target"
+            datalad install -r {params.narratives_dataset_url}
+            cd -
+
+            touch {output.clone_ok:q}
+        """
+
+rule copy_narratives_scan_exclude:
+    # the main pipeline reads this file, so a new copy would rerun its Narratives analyses;
+    # the clone marker is ancient() because the copy in the lab is older than the marker; a
+    # separate rule from copy_narratives_metadata, so that a missing metadata file never
+    # rewrites it
+    input:
+        clone_ok = ancient(CLONE_OK),
+    output:
+        scan_exclude = NARRATIVES_SCAN_EXCLUDE,
+    params:
+        source = f"{CLONED_NARRATIVES_DATASET_DIR}/code/scan_exclude.json",
+    shell:
+        r"""
+            cp {params.source:q} {output.scan_exclude:q}
+        """
+
+rule copy_narratives_metadata:
+    # the release metadata read by the Shapes checks: the story onset and duration of every
+    # task, the participants table and the raw BOLD sidecars (the scanner and protocol of
+    # every scan), all tracked in git in the DataLad dataset, so they need no datalad get;
+    # the sidecars keep their sub-*/func/ paths
+    input:
+        clone_ok = CLONE_OK,
+    output:
+        event_meta = NARRATIVES_EVENT_META,
+        participants = NARRATIVES_PARTICIPANTS,
+        sidecars_copied = touch(NARRATIVES_SIDECARS_COPIED),
+    params:
+        clone = CLONED_NARRATIVES_DATASET_DIR,
+        dataset = NARRATIVES_DATASET_DIR,
+    shell:
+        r"""
+            cp {params.clone:q}/code/event_meta.json {output.event_meta:q}
+            cp {params.clone:q}/participants.tsv {output.participants:q}
+            dataset="$(realpath {params.dataset:q})"
+            cd {params.clone:q}
+            cp -L --parents sub-*/func/*_bold.json "$dataset"
+        """
+
+# the metadata files and the marker also match the output pattern of
+# fetch_from_narratives_manifest
+ruleorder: copy_narratives_scan_exclude > copy_narratives_metadata > all_narratives > fetch_from_narratives_manifest
+
+checkpoint make_narratives_manifest:
+    # list the files to fetch, chosen with the Narratives settings of config/config.yaml and
+    # the release task labels of config/dataset_download.yaml
+    input:
+        clone_ok = CLONE_OK,
+    output:
+        manifest = NARRATIVES_MANIFEST,
+    params:
+        cloned_narratives_dataset_dir = CLONED_NARRATIVES_DATASET_DIR,
+        number_of_subjects = config["narratives"]["subjects"],
+        tasks = config["narratives"]["tasks"] + config["narratives_release_tasks"],
+        run_tags = config["narratives"]["run_tags"],
+        spaces = config["narratives"]["spaces"],
+        resolutions = config["narratives"]["resolutions"],
+        descriptors = config["narratives"]["descriptors"],
+    conda:
+        ENVIRONMENT
+    script:
+        "scripts/make_narratives_manifest.py"
+
+rule fetch_from_narratives_manifest:
+    input:
+        clone_ok = CLONE_OK,
+    output:
+        fetched = f"{NARRATIVES_DATASET_DIR}/{{relpath}}",
+    params:
+        cloned_narratives_dataset_dir = CLONED_NARRATIVES_DATASET_DIR,
+        dataset_relpath = narratives_dataset_relpath_for_output,
+    wildcard_constraints:
+        relpath = ".+",
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            src={params.cloned_narratives_dataset_dir:q}/{params.dataset_relpath:q}
+            dst={output.fetched:q}
+
+            # create the directory of the destination file
+            mkdir -p "$(dirname "$dst")"
+
+            # get the file from the Narratives dataset
+            datalad get -- "$src"
+
+            # copy it to the destination and make it writable for the user
+            cp -L "$src" "$dst"
+            chmod u+w "$dst"
+
+            # drop the file from the local clone to save disk space
+            datalad drop -- "$src"
+        """
+
+
+##### Caption Scene dataset #####
+
+CAPTION_SCENE_DIR = f"{DATASETS_DIR}/caption_scene_dataset"
+
+rule all_caption_scene:
+    # download every URL of the list into caption_scene_dataset/, at the path given by its
+    # path= parameter; files that already exist are skipped
+    input:
+        links = "config/caption_scene_dataset_links.txt",
+    output:
+        done = touch(CAPTION_SCENE_DONE),
+    params:
+        caption_scene_dataset_dir = CAPTION_SCENE_DIR,
+        script = f"{SCRIPTS_DIR}/download_caption_scene_dataset.sh",
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            {params.script:q} \
+                {input.links:q} \
+                {params.caption_scene_dataset_dir:q}
+        """
+
+rule extract_caption_scene_csd:
+    # extract the run tables of CSD.rar next to the archive, which is kept; -aos skips files
+    # that already exist
+    input:
+        caption_scene_downloaded = CAPTION_SCENE_DONE,
+    output:
+        csd_extracted = touch(CAPTION_SCENE_CSD_EXTRACTED),
+    params:
+        stimuli_dir = f"{CAPTION_SCENE_DIR}/V1/stimuli",
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            7zz x -aos -o{params.stimuli_dir:q} {params.stimuli_dir:q}/CSD.rar
+        """
+
+
+##### Nature Stories dataset #####
+
+NATURE_STORIES_DIR = f"{DATASETS_DIR}/nature_stories_dataset"
+NATURE_STORIES_ZIP = f"{DATASETS_DIR}/10.12751_g-node.t4wew2.zip"
+NATURE_STORIES_DATASET_DONE = f"{NATURE_STORIES_DIR}/.dataset_downloaded"
+
+NATURE_STORIES_STORIES = [
+    "alternateithicatom", "avatar", "howtodraw", "legacy", "life",
+    "myfirstdaywiththeyankees", "naked", "odetostepfather", "souls", "undertheinfluence",
+    "wheretheressmoke",
+]
+
+NATURE_STORIES_TEXTGRID_DIR = f"{NATURE_STORIES_DIR}/stimuli/textgrids"
+NATURE_STORIES_TEXTGRID_FILES = [
+    f"{NATURE_STORIES_TEXTGRID_DIR}/{story}.TextGrid"
+    for story in NATURE_STORIES_STORIES
+]
+
+rule all_nature_stories:
+    input:
+        done = NATURE_STORIES_DONE,
+
+rule collect_nature_stories_download:
+    input:
+        dataset_downloaded = NATURE_STORIES_DATASET_DONE,
+        textgrids = NATURE_STORIES_TEXTGRID_FILES,
+    output:
+        done = touch(NATURE_STORIES_DONE),
+
+rule download_nature_stories_dataset:
+    # download the whole archive and unzip it into nature_stories_dataset/; the zip is kept
+    output:
+        dataset_downloaded = touch(NATURE_STORIES_DATASET_DONE),
+    params:
+        url = "https://doi.gin.g-node.org/10.12751/g-node.t4wew2/10.12751_g-node.t4wew2.zip",
+        archive = NATURE_STORIES_ZIP,
+        dataset_dir = NATURE_STORIES_DIR,
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            wget -O {params.archive:q} {params.url:q}
+            unzip {params.archive:q} -d {params.dataset_dir:q}
+        """
+
+rule download_nature_story_stimuli:
+    # copy the word-level TextGrids of the 11 stories from the OpenNeuro bucket
+    output:
+        textgrids = NATURE_STORIES_TEXTGRID_FILES,
+    params:
+        s3_dir = "s3://openneuro.org/ds003020/derivatives/TextGrids",
+        textgrid_dir = NATURE_STORIES_TEXTGRID_DIR,
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            mkdir -p {params.textgrid_dir:q}
+
+            for output_file in {output.textgrids:q}; do
+                filename="$(basename "$output_file")"
+
+                aws s3 cp \
+                    --no-sign-request \
+                    --only-show-errors \
+                    "{params.s3_dir}/$filename" \
+                    "$output_file"
+
+                test -s "$output_file"
+            done
+        """
+
+
+##### NSD Data dataset #####
+
+NSD_DATA_ROOT = f"{DATASETS_DIR}/nsd_data_dataset"
+NSD_DATA_BUCKET = "s3://natural-scenes-dataset"
+NSD_DATA_REGION = "us-east-2"
+
+NSD_DATA_TIMESERIES_DONE = f"{NSD_DATA_ROOT}/.timeseries_downloaded"
+NSD_DATA_TRANSFORMS_DONE = f"{NSD_DATA_ROOT}/.transforms_downloaded"
+NSD_DATA_STIMULI_DONE = f"{NSD_DATA_ROOT}/.stimuli_downloaded"
+
+rule all_nsd_data:
+    input:
+        done = NSD_DATA_DONE,
+
+rule collect_nsd_data_download:
+    input:
+        timeseries = NSD_DATA_TIMESERIES_DONE,
+        transforms = NSD_DATA_TRANSFORMS_DONE,
+        stimuli = NSD_DATA_STIMULI_DONE,
+    output:
+        done = touch(NSD_DATA_DONE),
+
+rule download_nsd_data_timeseries:
+    # the time series and design files of the 8 subjects, then a check that every subject has
+    # both
+    output:
+        timeseries = touch(NSD_DATA_TIMESERIES_DONE),
+    params:
+        root = NSD_DATA_ROOT,
+        bucket = NSD_DATA_BUCKET,
+        region = NSD_DATA_REGION,
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            root={params.root:q}
+
+            mkdir -p "$root/nsddata_timeseries"
+
+            aws s3 sync \
+                "{params.bucket}/nsddata_timeseries/" \
+                "$root/nsddata_timeseries/" \
+                --region {params.region:q} \
+                --no-sign-request \
+                --only-show-errors \
+                --exclude "*" \
+                --include "ppdata/subj*/func1pt8mm/timeseries/timeseries_session*_run*.nii.gz" \
+                --include "ppdata/subj*/func1pt8mm/design/design_session*_run*.tsv"
+
+            for subject_number in $(seq 1 8); do
+                subject="$(printf "subj%02d" "$subject_number")"
+                func_dir="$root/nsddata_timeseries/ppdata/$subject/func1pt8mm"
+
+                if ! compgen -G "$func_dir/timeseries/timeseries_session*_run*.nii.gz" > /dev/null; then
+                    echo "ERROR: no time-series files found for $subject" >&2
+                    exit 1
+                fi
+
+                if ! compgen -G "$func_dir/design/design_session*_run*.tsv" > /dev/null; then
+                    echo "ERROR: no design files found for $subject" >&2
+                    exit 1
+                fi
+            done
+        """
+
+rule download_nsd_data_transforms:
+    # the transforms of the 8 subjects, then a check that every subject has some
+    output:
+        transforms = touch(NSD_DATA_TRANSFORMS_DONE),
+    params:
+        root = NSD_DATA_ROOT,
+        bucket = NSD_DATA_BUCKET,
+        region = NSD_DATA_REGION,
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            root={params.root:q}
+
+            mkdir -p "$root/nsddata/ppdata"
+
+            aws s3 sync \
+                "{params.bucket}/nsddata/ppdata/" \
+                "$root/nsddata/ppdata/" \
+                --region {params.region:q} \
+                --no-sign-request \
+                --only-show-errors \
+                --exclude "*" \
+                --include "subj*/transforms/*"
+
+            for subject_number in $(seq 1 8); do
+                subject="$(printf "subj%02d" "$subject_number")"
+                transforms_dir="$root/nsddata/ppdata/$subject/transforms"
+
+                if [[ ! -d "$transforms_dir" ]]; then
+                    echo "ERROR: transforms directory missing for $subject" >&2
+                    exit 1
+                fi
+
+                if [[ -z "$(find "$transforms_dir" -type f -print -quit)" ]]; then
+                    echo "ERROR: no transform files found for $subject" >&2
+                    exit 1
+                fi
+            done
+        """
+
+rule download_nsd_data_stimuli:
+    # the stimulus images and their table (the COCO identifiers of the images)
+    output:
+        stimuli = touch(NSD_DATA_STIMULI_DONE),
+    params:
+        root = NSD_DATA_ROOT,
+        bucket = NSD_DATA_BUCKET,
+        region = NSD_DATA_REGION,
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            root={params.root:q}
+
+            mkdir -p \
+                "$root/nsddata_stimuli/stimuli/nsd" \
+                "$root/nsddata/experiments/nsd"
+
+            aws s3 cp \
+                "{params.bucket}/nsddata_stimuli/stimuli/nsd/nsd_stimuli.hdf5" \
+                "$root/nsddata_stimuli/stimuli/nsd/nsd_stimuli.hdf5" \
+                --region {params.region:q} \
+                --no-sign-request \
+                --only-show-errors
+
+            aws s3 cp \
+                "{params.bucket}/nsddata/experiments/nsd/nsd_stim_info_merged.csv" \
+                "$root/nsddata/experiments/nsd/nsd_stim_info_merged.csv" \
+                --region {params.region:q} \
+                --no-sign-request \
+                --only-show-errors
+
+            test -s "$root/nsddata_stimuli/stimuli/nsd/nsd_stimuli.hdf5"
+            test -s "$root/nsddata/experiments/nsd/nsd_stim_info_merged.csv"
+        """

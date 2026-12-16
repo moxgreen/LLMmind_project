@@ -32,7 +32,7 @@ git history and may include later human edits.
 
 | File | AI role | Latest AI edit | Model | Review status |
 |---|---|---|---|---|
-| `README.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) until 2026-09-22; Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
+| `README.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) until 2026-09-22; Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
 | `docs/AI_USAGE.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/developers/2026-09-21_new_feature_bugfix_refactor_removal_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/developers/2026-09-22_new_feature_optimisation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
@@ -128,7 +128,7 @@ git history and may include later human edits.
 | `docs/reference/regional_crossover.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/statistics.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
 | `docs/reference/study_overview.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `docs/reference/workflow_implementation.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
+| `docs/reference/workflow_implementation.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `llmmind_paper_temp/CHANGELOG_jonas.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `llmmind_paper_temp/notes/INDICE-risolto.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `.gitignore` | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
@@ -259,3 +259,12 @@ git history and may include later human edits.
 | `workflow/visualisation/scripts/plot_empirical_p_value_heatmap.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/visualisation/scripts/plot_similarity_comparison_lineplot.py` | written | 2026-10-09 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/visualisation/scripts/plot_spearman_alignment.py` | edited | 2026-10-13 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `config/dataset_download.yaml` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/dataset_download/Snakefile` | edited | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/dataset_download/envs/dataset_download_environment.yaml` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/dataset_download/scripts/make_narratives_manifest.py` | edited | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/dataset_download/scripts/download_caption_scene_dataset.sh` | edited | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/guides/downloading_datasets.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/reference/downloads.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/changelog/developers/2026-12-16_new_feature_documentation.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/changelog/users/2026-12-16_new_feature_documentation.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

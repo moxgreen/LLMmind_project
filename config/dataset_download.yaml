@@ -1,0 +1,14 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+
+# settings of workflow/dataset_download/Snakefile, added on top of config/config.yaml; the
+# Narratives files are chosen with the subjects, tasks, run tags, spaces, resolutions and
+# descriptors of config/config.yaml
+
+# Narratives task labels of the release that config/config.yaml does not list, because their
+# scans are renamed after the story they played: milkyway becomes milkywayoriginal,
+# milkywaysynonyms or milkywayvodka; the schema runs, which play several stories, get an empty
+# task name
+narratives_release_tasks:
+  - "milkyway"
+  - "schema"

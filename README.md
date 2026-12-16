@@ -32,6 +32,9 @@ the pipeline:
   — how to run parts of the pipeline, when Snakemake reruns a job, the
   settings that change many results, the software environments, model
   limitations, what to do when a run fails, and the documentation check
+- [`docs/guides/downloading_datasets.md`](docs/guides/downloading_datasets.md)
+  — how to download the four datasets with the download sub-project, keep data
+  on another disk, restart a download, and avoid downloading again
 - [`docs/guides/additional_tests.md`](docs/guides/additional_tests.md)
   — how to run each test outside the main pipeline (the layer-depth test, the
   robustness tests, the image overlap test, the regional crossover test, the
@@ -63,6 +66,9 @@ the pipeline:
   — the regional crossover test, a collaborator's analysis: every model class in
   every brain region on Caption Scene, and region vs whole cortex on Narratives,
   Nature Stories and NSD, with its limits
+- [`docs/reference/downloads.md`](docs/reference/downloads.md)
+  — what the download sub-project fetches for each dataset, from where, rule
+  by rule, and what is downloaded but not used
 - [`docs/reference/workflow_implementation.md`](docs/reference/workflow_implementation.md)
   — how the workflow is put together: each sub-project's Snakefile, and what
   every script, rule and shared library module does
@@ -79,7 +85,8 @@ the pipeline:
 ## Repository layout
 
 ```
-config/                     Snakemake configuration (config.yaml; one overlay per additional test, such as layer_depth.yaml)
+config/                     Snakemake configuration (config.yaml; one overlay per additional test, such as layer_depth.yaml,
+                             and dataset_download.yaml with caption_scene_dataset_links.txt for the downloads)
 workflow/
   Snakefile                 Top-level Snakefile: wires up all modules and the `all` rule
   libraries/                Shared Python helper modules (similarity, alignment,
@@ -108,6 +115,8 @@ workflow/
                              hemodynamic_shift/;
                              additional_tests.smk holds
                              their shared definitions
+  dataset_download/         Downloads the four datasets into resources/datasets/
+                             (not part of the main pipeline; run it first)
   documentation_checks/     Writes the dataset counts, regenerates the
                              generated tables of the study overview and
                              checks its parameters and the links of the
@@ -217,7 +226,10 @@ kept is described in
 ## Input data
 
 None of the raw fMRI/stimuli datasets are tracked in git — they must be
-present under `resources/datasets/` before the first run. `resources/models/`
+present under `resources/datasets/` before the first run. The download
+sub-project, `workflow/dataset_download/`, puts them there (see
+[Running the pipeline](#running-the-pipeline)), except the English Caption
+Scene captions (see below). `resources/models/`
 (pretrained model weights) and `resources/atlases/` (brain atlases and the MNI
 template, see [`fmri_preprocessing.md`](docs/reference/fmri_preprocessing.md))
 do **not** need to be supplied manually: they are downloaded automatically
@@ -244,6 +256,13 @@ The four datasets come from these public releases:
   2022), public AWS S3 bucket `s3://natural-scenes-dataset` (region
   `us-east-2`, no AWS account needed). Its terms of use require filling in the
   NSD Data Access Agreement at <https://naturalscenesdataset.org/>.
+
+Licences: Narratives is released under CC0 (`dataset_description.json` of the
+release), Nature Stories under CC0 1.0 (the `LICENSE` file of the archive),
+and the Caption Scene data under CC BY 4.0 (the
+[ScienceDB record](https://www.scidb.cn/en/detail?dataSetId=3608457c9c5e4c078ecca153c3413b1b);
+the article itself is CC BY-NC-ND 4.0). NSD is covered by its Data Access
+Agreement.
 
 They need the following raw files, at these exact paths relative to
 `resources/datasets/`:
@@ -321,13 +340,14 @@ resources/datasets/
 └── nsd_data_dataset/
 ```
 
-The raw data were downloaded with an auxiliary Snakemake workflow that is
-not part of this repository. Its download rules are left out of this
-pipeline on purpose: the datasets are very large, and a run should not fill a
-disk by mistake. To reproduce the analysis, download the files listed above
-from the public releases of the four datasets and place them in these
-directories, at the paths given above. A dataset directory may also be a
-symbolic link to wherever the data are stored.
+The download sub-project writes there, plus the DataLad clone of
+Narratives in `narratives_clone/`. It is kept out of the main pipeline on
+purpose: the datasets are very large (about 1.1 TB with the archives), and a run
+of the pipeline should not fill a disk by mistake. To keep the data on another
+disk, make `resources/datasets` (or one dataset directory inside it) a
+symbolic link to that disk before downloading; how, and the links used in this
+lab, are in the
+[downloading guide](docs/guides/downloading_datasets.md).
 
 ### Using data stored elsewhere
 
@@ -349,7 +369,7 @@ directory must therefore be writable.
 
 ### Input files that are not plain downloads
 
-The download workflow obtains some of the files listed above from the
+The download sub-project obtains some of the files listed above from the
 public releases with an extra step, which must be repeated by hand when the
 data are downloaded some other way:
 
@@ -368,7 +388,7 @@ One file is not in any public release:
 `caption_scene_dataset/V1/stimuli/COCO_CN/Translated_Image_Caption_pairs.tsv`,
 the English translation of the captions (the release has the Chinese captions
 only, in `Image_caption_pairs.tsv`). It was obtained from the dataset
-authors.
+authors. Put it in place by hand before running the pipeline.
 
 ## Models
 
@@ -411,15 +431,33 @@ base environment (see the
 
 ## Running the pipeline
 
-From the project root, with the base environment active:
+From the project root, with the base environment active, first download the
+datasets, then put the English Caption Scene captions in place (see
+[Input data](#input-files-that-are-not-plain-downloads)), then run the
+pipeline:
 
 ```bash
-# dry run to see what would be executed
+# 1. download the four datasets into resources/datasets/ (dry run first)
+snakemake -s workflow/dataset_download/Snakefile --use-conda --cores <N> -n
+snakemake -s workflow/dataset_download/Snakefile --use-conda --cores <N>
+
+# 2. dry run of the pipeline, to see what would be executed
 snakemake --use-conda --cores <N> -n
 
-# run everything
+# 3. run the pipeline
 snakemake --use-conda --cores <N>
 ```
+
+Once the captions are in place, the download and the pipeline can also run
+with one command; the pipeline starts only if the download succeeded:
+
+```bash
+snakemake -s workflow/dataset_download/Snakefile --use-conda --cores <N> && snakemake --use-conda --cores <N>
+```
+
+Never force the download rules (`--forceall`, `--forcerun`): they would
+download again, and the newer files would rerun the whole pipeline (see the
+[downloading guide](docs/guides/downloading_datasets.md)).
 
 The additional tests are outside the main pipeline and have their own
 Snakefiles in `workflow/additional_tests/`; each runs on its own (the

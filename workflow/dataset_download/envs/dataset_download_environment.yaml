@@ -1,0 +1,14 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - 7zip=26.06
+  - awscli=2.43.4
+  - datalad=1.8.0
+  - git-annex=10.20260717
+  - pandas=3.1.2
+  - python=3.14.11
+  - unzip=6.0
+  - wget=1.25.0

@@ -7,6 +7,7 @@
 - Lab dataset links repointed to cold storage; NSD results of the hemodynamic shift test recorded (documentation)
 - Hemodynamic shift test extended to Caption Scene (new feature, documentation)
 - Enrichment in the summary tables; regional summary table (new feature, documentation)
+- Figures drawn at their printed size, saved as PDF too (bugfix, new feature, removal, documentation)
 
 ---
 
@@ -266,3 +267,73 @@ Kind: new feature, documentation
     language models, 1.32 to 1.55 and 23 to 69 of 72 for Narratives, 1.41 to 1.11 and 3 to 0 for
     Nature Stories, 1.01 to 1.01 and 0 to 1 for NSD; shares 91.3%, 0.5%, 79.2%, 15.3%), and the
     new median enrichment gives the article's 1.059 and 1.092 (Caption Scene, Spearman, *k* = 125).
+
+---
+
+## 21:00 — Figures drawn at their printed size, saved as PDF too
+
+Kind: bugfix, new feature, removal, documentation
+
+The figures were drawn far larger than they are printed: `create_model_figure()` made them
+`max(10, 0.75*number_of_models)` × 7 inches (28.5 × 7 inches for 38 models), the other scripts used
+their own `figsize` (up to 17 × 6 inches), and the manuscript printed them about five times smaller,
+so their 7-10 pt text printed at about 2 pt.
+
+- `workflow/libraries/visualisation_utils.py`:
+  - new constants `MM_PER_INCH`, `SINGLE_COLUMN_WIDTH` (90 mm), `ONE_AND_A_HALF_COLUMN_WIDTH`
+    (140 mm), `FULL_WIDTH` (190 mm), the Elsevier artwork widths, and `FONT_SIZE` (7 pt),
+    `LINE_WIDTH` (0.8 pt), `MARKER_SIZE` (3.5 pt);
+  - `plt.rcParams.update()` on import sets every font size to `FONT_SIZE`, the line, axis, tick
+    and cap sizes, and `pdf.fonttype = 42` (fonts embedded as text);
+  - `create_model_figure()` takes no argument and returns a 190 × 85 mm figure
+    (`MODEL_FIGURE_SIZE`) with constrained layout; `MODEL_FIGURE_HEIGHT`,
+    `MODEL_FIGURE_MIN_WIDTH`, `MODEL_FIGURE_WIDTH_PER_MODEL` and `MODEL_FIGURE_MARGINS` removed;
+  - `save_figure(fig, output_path)` loses `model_figure`, no longer calls `tight_layout()`,
+    `subplots_adjust()` or `bbox_inches = "tight"` (which changed the saved size), and also writes
+    the figure as PDF next to the PNG (`Path(output_path).with_suffix(".pdf")`);
+  - `add_legend()` draws a figure legend below the axes (`loc = "outside lower center"`,
+    `LEGEND_COLUMNS = 2`, no frame); `LEGEND_HEADROOM_FRACTION` and `legend_headroom_top()`
+    removed, and `data_fitted_ylim()` and `set_alignment_score_y_axis()` no longer add the empty
+    top quarter;
+  - `y_axis_label()` puts `± <error>` on a second line; `ALIGNMENT_ENRICHMENT_LABEL` is now
+    "Enrichment (observed / expected)" and `SPEARMAN_COEFFICIENT_LABEL` "Spearman's rank
+    correlation", so the labels fit the printed height;
+  - `MODEL_TICK_ROTATION = 90` (model names vertical, centred); `add_model_family_annotations()`
+    alternates the family names between two rows above the axes (`ScaledTranslation`), and
+    `TITLE_PAD` leaves room for both rows;
+  - explicit font sizes removed and marker, line, cap, offset and pad sizes scaled to the printed
+    size (significance rows `SIGNIFICANCE_ROW_OFFSET_POINTS = FONT_SIZE`, tick pad 19 pt).
+- `workflow/libraries/compute_alignment_enrichment.py`: `enrichment_ylim()` no longer adds the
+  legend headroom; the import of `legend_headroom_top` is removed.
+- `workflow/visualisation/scripts/`: every `create_model_figure(len(...))` becomes
+  `create_model_figure()`; `plot_spearman_alignment.py` `spearman_ylim()` drops the headroom;
+  `plot_alignment_enrichment_model_size.py` draws at 190 × 110 mm with constrained layout and
+  without explicit font sizes; the two heatmap scripts keep their content-based size (they are
+  screen figures with one cell per pair) and use constrained layout.
+- `workflow/additional_tests/shapes_checks/scripts/`:
+  - `plot_isc_profile.py`: 190 × 150 mm and 190 × 90 mm, `save_figure()`;
+  - `plot_shapes_similarity.py`: the line plot at 190 × 100 mm with its legend below the panels
+    (`LEGEND_COLUMNS = 6`), `RANK_LABEL` on two lines; the heatmap grid keeps its size (25
+    panels, a screen figure); both through `save_figure()`;
+  - `plot_nearest_neighbour_enrichment.py`: the change labels are centred above the higher point
+    of each model, with `CHANGE_LABEL_ROOM = 0.15` of the data range added on top.
+- The visualisation rules have no `code_version` parameter, so they do not rerun by themselves:
+  rerun them with `--forcerun` (command in the user changelog). The PDF files are written next
+  to the declared PNG outputs and are not declared as outputs.
+
+### Context
+
+- Request: J. Salvalaggio approved S10 of the project TODO list (figures drawn at their printed
+  size, one shared style) and asked to implement it.
+- Files changed: listed above; `docs/reference/statistics.md` (section 7),
+  `docs/guides/additional_tests.md`, `README.md` (outputs).
+- Verified:
+  - test plots drawn into a scratch folder from the real inputs: the Narratives and Caption Scene
+    similarity-comparison Spearman plots (24 and 38 models) and the Caption Scene enrichment plot
+    at *k* = 25; the 38 model names and the family names no longer overlap, and the PNG is
+    2244 × 1003 pixels, 190 × 85 mm at 300 dpi;
+  - the `shapes_checks` plot rules rerun with `--forcerun` (9 jobs) and every figure checked by
+    eye;
+  - a dry run of the main workflow with `--rerun-triggers mtime params input code` has nothing to
+    do: only the plot scripts and the two plotting libraries changed, and only plotting scripts
+    import them.

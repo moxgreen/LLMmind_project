@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import matplotlib.pyplot as plt
@@ -13,6 +13,8 @@ from libraries.visualisation_utils import (
     ALIGNMENT_ENRICHMENT_LABEL, 
     BRAIN_MODEL_ALIGNMENT_ENRICHMENT, 
     ENRICHMENT_NULL_LABEL, 
+    FULL_WIDTH, 
+    MM_PER_INCH, 
     MODEL_LEVEL, 
     plot_title, 
     save_figure, 
@@ -57,7 +59,10 @@ def read_enrichments(path, parameters_by_model):
 
 def plot_configuration(configuration, models, colour_by_family, plot_path):
     dataset, similarity_type, number_of_neighbours = configuration
-    fig, ax = plt.subplots(figsize = (10, 7))
+    fig, ax = plt.subplots(
+        figsize = (FULL_WIDTH, 110/MM_PER_INCH), 
+        layout = "constrained", 
+    )
 
     # one line per family, its models in order of size, each point labelled with its model
     for (family, stimuli_type), family_models in models.groupby(
@@ -76,9 +81,8 @@ def plot_configuration(configuration, models, colour_by_family, plot_path):
             ax.annotate(
                 row.model, 
                 (row.parameters_millions, row.enrichment), 
-                xytext = (4, 4), 
+                xytext = (2, 2), 
                 textcoords = "offset points", 
-                fontsize = 7, 
                 color = colour, 
             )
 
@@ -96,9 +100,9 @@ def plot_configuration(configuration, models, colour_by_family, plot_path):
             number_of_neighbours, 
         )
     )
-    ax.legend(loc = "upper left", bbox_to_anchor = (1.01, 1.0), fontsize = 8)
+    ax.legend(loc = "upper left", bbox_to_anchor = (1.01, 1.0))
 
-    save_figure(fig, plot_path, model_figure = False)
+    save_figure(fig, plot_path)
 
 def within_family_spearman(models):
     # Spearman's rho of enrichment against parameter count inside each family that has at

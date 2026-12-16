@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-02, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import matplotlib.pyplot as plt
@@ -102,7 +102,7 @@ def main():
 
     # plot the heatmap with the score written in each cell
     figure_size = (max(8, 0.55*len(labels)), max(7, 0.55*len(labels)))
-    fig, ax = plt.subplots(figsize = figure_size)
+    fig, ax = plt.subplots(figsize = figure_size, layout = "constrained")
 
     plot_pairwise_heatmap(
         ax, 
@@ -124,7 +124,7 @@ def main():
         + f"\nexpected alignment score (hypergeometric): {expected_alignment_score:.4f}"
     )
 
-    save_figure(fig, args.heatmap, model_figure = False)
+    save_figure(fig, args.heatmap)
 
 if __name__ == "__main__":
     main()

@@ -1,12 +1,17 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from libraries.visualisation_utils import FIGURE_DPI, NEUTRAL_COLOUR
+from libraries.visualisation_utils import (
+    FULL_WIDTH,
+    MM_PER_INCH,
+    NEUTRAL_COLOUR,
+    save_figure,
+)
 
 # one Okabe-Ito colour per Shapes task (colour-blind safe); the other tasks are grey
 SHAPES_COLOURS = {"shapesphysical": "#D55E00", "shapessocial": "#0072B2"}
@@ -46,7 +51,7 @@ def plot_profile(parcels, window, path):
     fig, axes = plt.subplots(
         3,
         1,
-        figsize = (14, 11),
+        figsize = (FULL_WIDTH, 150/MM_PER_INCH),
         sharex = True,
         layout = "constrained",
     )
@@ -63,9 +68,9 @@ def plot_profile(parcels, window, path):
 
     for task, colour in SHAPES_COLOURS.items():
         column = SHAPES_COLUMNS[task]
-        axes[0].plot(x, parcels[task], color = colour, linewidth = 1, label = task)
-        axes[1].plot(x, parcels[f"diff_{column}"], color = colour, linewidth = 1)
-        axes[2].plot(x, parcels[f"z_{column}"], color = colour, linewidth = 1)
+        axes[0].plot(x, parcels[task], color = colour, label = task)
+        axes[1].plot(x, parcels[f"diff_{column}"], color = colour)
+        axes[2].plot(x, parcels[f"z_{column}"], color = colour)
 
     axes[1].axhline(0, color = "black", linewidth = 0.8)
 
@@ -79,7 +84,7 @@ def plot_profile(parcels, window, path):
     ]
 
     for ax, title, label in zip(axes, titles, ["ISC", "Delta ISC", "z-score"]):
-        ax.set_title(title, loc = "left", pad = 18)
+        ax.set_title(title, loc = "left", pad = 10)
         ax.set_ylabel(label)
         mark_hemispheres(ax, len(parcels))
 
@@ -94,13 +99,17 @@ def plot_profile(parcels, window, path):
         "Narratives parcel-wise ISC profile comparison (Schaefer 200, "
         f"{WINDOW_TITLES[window]})"
     )
-    fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")
-    plt.close(fig)
+    save_figure(fig, path)
 
 def plot_alignment(parcels, stories, window, path):
     # (A) the parcel ISC of each Shapes task against the mean of the other 16, (B) the
     # Pearson r of every task with the leave-one-out non-Shapes mean
-    fig, axes = plt.subplots(1, 2, figsize = (14, 6.5), layout = "constrained")
+    fig, axes = plt.subplots(
+        1,
+        2,
+        figsize = (FULL_WIDTH, 90/MM_PER_INCH),
+        layout = "constrained",
+    )
     reference = parcels["other16_mean"]
     limits = [
         min(reference.min(), parcels[list(SHAPES_COLOURS)].min().min()),
@@ -120,7 +129,7 @@ def plot_alignment(parcels, stories, window, path):
         axes[0].scatter(
             reference,
             parcels[task],
-            s = 12,
+            s = 4,
             color = colour,
             alpha = 0.7,
             label = f"{task}: r={r:.3f}, slope={slope:.2f}",
@@ -151,8 +160,7 @@ def plot_alignment(parcels, stories, window, path):
         "Spatial profile alignment: Shapes vs all 18 Narratives stories "
         f"({WINDOW_TITLES[window]})"
     )
-    fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")
-    plt.close(fig)
+    save_figure(fig, path)
 
 def main():
     parser = argparse.ArgumentParser()

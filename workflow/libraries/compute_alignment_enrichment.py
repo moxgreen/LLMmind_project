@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 from pathlib import Path
 
 from matplotlib.ticker import FuncFormatter, Locator, MaxNLocator
@@ -12,7 +12,6 @@ from libraries.compute_alignment import (
 )
 from libraries.manage_model_metadata import model_key
 from libraries.path_metadata import relabelled_name_for_observed_path
-from libraries.visualisation_utils import legend_headroom_top
 
 def relabelled_null_matrix(relabelled_df, concepts, source):
     # (relabellings x concepts) matrix of relabelled scores, columns in the order of `concepts`. Built
@@ -230,8 +229,8 @@ def enrichment_ylim(concept_df, model_df):
     # shared by the concept- and model-level enrichment plots of one (dataset, similarity, k), so
     # both scripts derive the same limits from the same inputs. The top always leaves the
     # enrichment = 1 reference line and the model-level error bars (enrichment + null SD) visible.
-    # Padding and legend headroom are fractions of the axis height, so they are applied to axis
-    # positions, not values
+    # The padding is a fraction of the axis height, so it is applied to axis positions, not
+    # values
     upper_values = np.concatenate(
         [
             concept_df["enrichment"].to_numpy(dtype = float), 
@@ -242,9 +241,6 @@ def enrichment_ylim(concept_df, model_df):
         ]
     )
     top = float(np.nanmax(upper_values))
-    top_position = legend_headroom_top(
-        0.0, 
-        enrichment_axis_position(top)*(1.0 + ENRICHMENT_Y_PADDING), 
-    )
+    top_position = enrichment_axis_position(top)*(1.0 + ENRICHMENT_Y_PADDING)
 
     return 0.0, enrichment_axis_value(top_position)

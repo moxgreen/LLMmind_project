@@ -496,7 +496,8 @@ combined summary tables have a `similarity_type` column instead.
   of the enrichment against parameter count within each model family, per
   dataset, similarity type and *k* (section 8 of
   [`statistics.md`](docs/reference/statistics.md)).
-- `results/pictures/` — every plot and heatmap, one subfolder per plot type:
+- `results/pictures/` — every plot and heatmap, as PNG and as vector PDF with the same name
+  (drawn at their printed size), one subfolder per plot type:
   `alignment_heatmaps/`, `alignment_p_value_heatmaps/`,
   `alignment_lineplots/`, `concept_alignment_boxplots/`,
   `alignment_enrichment_lineplots/`,

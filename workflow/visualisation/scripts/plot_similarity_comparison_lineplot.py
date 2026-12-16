@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-09, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 from collections import defaultdict
 from pathlib import Path
@@ -177,7 +177,7 @@ def main():
     stimuli_types = sorted_df["stimuli_type"].tolist()
 
     # plot one series per measure against the null
-    fig, ax = create_model_figure(len(labels))
+    fig, ax = create_model_figure()
     error_bar_ends = [null_value]
 
     for similarity_type in similarity_types:

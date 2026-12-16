@@ -7,6 +7,7 @@
 - Results of the hemodynamic shift test (documentation)
 - The hemodynamic shift test also covers Caption Scene (new feature, documentation)
 - Median enrichment and a regional summary in the summary tables (new feature, documentation)
+- Figures readable in print, and saved as PDF too (bugfix, new feature, removal, documentation)
 
 ---
 
@@ -99,3 +100,41 @@ Kind: new feature, documentation
   number of significant configurations in each and the share of configurations where the region
   gives the higher enrichment. It is the table of the article's regional comparison.
 - Both are built by the main workflow (`snakemake --use-conda --cores <N>`).
+
+---
+
+## 21:00 — Figures readable in print, and saved as PDF too
+
+Kind: bugfix, new feature, removal, documentation
+
+The figures used to be drawn very large (up to 72 cm wide) and shrunk to a fifth for the article,
+so their text printed at about 2 pt, too small to read. Now every figure is drawn at the size it is
+printed: 19 cm wide (the journal's full page width), with all text at 7 pt, the journal's minimum.
+
+What changed in the figures:
+
+- Each figure is saved twice, as PNG and as PDF with the same name. The PDF is vector artwork, which
+  the journal prefers; include it in LaTeX at its natural size, with no `width` or `height`.
+- The legend is below the plot, so it never hides data, and the plots no longer leave the top
+  quarter empty for it.
+- Model names are vertical, and the family names alternate between two rows above the plot.
+- In the y-axis labels, "± null SD" or "± SE" is on a second line; "Alignment enrichment
+  (observed / expected)" is now "Enrichment (observed / expected)", and "Spearman's rank
+  correlation coefficient" is "Spearman's rank correlation".
+- The heatmaps keep a size that grows with the number of models: they have one cell per pair of
+  models and are meant for the screen.
+
+The main pipeline does not redraw the figures by itself after this change. To redraw them, run
+(preferably on node5, since the enrichment figures take several minutes each):
+
+```bash
+snakemake --use-conda --cores 8 --rerun-triggers mtime params input code \
+    --forcerun plot_alignment_heatmap plot_empirical_p_value_heatmap \
+    plot_concept_alignment_boxplot plot_concept_alignment_enrichment_boxplot \
+    plot_brain_model_alignment_lineplot plot_brain_model_alignment_enrichment_lineplot \
+    plot_spearman_alignment plot_similarity_comparison_alignment_lineplot \
+    plot_similarity_comparison_enrichment_lineplot plot_similarity_comparison_spearman_lineplot \
+    plot_alignment_enrichment_model_size
+```
+
+The figures of the Shapes test are already redrawn.

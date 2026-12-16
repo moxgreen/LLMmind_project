@@ -395,6 +395,9 @@ the main config.
 Takes about 2 min on one core of the frontend (2026-12-14), of which about 15 s for the four
 newer rules (2026-12-15).
 
+Every figure of this test is saved as PNG and, with the same name, as vector PDF, at its printed
+size (see [`statistics.md`](../reference/statistics.md), section 7).
+
 **Outputs**, in `results/tests/shapes_checks/`, one folder per check:
 
 - `similarity/similarity_ranks.tsv`: one row per similarity type, source (`brain` or a model) and
@@ -935,3 +938,10 @@ the language models next to the vision models. The settings give each dataset it
 (NSD 0–4 volumes, Caption Scene 0–2), with the reason for the largest shift of each; the NSD
 tables are renamed with the dataset and stimulus type, and the measured duration of the NSD
 extraction replaces the estimate.
+
+### 2026-12-16 21:00 — Shapes figures at their printed size
+
+`shapes_checks`: every figure is drawn at its printed size, with 7-pt text, and saved as PDF as
+well as PNG. In the line plot of the Shapes ranks the legend moved below the panels; in the
+enrichment line plot the change of each model is written above its higher point, where it no
+longer overlaps the neighbouring labels.

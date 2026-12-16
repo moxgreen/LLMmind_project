@@ -1,16 +1,53 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-13, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import colorsys
 import hashlib
+from pathlib import Path
 
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+from matplotlib.transforms import ScaledTranslation
 import matplotlib.pyplot as plt
 import numpy as np
 
 from libraries.manage_model_metadata import model_family
 
-TITLE_PAD = 32
+# printed size of the figures: the artwork widths of the journal (Elsevier: single column
+# 90 mm, one and a half columns 140 mm, full width 190 mm) and its smallest font size.
+# Every figure is drawn at the size it is printed, so its text prints at FONT_SIZE
+MM_PER_INCH = 25.4
+SINGLE_COLUMN_WIDTH = 90/MM_PER_INCH
+ONE_AND_A_HALF_COLUMN_WIDTH = 140/MM_PER_INCH
+FULL_WIDTH = 190/MM_PER_INCH
+FONT_SIZE = 7
+LINE_WIDTH = 0.8
+MARKER_SIZE = 3.5
+
+# applied on import, so every script that imports this module draws in the same style;
+# PDF fonts stay text (Type 42), as the journal asks for vector artwork
+plt.rcParams.update(
+    {
+        "font.size": FONT_SIZE, 
+        "axes.titlesize": FONT_SIZE, 
+        "axes.labelsize": FONT_SIZE, 
+        "xtick.labelsize": FONT_SIZE, 
+        "ytick.labelsize": FONT_SIZE, 
+        "legend.fontsize": FONT_SIZE, 
+        "figure.titlesize": FONT_SIZE, 
+        "lines.linewidth": LINE_WIDTH, 
+        "lines.markersize": MARKER_SIZE, 
+        "axes.linewidth": 0.6, 
+        "xtick.major.width": 0.6, 
+        "ytick.major.width": 0.6, 
+        "xtick.major.size": 2.5, 
+        "ytick.major.size": 2.5, 
+        "errorbar.capsize": 1.5, 
+        "pdf.fonttype": 42, 
+    }
+)
+
+# room above the axes for the two rows of family names
+TITLE_PAD = 2.5*FONT_SIZE + 4
 FIGURE_DPI = 300
 
 def significance_label(q_value):
@@ -47,10 +84,10 @@ SEQUENTIAL_COLOURMAP = "viridis"
 # red: red and black look alike under protanopia. The two rows also differ in position
 P_VALUE_SIGNIFICANCE_COLOUR = "black"
 Q_VALUE_SIGNIFICANCE_COLOUR = "#0072B2"
-SIGNIFICANCE_ROW_OFFSET_POINTS = 10
+SIGNIFICANCE_ROW_OFFSET_POINTS = FONT_SIZE
 
 # extra distance between the x-axis and the model names, leaving room for the two asterisk rows
-SIGNIFICANCE_TICK_LABEL_PAD_POINTS = 29
+SIGNIFICANCE_TICK_LABEL_PAD_POINTS = 19
 
 def annotate_significance(ax, x_positions, p_values, q_values):
     """
@@ -77,7 +114,7 @@ def annotate_significance(ax, x_positions, p_values, q_values):
                     significance, 
                     xy = (x_position, 0.0,), 
                     xycoords = ax.get_xaxis_transform(), 
-                    xytext = (0, -5 - row*SIGNIFICANCE_ROW_OFFSET_POINTS), 
+                    xytext = (0, -2 - row*SIGNIFICANCE_ROW_OFFSET_POINTS), 
                     textcoords = "offset points", 
                     ha = "center", 
                     va = "top", 
@@ -92,7 +129,7 @@ def significance_legend_handles():
             [], 
             linestyle = "none", 
             marker = "$*$", 
-            markersize = 8, 
+            markersize = 5, 
             color = P_VALUE_SIGNIFICANCE_COLOUR, 
             label = "Model-level empirical p-value (* <0.05, ** <0.01, *** <0.001)"
         ), 
@@ -101,7 +138,7 @@ def significance_legend_handles():
             [], 
             linestyle = "none", 
             marker = "$*$", 
-            markersize = 8, 
+            markersize = 5, 
             color = Q_VALUE_SIGNIFICANCE_COLOUR, 
             label = (
                 "Model-level Benjamini-Hochberg q-value "
@@ -128,8 +165,8 @@ PAIRWISE_AXIS_LABEL = "Model / brain"
 
 ALIGNMENT_SCORE_LABEL = "Alignment score"
 MEAN_ALIGNMENT_SCORE_LABEL = "Mean alignment score"
-ALIGNMENT_ENRICHMENT_LABEL = "Alignment enrichment (observed / expected)"
-SPEARMAN_COEFFICIENT_LABEL = "Spearman's rank correlation coefficient"
+ALIGNMENT_ENRICHMENT_LABEL = "Enrichment (observed / expected)"
+SPEARMAN_COEFFICIENT_LABEL = "Spearman's rank correlation"
 EMPIRICAL_P_VALUE_LABEL = "-log10(empirical p-value)"
 
 STANDARD_ERROR = "SE"
@@ -156,7 +193,8 @@ def y_axis_label(quantity, error = None):
     if error is None:
         return quantity
 
-    return f"{quantity} ± {error}"
+    # the error on a second line, so the label fits the height of a printed figure
+    return f"{quantity}\n± {error}"
 
 # above this many concepts the points are drawn more transparent, so overlapping points stay readable
 DENSE_CONCEPT_THRESHOLD = 20
@@ -190,44 +228,34 @@ def concept_colours(concepts):
 def concept_point_alpha(number_of_concepts):
     return 0.85 if number_of_concepts <= DENSE_CONCEPT_THRESHOLD else 0.30
 
-# fraction of the axes height kept empty above the data for the in-plot legend
-LEGEND_HEADROOM_FRACTION = 0.25
-
-def legend_headroom_top(bottom, data_top):
-    """
-    Upper y-limit that keeps the data in the lower part of the axes, leaving the top
-    LEGEND_HEADROOM_FRACTION free for the legend, so dense concept points are never
-    hidden behind it.
-    """
-
-    return bottom + (data_top - bottom)/(1.0 - LEGEND_HEADROOM_FRACTION)
-
 # fraction of the data range added below and above the data by data_fitted_ylim()
 DATA_FITTED_Y_PADDING = 0.05
 
 def data_fitted_ylim(values, minimum = -np.inf,):
     # y-limits fitted to the given values (error-bar ends and the null line), with padding,
-    # the lower limit not below minimum, and the legend headroom on top
+    # the lower limit not below minimum
     bottom = float(np.nanmin(values))
     top = float(np.nanmax(values))
     padding = DATA_FITTED_Y_PADDING*(top - bottom)
     bottom = max(minimum, bottom - padding)
 
-    return bottom, legend_headroom_top(bottom, top + padding)
+    return bottom, top + padding
+
+LEGEND_COLUMNS = 2
 
 def add_legend(ax, handles = None,):
     # the plot's own labelled artists come first; extra handles (e.g. significance) go after them.
-    # The legend sits inside the axes, in the empty band that legend_headroom_top() leaves above the
-    # data; concepts are only colour-coded, never listed
+    # The legend sits below the axes, outside the data, in LEGEND_COLUMNS columns; concepts are
+    # only colour-coded, never listed
     own_handles, _ = ax.get_legend_handles_labels()
     handles = own_handles + list(handles or [])
 
     if handles:
-        ax.legend(
+        ax.figure.legend(
             handles = handles, 
-            loc = "upper left", 
-            fontsize = 8, 
-            framealpha = 0.9
+            loc = "outside lower center", 
+            ncols = LEGEND_COLUMNS, 
+            frameon = False, 
         )
 
 def contrasting_text_color(image, value):
@@ -240,10 +268,10 @@ def contrasting_text_color(image, value):
     return "black" if luminance > 0.5 else "white"
 
 # concept points and boxes of the concept-level figures
-CONCEPT_POINT_SIZE = 10
+CONCEPT_POINT_SIZE = 3
 JITTER_WIDTH = 0.35
 BOX_WIDTH = 0.55
-BOXPLOT_LINE_STYLE = {"linewidth": 1.5}
+BOXPLOT_LINE_STYLE = {"linewidth": LINE_WIDTH}
 
 def deterministic_jitter(label, concept):
     digest = hashlib.sha256(f"{label}\0{concept}".encode("utf-8")).digest()
@@ -284,7 +312,7 @@ def plot_model_points(ax, values, errors, stimuli_types,):
     errors = None if errors is None else np.asarray(errors, dtype = float)
     stimuli_types = np.asarray(stimuli_types)
 
-    ax.plot(x, values, color = NEUTRAL_COLOUR, linewidth = 1.2, zorder = 1,)
+    ax.plot(x, values, color = NEUTRAL_COLOUR, zorder = 1,)
 
     for stimuli_type in sorted(set(stimuli_types)):
         selected = stimuli_types == stimuli_type
@@ -295,8 +323,6 @@ def plot_model_points(ax, values, errors, stimuli_types,):
             yerr = None if errors is None else errors[selected], 
             fmt = STIMULI_TYPE_MARKERS[stimuli_type], 
             color = stimuli_type_colour(stimuli_type), 
-            markersize = 7, 
-            capsize = 3, 
             zorder = 2, 
             label = f"{stimuli_type.capitalize()} stimuli", 
         )
@@ -319,7 +345,7 @@ def plot_similarity_type_points(ax, values, errors, stimuli_types, similarity_ty
     stimuli_types = np.asarray(stimuli_types)
     colour = SIMILARITY_TYPE_COLOURS[similarity_type]
 
-    ax.plot(x, values, color = colour, linewidth = 0.8, zorder = 1,)
+    ax.plot(x, values, color = colour, linewidth = 0.5, zorder = 1,)
     ax.errorbar(
         x, 
         values, 
@@ -327,7 +353,6 @@ def plot_similarity_type_points(ax, values, errors, stimuli_types, similarity_ty
         fmt = "none", 
         ecolor = colour, 
         alpha = 0.5, 
-        capsize = 3, 
         zorder = 2, 
     )
 
@@ -340,7 +365,6 @@ def plot_similarity_type_points(ax, values, errors, stimuli_types, similarity_ty
             linestyle = "none", 
             marker = STIMULI_TYPE_MARKERS[stimuli_type], 
             color = colour, 
-            markersize = 7, 
             zorder = 3, 
         )
 
@@ -351,7 +375,7 @@ def similarity_type_legend_handles(similarity_types, stimuli_types):
             [], 
             [], 
             color = SIMILARITY_TYPE_COLOURS[similarity_type], 
-            linewidth = 2, 
+            linewidth = 1.5, 
             label = f"{similarity_type.capitalize()} similarity"
         )
         for similarity_type in similarity_types
@@ -361,7 +385,6 @@ def similarity_type_legend_handles(similarity_types, stimuli_types):
             [], 
             linestyle = "none", 
             marker = STIMULI_TYPE_MARKERS[stimuli_type], 
-            markersize = 7, 
             color = NEUTRAL_COLOUR, 
             label = f"{stimuli_type.capitalize()} stimuli"
         )
@@ -370,7 +393,7 @@ def similarity_type_legend_handles(similarity_types, stimuli_types):
 
 # the reference expected under the null: a dashed line
 NULL_COLOUR = "grey"
-NULL_LINE_STYLE = {"linestyle": "--", "linewidth": 1.2, "color": NULL_COLOUR}
+NULL_LINE_STYLE = {"linestyle": "--", "linewidth": LINE_WIDTH, "color": NULL_COLOUR}
 
 HYPERGEOMETRIC_NULL_LABEL = "Null expectation (hypergeometric)"
 ENRICHMENT_NULL_LABEL = "Null expectation (enrichment = 1)"
@@ -388,7 +411,7 @@ def plot_null_means(ax, null_means):
         linestyle = "none", 
         marker = "_", 
         color = NULL_COLOUR, 
-        markersize = 12, 
+        markersize = 6, 
         zorder = 1, 
         label = NULL_MEAN_LABEL, 
     )
@@ -432,21 +455,21 @@ def plot_concept_distributions(ax, labels, concept_df, value_column):
     mark_degenerate_boxplot_statistics(ax, boxplot_values)
 
 def set_alignment_score_y_axis(ax):
-    # alignment scores live in [0, 1]; the space above 1 is left free for the legend
-    ax.set_ylim(0, legend_headroom_top(0, 1))
+    # alignment scores live in [0, 1]
+    ax.set_ylim(0, 1)
     ax.set_yticks(np.linspace(0, 1, 6))
 
-MODEL_TICK_ROTATION = 55
-MODEL_FIGURE_HEIGHT = 7
-MODEL_FIGURE_MIN_WIDTH = 10
-MODEL_FIGURE_WIDTH_PER_MODEL = 0.75
+# vertical model names, which do not overlap even with 38 models at full width
+MODEL_TICK_ROTATION = 90
 
-MODEL_FIGURE_MARGINS = {"bottom": 0.24, "top": 0.82}
+# the figures with one point per model, at their printed size: full width, since up to 38
+# model names must fit side by side
+MODEL_FIGURE_SIZE = (FULL_WIDTH, 85/MM_PER_INCH)
 
-def create_model_figure(number_of_models):
-    width = max(MODEL_FIGURE_MIN_WIDTH, MODEL_FIGURE_WIDTH_PER_MODEL*number_of_models)
-
-    return plt.subplots(figsize = (width, MODEL_FIGURE_HEIGHT))
+def create_model_figure():
+    # constrained layout keeps the rotated model names, the family names and the title
+    # inside the fixed figure size
+    return plt.subplots(figsize = MODEL_FIGURE_SIZE, layout = "constrained")
 
 def style_model_axes(
     ax, 
@@ -462,7 +485,7 @@ def style_model_axes(
     positions = np.arange(len(models))
 
     ax.set_xticks(positions)
-    ax.set_xticklabels(models, rotation = MODEL_TICK_ROTATION, ha = "right")
+    ax.set_xticklabels(models, rotation = MODEL_TICK_ROTATION)
     ax.set_xlim(-0.6, len(models) - 0.4)
     ax.grid(axis = "y", alpha = 0.25)
     colour_tick_labels_by_stimuli_type(ax, stimuli_types)
@@ -479,7 +502,10 @@ def style_model_axes(
     add_legend(ax, legend_handles)
 
 def add_model_family_annotations(ax, models,):
+    # family names alternate between two rows above the axes, so that the names of
+    # neighbouring small families do not overlap
     start = 0
+    row = 0
 
     while start < len(models):
         family = model_family(models[start])
@@ -491,7 +517,7 @@ def add_model_family_annotations(ax, models,):
         if start > 0:
             ax.axvline(
                 start - 0.5, 
-                linewidth = 1, 
+                linewidth = 0.6, 
                 linestyle = "--", 
                 color = NEUTRAL_COLOUR, 
                 alpha = 0.6
@@ -501,23 +527,26 @@ def add_model_family_annotations(ax, models,):
 
         ax.text(
             midpoint, 
-            1.015, 
+            1.0, 
             family.replace("_", " "), 
-            transform = ax.get_xaxis_transform(), 
+            transform = ax.get_xaxis_transform() + ScaledTranslation(
+                0, 
+                (2 + row*1.25*FONT_SIZE)/72, 
+                ax.figure.dpi_scale_trans, 
+            ), 
             ha = "center", 
             va = "bottom", 
             fontweight = "bold"
         )
 
         start = end
+        row = 1 - row
 
-def save_figure(fig, output_path, model_figure = True):
-    fig.tight_layout()
-
-    if model_figure:
-        fig.subplots_adjust(**MODEL_FIGURE_MARGINS)
-
-    fig.savefig(output_path, dpi = FIGURE_DPI, bbox_inches = "tight")
+def save_figure(fig, output_path):
+    # the PNG at its printed size, and next to it the same figure as vector PDF for print;
+    # no tight bounding box, which would change the printed size
+    fig.savefig(output_path, dpi = FIGURE_DPI)
+    fig.savefig(Path(output_path).with_suffix(".pdf"))
     plt.close(fig)
 
 def plot_pairwise_heatmap(
@@ -545,7 +574,6 @@ def plot_pairwise_heatmap(
                 cell_text[i][j], 
                 ha = "center", 
                 va = "center", 
-                fontsize = 7, 
                 color = contrasting_text_color(image, value), 
             )
 
@@ -578,7 +606,6 @@ def plot_pairwise_heatmap(
             [stimuli_type for stimuli_type in stimuli_types if stimuli_type is not None]
         ), 
         loc = "lower left", 
-        fontsize = 8, 
         frameon = False, 
     )
 
@@ -609,7 +636,7 @@ def mark_degenerate_boxplot_statistics(ax, boxplot_values):
             marker = "D", 
             color = "black", 
             markeredgecolor = "white", 
-            markersize = 6, 
+            markersize = MARKER_SIZE, 
             zorder = 4, 
             linestyle = "none", 
             label = (

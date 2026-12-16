@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-13, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -17,7 +17,6 @@ from libraries.visualisation_utils import (
     BRAIN_MODEL_SPEARMAN_ALIGNMENT, 
     CONCEPT_LEVEL, 
     create_model_figure, 
-    legend_headroom_top, 
     MODEL_LEVEL, 
     NULL_STANDARD_DEVIATION, 
     plot_concept_distributions, 
@@ -42,8 +41,8 @@ def spearman_ylim(values):
     limit = max(SPEARMAN_Y_MINIMUM_LIMIT, max_abs*(1.0 + SPEARMAN_Y_PADDING))
     limit = min(1.0, np.ceil(limit/SPEARMAN_Y_STEP)*SPEARMAN_Y_STEP)
 
-    # symmetric around 0, plus room above the data for the legend
-    return -limit, legend_headroom_top(-limit, limit)
+    # symmetric around 0
+    return -limit, limit
 
 def main():
     parser = argparse.ArgumentParser()
@@ -106,7 +105,7 @@ def main():
 
     # plot the model coefficients, with each model's null SD as its error bar, and each
     # model's null mean
-    fig, ax = create_model_figure(len(labels))
+    fig, ax = create_model_figure()
 
     plot_null_means(ax, null_means)
     plot_model_points(ax, model_coefficients, null_standard_deviations, stimuli_types)
@@ -137,7 +136,7 @@ def main():
     save_figure(fig, args.model_level_plot)
 
     # plot the concept coefficients of each model against rho = 0
-    fig, ax = create_model_figure(len(labels))
+    fig, ax = create_model_figure()
 
     plot_concept_distributions(ax, labels, concept_df, "observed_spearman_coefficient")
     add_null_line(ax, 0.0, SPEARMAN_NULL_LABEL)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-07, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 from libraries.compute_alignment_enrichment import (
@@ -70,7 +70,7 @@ def main():
     )
 
     # plot the model enrichments, with each model's null SD as its error bar
-    fig, ax = create_model_figure(len(model_df))
+    fig, ax = create_model_figure()
 
     plot_model_points(
         ax, 

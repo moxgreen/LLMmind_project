@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -24,6 +24,8 @@ DATASET = "narratives"
 ALL_UNITS = "without none"
 WITHOUT_SHAPES = "without shapes"
 CHANGE_COLOUR = "red"
+# fraction of the data range added above the data for the change labels
+CHANGE_LABEL_ROOM = 0.15
 
 def main():
     parser = argparse.ArgumentParser()
@@ -58,7 +60,7 @@ def main():
         raise ValueError("The two checks do not cover the same models")
 
     # plot both enrichments, an arrow per model from all units to without Shapes
-    fig, ax = create_model_figure(len(all_units))
+    fig, ax = create_model_figure()
     x = np.arange(len(all_units))
 
     for check, marker_face, label in [
@@ -75,8 +77,6 @@ def main():
             color = NEUTRAL_COLOUR,
             marker = "o",
             markerfacecolor = marker_face,
-            markersize = 7,
-            linewidth = 1.2,
             label = label,
         )
 
@@ -92,30 +92,28 @@ def main():
             arrowprops = {
                 "arrowstyle": "->",
                 "color": NEUTRAL_COLOUR,
-                "shrinkA": 5,
-                "shrinkB": 5,
+                "shrinkA": 3,
+                "shrinkB": 3,
             },
         )
-        # the change in enrichment, to the right of the middle of the arrow
+        # the change in enrichment, centred above the higher of the two points, where it
+        # does not overlap the labels of the neighbouring models
         ax.annotate(
             f"{end - start:+.2f}".replace("-", "−"),
-            xy = (position, (start + end)/2),
-            xytext = (4, 0),
+            xy = (position, max(start, end)),
+            xytext = (0, 4),
             textcoords = "offset points",
-            ha = "left",
-            va = "center",
-            fontsize = 7,
+            ha = "center",
+            va = "bottom",
             color = CHANGE_COLOUR,
         )
 
+    # y-limits fitted to the data, with room on top for the change labels
     add_null_line(ax, 1.0, ENRICHMENT_NULL_LABEL)
-    ax.set_ylim(
-        *data_fitted_ylim(
-            np.concatenate(
-                [all_units["enrichment"], without_shapes["enrichment"], [1.0]]
-            )
-        )
+    bottom, top = data_fitted_ylim(
+        np.concatenate([all_units["enrichment"], without_shapes["enrichment"], [1.0]])
     )
+    ax.set_ylim(bottom, top + CHANGE_LABEL_ROOM*(top - bottom))
     # the asterisks are the model-level p- and q-values of the test without Shapes
     style_model_axes(
         ax,
@@ -134,7 +132,7 @@ def main():
         [],
     )
 
-    # save the plot as a png file
+    # save the plot as png and pdf files
     save_figure(fig, args.plot)
 
 if __name__ == "__main__":

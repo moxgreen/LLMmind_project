@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-11-26, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 from libraries.compute_alignment_enrichment import (
@@ -70,7 +70,7 @@ def main():
     )
 
     # plot the concept enrichments of each model against enrichment = 1
-    fig, ax = create_model_figure(len(labels))
+    fig, ax = create_model_figure()
 
     plot_concept_distributions(ax, labels, concept_df, "enrichment")
     add_null_line(ax, 1.0, "Null expectation (enrichment = 1)")

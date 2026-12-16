@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 from matplotlib.colors import to_rgb
@@ -14,9 +14,11 @@ from libraries.manage_model_metadata import (
 )
 from libraries.visualisation_utils import (
     CONCEPT_LEVEL,
-    FIGURE_DPI,
+    FULL_WIDTH,
+    MM_PER_INCH,
     SEQUENTIAL_COLOURMAP,
     plot_title,
+    save_figure,
 )
 
 DATASET = "narratives"
@@ -40,7 +42,7 @@ FAMILY_COLOURS = {
 LIGHTEST_SHADE = 0.35
 DARKEST_SHADE = 0.45
 
-RANK_LABEL = "Similarity percentile rank among all task pairs (0-100)"
+RANK_LABEL = "Similarity percentile rank\namong all task pairs (0-100)"
 QUANTITY = (
     "brain and model similarity percentile rank of the Shapes tasks to the other tasks"
 )
@@ -49,6 +51,8 @@ OTHER_TASK_LABEL = "Other Narratives task"
 
 # the heatmaps: panels per row, and the colour of the diagonal (a task with itself)
 HEATMAP_COLUMNS = 5
+# columns of the legend of the line plot, which has one entry per model
+LEGEND_COLUMNS = 6
 DIAGONAL_COLOUR = "lightgrey"
 
 def shade(colour, position):
@@ -76,7 +80,8 @@ def model_colours(models):
 
 def plot_heatmaps(ranks, sources, tasks, shapes_tasks, similarity_type, path):
     # one panel per source: the 18 x 18 matrix of pair ranks, the Shapes rows and columns
-    # framed by white lines
+    # framed by white lines. With 25 panels this figure is for the screen, not for print,
+    # so its size follows the number of panels
     table = ranks.set_index(["source", "task", "other_task"])["percentile_rank"]
     rows = int(np.ceil(len(sources)/HEATMAP_COLUMNS))
     fig, axes = plt.subplots(
@@ -109,11 +114,11 @@ def plot_heatmaps(ranks, sources, tasks, shapes_tasks, similarity_type, path):
             ax.axhline(edge, color = "white", linewidth = 1)
             ax.axvline(edge, color = "white", linewidth = 1)
 
-        ax.set_title(source, fontsize = 9)
+        ax.set_title(source)
         ax.set_xticks(positions)
-        ax.set_xticklabels(tasks, rotation = 90, fontsize = 6)
+        ax.set_xticklabels(tasks, rotation = 90)
         ax.set_yticks(positions)
-        ax.set_yticklabels(tasks, fontsize = 6)
+        ax.set_yticklabels(tasks)
 
     # hide the panels left over in the last row
     for ax in axes.flat[len(sources):]:
@@ -123,9 +128,8 @@ def plot_heatmaps(ranks, sources, tasks, shapes_tasks, similarity_type, path):
     colourbar = fig.colorbar(image, ax = axes, shrink = 0.5)
     colourbar.set_label(RANK_LABEL)
 
-    # save the plot as a png file
-    fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")
-    plt.close(fig)
+    # save the plot as png and pdf files
+    save_figure(fig, path)
 
 def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
     # one panel per Shapes task: a line per model and for the brain, and the reference lines
@@ -149,8 +153,9 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
     fig, axes = plt.subplots(
         1,
         len(shapes_tasks),
-        figsize = (7*len(shapes_tasks) + 3, 6),
+        figsize = (FULL_WIDTH, 100/MM_PER_INCH),
         sharey = True,
+        layout = "constrained",
     )
 
     for ax, shapes_task in zip(axes, shapes_tasks):
@@ -161,7 +166,7 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
                 positions,
                 rank.loc[model],
                 color = colours[model],
-                linewidth = 1.2,
+                linewidth = 0.6,
                 label = model,
             )
 
@@ -169,7 +174,7 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
             positions,
             rank.loc[BRAIN],
             color = BRAIN_COLOUR,
-            linewidth = 2.8,
+            linewidth = 1.6,
             label = BRAIN,
         )
         ax.plot(
@@ -177,7 +182,7 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
             reference.loc[models].mean(),
             color = MODEL_REFERENCE_COLOUR,
             linestyle = "--",
-            linewidth = 2,
+            linewidth = 1.2,
             label = "reference, mean over models",
         )
         ax.plot(
@@ -185,7 +190,7 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
             reference.loc[BRAIN],
             color = BRAIN_COLOUR,
             linestyle = ":",
-            linewidth = 2,
+            linewidth = 1.2,
             label = "reference, brain",
         )
         ax.set_xticks(positions)
@@ -195,12 +200,17 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
         ax.set_title(shapes_task)
 
     axes[0].set_ylabel(RANK_LABEL)
-    axes[-1].legend(loc = "center left", bbox_to_anchor = (1.02, 0.5), fontsize = 7)
+    # one entry per model: the legend goes below the panels, in LEGEND_COLUMNS columns
+    fig.legend(
+        *axes[-1].get_legend_handles_labels(),
+        loc = "outside lower center",
+        ncols = LEGEND_COLUMNS,
+        frameon = False,
+    )
     fig.suptitle(plot_title(CONCEPT_LEVEL, QUANTITY, DATASET, similarity_type))
 
-    # save the plot as a png file
-    fig.savefig(path, dpi = FIGURE_DPI, bbox_inches = "tight")
-    plt.close(fig)
+    # save the plot as png and pdf files
+    save_figure(fig, path)
 
 def main():
     parser = argparse.ArgumentParser()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-09, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 from libraries.compute_alignment import summarise_alignment_scores
@@ -65,7 +65,7 @@ def main():
     )
 
     # plot the model means with their standard errors against the hypergeometric expectation
-    fig, ax = create_model_figure(len(labels))
+    fig, ax = create_model_figure()
 
     plot_model_points(
         ax, 

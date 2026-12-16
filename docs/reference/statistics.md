@@ -252,17 +252,32 @@ Conventions:
 
 Layout, shared by all plots (constants and helpers in `libraries/visualisation_utils.py`):
 
+- **Printed size.** Every figure is drawn at the size it is printed, so its text prints at the
+  size set in the code: the widths are the journal's artwork widths (Elsevier: 90 mm single
+  column, 140 mm one and a half columns, 190 mm full width), every text is 7 pt, the journal's
+  minimum, and line widths and marker sizes are set for that size. The style is set once, as
+  matplotlib `rcParams`, when a plotting script imports `visualisation_utils.py`. The plots with
+  one point or box per model are 190 × 85 mm (`MODEL_FIGURE_SIZE`), whatever the number of
+  models; the model-size line plots are 190 × 110 mm, and the Shapes figures of the additional
+  tests 190 mm wide. Three kinds of figure are meant for the screen, not for print, and keep a
+  size that grows with their content: the alignment and p-value heatmaps (one cell per pair of up
+  to 39 models and the brain) and the Shapes similarity heatmaps (25 panels). Each figure is
+  saved twice, as a 300-dpi PNG and, with the same name, as a vector PDF (fonts embedded as text),
+  the format the journal asks for; neither is cropped, so both keep the printed size.
 - **Titles and labels.** Titles read `<level> <quantity>` (for example "Model-level brain-model
   alignment enrichment"), with `dataset: …, similarity: …, neighbours: …` on the second line.
-  Y-axis labels read `<quantity> ± <error>`, or just `<quantity>` when the plot has no error bars.
-- **Legend.** Inside the plot, in its top-left corner; the top quarter of the y-range is left
-  empty so the legend never hides data. The heatmaps are the exception: their only legend (the
-  stimulus-type colours) sits in the figure's bottom-left corner. Concept names are never listed.
+  Y-axis labels read `<quantity>`, with `± <error>` on a second line when the plot has error
+  bars, so that they fit the height of the printed figure.
+- **Legend.** Below the plot, outside the axes, in two columns, so it never hides data. The
+  heatmaps are the exception: their only legend (the stimulus-type colours) sits in the figure's
+  bottom-left corner. Concept names are never listed.
 - **Model order.** The same in every plot: model family (alphabetical), then number of parameters
   (`parameters_millions` in `config/config.yaml`), then model name, then stimulus type
   (`model_sort_key()` in `libraries/manage_model_metadata.py`). The order of the `models:` block
   does not matter. In the heatmaps the brain comes after all models. Every non-heatmap plot draws
-  dashed vertical lines between model families.
+  dashed vertical lines between model families, with the family names above the axes on two
+  alternating rows, so the names of neighbouring small families do not overlap. Model names are
+  vertical, so that 38 of them fit side by side at full width.
 - **Colours.** Model names show the model only (`clip_b`, not `clip_b-vision`), coloured by
   stimulus type: dark orange (`#A84800`) for language, dark green (`#007A5A`) for vision, black
   for the brain (`STIMULI_TYPE_COLOURS`), on both axes of the heatmaps. In the model-level line
@@ -279,7 +294,7 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
   take only the values 0, 1/*k*, 2/*k*, …, so the diamond does not mean that the values have no
   spread.
 - **Shared y-axes.** The model-level alignment line plot and the concept-level alignment plot of
-  one dataset/similarity/*k* share the y-range `[0, 1]` (plus legend space), so they can be
+  one dataset/similarity/*k* share the y-range `[0, 1]`, so they can be
   compared side by side. The two enrichment plots share one range too, computed from both
   (`enrichment_ylim()` in `libraries/compute_alignment_enrichment.py`) so that every concept,
   model-level value and its error bar fits. Their y-axis is linear from 0 to 1 and log10 above 1
@@ -292,8 +307,7 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
   is kept on purpose, so the two plots stay comparable.
 - **Data-fitted y-axes.** The similarity-comparison line plots have no concept-level counterpart,
   so their y-range is fitted to their own data (`data_fitted_ylim()`): from the lowest to the
-  highest error-bar end of the three series and the reference line, plus 5% padding and the legend
-  space. The alignment plot does not use the fixed `[0, 1]` range, the Spearman plot is not
+  highest error-bar end of the three series and the reference line, plus 5% padding. The alignment plot does not use the fixed `[0, 1]` range, the Spearman plot is not
   symmetric around 0, and the enrichment plot keeps the symlog axis, fitted on the axis positions
   and starting at 0 at the lowest.
 
@@ -1137,3 +1151,13 @@ the collaborator's summary against the release's events files and code.
 Section 5: the correction used by the new `regional_alignment_summary.tsv` (within each model
 class, on both the whole cortex and the region), and why its whole-cortex counts differ from the
 whole-cortex summary.
+
+### 2026-12-16 21:00 — figures drawn at their printed size
+
+Section 7, "Layout": the figures were drawn far larger than they are printed (the model plots
+grew with the number of models, up to about 72 × 18 cm, and were printed about a fifth of that
+size), so their text printed at about 2 pt. Every figure is now drawn at its printed width, with
+7-pt text, and saved as PDF as well as PNG; the screen-only heatmaps keep their size. The legend
+moved below the plot, which removed the empty quarter of the y-range kept for it; the error in
+the y-labels moved to a second line, the model names became vertical and the family names
+alternate between two rows.

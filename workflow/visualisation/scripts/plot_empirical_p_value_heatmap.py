@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-10-02, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
 import matplotlib.pyplot as plt
@@ -199,7 +199,10 @@ def main():
         raise ValueError("No finite empirical p-values were available for plotting")
 
     figure_size = max(8, 0.65*len(labels))
-    fig, ax = plt.subplots(figsize = (figure_size, figure_size))
+    fig, ax = plt.subplots(
+        figsize = (figure_size, figure_size), 
+        layout = "constrained", 
+    )
 
     plot_pairwise_heatmap(
         ax, 
@@ -221,7 +224,7 @@ def main():
         + "\nasterisks: Benjamini-Hochberg q-value"
     )
 
-    save_figure(fig, args.heatmap, model_figure = False)
+    save_figure(fig, args.heatmap)
 
 if __name__ == "__main__":
     main()

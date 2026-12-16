@@ -1,15 +1,23 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+import json
+
 configfile: "config/config.yaml"
 configfile: "config/narratives_dependencies.yaml"
 configfile: "config/duration_length_controls.yaml"
+configfile: "config/shapes_checks.yaml"
 
 include: "../additional_tests.smk"
 
-# three checks on the two Shapes tasks of Narratives: the similarity of every pair of tasks
-# in the brain and in each language model, drawn as 18 x 18 heatmaps and as line plots of the
-# Shapes rows; the duration and length controls without the Shapes tasks; and the
-# nearest-neighbour test without the Shapes tasks; run from the project root with
+# seven checks on the two Shapes tasks of Narratives: the time window of the ISC and the
+# ISC on the story window alone; the subjects shared by the tasks and who saw the Shapes
+# animation before the story; a table of the 18 tasks with their acquisition, checked
+# against the BOLD sidecars of the release; the similarity of every pair of tasks in the
+# brain and in each language model, drawn as 18 x 18 heatmaps and as line plots of the
+# Shapes rows; the ISC profile of the Shapes tasks across the cortex against the other
+# tasks, on the whole scan and on the story window; the duration and length controls
+# without the Shapes tasks; and the nearest-neighbour test without the Shapes tasks; run
+# from the project root with
 #     snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores 1
 
 OUTPUT_DIR = f"{TESTS_DIR}/shapes_checks"
@@ -19,12 +27,30 @@ NEAREST_NEIGHBOURS_DIR = f"{OUTPUT_DIR}/nearest_neighbours"
 SIMILARITY_HEATMAP = f"{SIMILARITY_DIR}/similarity_heatmap_{{similarity_type}}.png"
 SIMILARITY_LINEPLOT = f"{SIMILARITY_DIR}/shapes_similarity_lineplot_{{similarity_type}}.png"
 ENRICHMENT_LINEPLOT = f"{NEAREST_NEIGHBOURS_DIR}/nearest_neighbour_enrichment_lineplot_{{similarity_type}}.png"
+TIME_WINDOW_DIR = f"{OUTPUT_DIR}/time_window"
+PARTICIPANTS_DIR = f"{OUTPUT_DIR}/participants"
+TASK_TABLE_DIR = f"{OUTPUT_DIR}/task_table"
+STORY_WINDOW_DIR = f"{OUTPUT_DIR}/story_window"
+ISC_PROFILE_DIR = f"{OUTPUT_DIR}/isc_profile/{{window}}"
 
 BRAIN_EMBEDDINGS = "results/mind/narratives/isc_dataframe.parquet"
+ISC_MANIFEST = "results/mind/narratives/manifests/isc_manifest.tsv"
 SHAPES_TASKS = config["unit_blocks"]["shapes"]
 
 # the tasks block by block, then the unrelated ones: the order of the tables and plots
 TASKS = [task for block in config["unit_blocks"].values() for task in block] + config["unrelated_units"]
+# the tables of the time-window, participants, task-table and ISC-profile rules list the
+# tasks in alphabetical order
+SORTED_TASKS = sorted(TASKS)
+
+# the mean ISC profile of every task on the whole scan (main pipeline) and on the story
+# window alone (this test)
+ISC_FILES = {
+    "whole_scan": "results/mind/narratives/isc/task-{task}_isc_mean.npy",
+    "story_window": f"{STORY_WINDOW_DIR}/task-{{task}}_story_isc.npy",
+}
+ATLAS_LABELS = f"{config['atlas']['atlas_dir']}/schaefer_2018/Schaefer2018_{config['atlas']['n_rois']}Parcels_{config['atlas']['yeo_networks']}Networks_order.txt"
+RELEASE_TASKS = [f"{task}={release}" for task, release in config["release_tasks"].items()]
 
 MODEL_PARAMETERS = [
     f"{model}={config['models'][model]['parameters_millions']}"
@@ -33,6 +59,8 @@ MODEL_PARAMETERS = [
 
 rule all_shapes_checks:
     input:
+        temporal_windows = f"{TIME_WINDOW_DIR}/p1_temporal_windows.tsv",
+        isc_profile_plots = expand(f"{ISC_PROFILE_DIR}/isc_profile_shapes_vs_other16.png", window = ISC_FILES),
         heatmaps = expand(SIMILARITY_HEATMAP, similarity_type = config["similarity_types"]),
         lineplots = expand(SIMILARITY_LINEPLOT, similarity_type = config["similarity_types"]),
         model_level_partial_rsa = f"{DURATION_DIR}/model_level_partial_rsa.tsv",
@@ -91,7 +119,7 @@ rule shapes_duration_length_controls:
     # without the Shapes tasks
     input:
         brain_embeddings = BRAIN_EMBEDDINGS,
-        manifest = "results/mind/narratives/manifests/isc_manifest.tsv",
+        manifest = ISC_MANIFEST,
         model_embeddings = model_embeddings("narratives"),
         spearman_summary = SPEARMAN_SUMMARY
     output:
@@ -101,6 +129,7 @@ rule shapes_duration_length_controls:
         mean_isc = f"{DURATION_DIR}/mean_isc_associations.tsv"
     params:
         repetition_time = config["repetition_times"]["narratives"],
+        repetition_time_exceptions = repetition_time_exceptions(),
         models = LANGUAGE_MODELS,
         shapes_tasks = SHAPES_TASKS,
         similarity_types = config["similarity_types"],
@@ -113,6 +142,7 @@ rule shapes_duration_length_controls:
             python3 workflow/additional_tests/duration_length_controls/scripts/duration_length_controls.py \
                 --datasets narratives \
                 --repetition_times {params.repetition_time} \
+                --repetition_time_exceptions {params.repetition_time_exceptions} \
                 --brain_embeddings {input.brain_embeddings:q} \
                 --manifests {input.manifest:q} \
                 --models {params.models} \
@@ -183,4 +213,135 @@ rule plot_nearest_neighbour_enrichment:
                 --similarity_type {wildcards.similarity_type:q} \
                 --number_of_neighbours {params.number_of_neighbours} \
                 --plot {output.plot:q}
+        """
+
+rule shapes_story_window_isc:
+    # the ISC of every task on its story window alone: each scan cropped to the story onset
+    # and duration of the release's event_meta.json, as the release's own ISC code does
+    input:
+        manifest = ISC_MANIFEST,
+        event_meta = config["narratives"]["event_meta"]
+    output:
+        story_isc = expand(ISC_FILES["story_window"], task = SORTED_TASKS),
+        story_window = f"{STORY_WINDOW_DIR}/story_window.tsv"
+    params:
+        release_tasks = RELEASE_TASKS,
+        tasks = SORTED_TASKS
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/story_window_isc.py \
+                --manifest {input.manifest:q} \
+                --event_meta {input.event_meta:q} \
+                --release_tasks {params.release_tasks} \
+                --tasks {params.tasks} \
+                --story_isc {output.story_isc:q} \
+                --story_window {output.story_window:q}
+        """
+
+rule shapes_scans:
+    # the scan lengths and story windows entering the ISC, the subjects shared by the tasks
+    # and who saw the Shapes animation first, and a table of the 18 tasks; stops if the BOLD
+    # sidecars disagree with the protocols and repetition times of the config
+    input:
+        manifest = ISC_MANIFEST,
+        story_window = rules.shapes_story_window_isc.output.story_window,
+        participants_table = config["narratives"]["participants_table"]
+    output:
+        temporal_windows = f"{TIME_WINDOW_DIR}/p1_temporal_windows.tsv",
+        overlap_counts = f"{PARTICIPANTS_DIR}/p2_subject_overlap_counts_18x18.tsv",
+        overlap_jaccard = f"{PARTICIPANTS_DIR}/p2_subject_overlap_jaccard_18x18.tsv",
+        shapes_overlap = f"{PARTICIPANTS_DIR}/p2_shapes_subject_overlap_summary.tsv",
+        shapes_overlap_details = f"{PARTICIPANTS_DIR}/p2_shapes_overlap_details.json",
+        prior_viewing = f"{PARTICIPANTS_DIR}/shapes_prior_viewing.tsv",
+        task_table = f"{TASK_TABLE_DIR}/p3_stories_summary_table.tsv"
+    params:
+        # a function, so that the braces of the sidecar pattern are not read as wildcards
+        settings = lambda wildcards: json.dumps(
+            {
+                "shapes_tasks": SHAPES_TASKS,
+                "shapes_introduction_seconds": config["shapes_introduction_seconds"],
+                "shapes_silences_seconds": config["shapes_silences_seconds"],
+                "site": config["site"],
+                "protocols": config["protocols"],
+                "acquisition": config["acquisition"],
+                "release_tasks": config["release_tasks"],
+                "bold_sidecar_pattern": config["narratives"]["bold_sidecar_pattern"],
+            }
+        ),
+        repetition_time = config["repetition_times"]["narratives"],
+        repetition_time_exceptions = repetition_time_exceptions()
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/shapes_scans.py \
+                --manifest {input.manifest:q} \
+                --story_window {input.story_window:q} \
+                --participants_table {input.participants_table:q} \
+                --settings {params.settings:q} \
+                --repetition_time {params.repetition_time} \
+                --repetition_time_exceptions {params.repetition_time_exceptions} \
+                --temporal_windows {output.temporal_windows:q} \
+                --overlap_counts {output.overlap_counts:q} \
+                --overlap_jaccard {output.overlap_jaccard:q} \
+                --shapes_overlap {output.shapes_overlap:q} \
+                --shapes_overlap_details {output.shapes_overlap_details:q} \
+                --prior_viewing {output.prior_viewing:q} \
+                --task_table {output.task_table:q}
+        """
+
+rule shapes_isc_profile:
+    # the ISC of each Shapes task parcel by parcel against the mean and SD of the other 16
+    # tasks, per task and per Yeo network, on the whole scan or on the story window
+    input:
+        isc_files = lambda wildcards: expand(ISC_FILES[wildcards.window], task = SORTED_TASKS),
+        atlas_labels = ATLAS_LABELS
+    output:
+        parcel_profile = f"{ISC_PROFILE_DIR}/parcel_isc_profile_shapes_vs_other16.tsv",
+        story_profiles = f"{ISC_PROFILE_DIR}/story_spatial_profile_comparison_18.tsv",
+        network_summary = f"{ISC_PROFILE_DIR}/network_summary_shapes_vs_other16.tsv",
+        summary = f"{ISC_PROFILE_DIR}/isc_profile_summary.json"
+    wildcard_constraints:
+        window = "|".join(ISC_FILES)
+    params:
+        tasks = SORTED_TASKS,
+        shapes_tasks = SHAPES_TASKS
+    conda:
+        ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/isc_profile.py \
+                --tasks {params.tasks} \
+                --isc_files {input.isc_files:q} \
+                --atlas_labels {input.atlas_labels:q} \
+                --shapes_tasks {params.shapes_tasks} \
+                --parcel_profile {output.parcel_profile:q} \
+                --story_profiles {output.story_profiles:q} \
+                --network_summary {output.network_summary:q} \
+                --summary {output.summary:q}
+        """
+
+rule plot_shapes_isc_profile:
+    # the parcel profiles of the Shapes tasks with their difference and z-score, and the
+    # scatter plot of their parcel ISC with the spatial correlation of every task
+    input:
+        parcel_profile = rules.shapes_isc_profile.output.parcel_profile,
+        story_profiles = rules.shapes_isc_profile.output.story_profiles
+    output:
+        profile_plot = f"{ISC_PROFILE_DIR}/isc_profile_shapes_vs_other16.png",
+        alignment_plot = f"{ISC_PROFILE_DIR}/isc_scatter_and_story_correlations.png"
+    wildcard_constraints:
+        window = "|".join(ISC_FILES)
+    conda:
+        "../../visualisation/envs/visualisation_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/additional_tests/shapes_checks/scripts/plot_isc_profile.py \
+                --parcel_profile {input.parcel_profile:q} \
+                --story_profiles {input.story_profiles:q} \
+                --window {wildcards.window:q} \
+                --profile_plot {output.profile_plot:q} \
+                --alignment_plot {output.alignment_plot:q}
         """

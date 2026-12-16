@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/duration_length_controls.yaml"
 
@@ -29,6 +29,7 @@ rule duration_length_controls:
     params:
         datasets = DATASETS,
         repetition_times = list(config["repetition_times"].values()),
+        repetition_time_exceptions = repetition_time_exceptions(),
         models = LANGUAGE_MODELS,
         similarity_types = config["similarity_types"],
         number_of_relabellings = config["number_of_relabellings"],
@@ -40,6 +41,7 @@ rule duration_length_controls:
             python3 workflow/additional_tests/duration_length_controls/scripts/duration_length_controls.py \
                 --datasets {params.datasets} \
                 --repetition_times {params.repetition_times} \
+                --repetition_time_exceptions {params.repetition_time_exceptions} \
                 --brain_embeddings {input.brain_embeddings:q} \
                 --manifests {input.manifests:q} \
                 --models {params.models} \

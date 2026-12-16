@@ -1,0 +1,56 @@
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
+# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+
+# settings of the time-window, participants, task-table and ISC-profile rules of
+# workflow/additional_tests/shapes_checks/Snakefile, added on top of config/config.yaml; the
+# values the Narratives release does not hold are copied from Nastase et al. (2021),
+# Scientific Data 8:250
+
+# what precedes the story in the Shapes audio files, and the silences around it, in seconds
+# ("Shapes" in "Narrative datasets"); used only in the note of the time-window table
+shapes_introduction_seconds: 37
+shapes_silences_seconds: [7, 5]
+
+# scanning site of every task ("MRI data acquisition")
+site: "Princeton Neuroscience Institute (Scully Center)"
+
+# the three scanner protocols ("MRI data acquisition"): the label of the task table, and the
+# scanner model that the BOLD sidecars of the release must report for them
+protocols:
+  skyra:
+    label: "3T Siemens Magnetom Skyra (20-ch, 3x3x4 mm, GRAPPA 2)"
+    scanner_model: "Skyra"
+  prisma_shapes:
+    label: "3T Siemens Magnetom Prisma (64-ch, 2.0 mm iso, MB 4)"
+    scanner_model: "Prisma"
+  prisma_pni:
+    label: "3T Siemens Magnetom Prisma (64-ch, 2.5 mm iso, MB 3)"
+    scanner_model: "Prisma"
+
+# protocol and acquisition period of each task (Table 1); the sidecars hold no dates
+acquisition:
+  21styear: {protocol: skyra, period: "Feb 2016 - Jan 2018"}
+  black: {protocol: prisma_pni, period: "May 2018 - Sep 2018"}
+  bronx: {protocol: prisma_pni, period: "May 2018 - Sep 2018"}
+  forgot: {protocol: prisma_pni, period: "May 2018 - Sep 2018"}
+  lucy: {protocol: skyra, period: "Oct 2012 - Jan 2013"}
+  merlin: {protocol: skyra, period: "May 2014 - Mar 2015"}
+  milkywayoriginal: {protocol: skyra, period: "Mar 2013 - Oct 2013"}
+  milkywaysynonyms: {protocol: skyra, period: "Mar 2017 - Apr 2017"}
+  milkywayvodka: {protocol: skyra, period: "Mar 2013 - Oct 2013"}
+  notthefallintact: {protocol: skyra, period: "May 2013 - Oct 2013"}
+  pieman: {protocol: skyra, period: "Oct 2011 - Mar 2013"}
+  piemanpni: {protocol: prisma_pni, period: "May 2018 - Sep 2018"}
+  prettymouth: {protocol: skyra, period: "Mar 2013 - Oct 2013"}
+  shapesphysical: {protocol: prisma_shapes, period: "May 2015 - Jul 2016"}
+  shapessocial: {protocol: prisma_shapes, period: "May 2015 - Jul 2016"}
+  sherlock: {protocol: skyra, period: "May 2014 - Mar 2015"}
+  slumlordreach: {protocol: skyra, period: "May 2013 - Oct 2013"}
+  tunnel: {protocol: skyra, period: "May 2012 - Feb 2013"}
+
+# the release's name of the tasks that the project names differently: the three Milky Way
+# versions share one entry of event_meta.json and one raw BOLD file name
+release_tasks:
+  milkywayoriginal: "milkyway"
+  milkywaysynonyms: "milkyway"
+  milkywayvodka: "milkyway"

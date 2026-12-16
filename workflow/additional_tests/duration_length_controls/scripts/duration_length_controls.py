@@ -1,4 +1,4 @@
-# written with AI assistance: Claude Code, Claude Fable 5.2 (claude-fable-5-2)
+# written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
 # last AI edit: 2026-12-15, see docs/changelog/developers/ for details
 import argparse
 
@@ -23,7 +23,7 @@ from libraries.relabelled_rsa import (
     unit_ranks,
 )
 
-def stimulus_table(manifest_path, units, repetition_time):
+def stimulus_table(manifest_path, units, repetition_time, repetition_time_exceptions):
     # per story: the scan length entering the ISC (its shortest file) and the subjects
     manifest = pd.read_csv(manifest_path, sep = "\t", dtype = {"subject": str})
     manifest["volumes"] = [
@@ -34,7 +34,11 @@ def stimulus_table(manifest_path, units, repetition_time):
         volumes = ("volumes", "min"),
         subjects = ("subject", "nunique"),
     ).loc[units]
-    table["minutes"] = table["volumes"]*repetition_time/60
+    seconds_per_volume = [
+        repetition_time_exceptions.get(unit, repetition_time)
+        for unit in table.index
+    ]
+    table["minutes"] = table["volumes"]*seconds_per_volume/60
 
     return table
 
@@ -70,7 +74,12 @@ def analyse(
     units, brain = brain_matrix(brain_embeddings)
     kept = ~np.isin(units, args.excluded_units)
     units, brain = units[kept], brain[kept]
-    table = stimulus_table(manifest, units, repetition_time)
+    table = stimulus_table(
+        manifest,
+        units,
+        repetition_time,
+        args.repetition_time_exceptions,
+    )
     table["mean_isc"] = brain.mean(axis = 1)
     table["mean_tokens"] = np.mean(
         [frame.loc[units, "n_tokens"].to_numpy() for frame in frames.values()],
@@ -230,6 +239,10 @@ def main():
                         nargs = "+",
                         type = float,
                         required = True)
+    parser.add_argument("--repetition_time_exceptions",
+                        nargs = "*",
+                        default = [],
+                        help = "unit=seconds for the units scanned with another repetition time than their dataset")
     parser.add_argument("--brain_embeddings",
                         nargs = "+",
                         required = True)
@@ -267,6 +280,13 @@ def main():
     parser.add_argument("--mean_isc",
                         required = True)
     args = parser.parse_args()
+    args.repetition_time_exceptions = {
+        unit: float(seconds)
+        for unit, seconds in (
+            exception.split("=")
+            for exception in args.repetition_time_exceptions
+        )
+    }
 
     published = read_published_spearman(args.spearman_summary).set_index(
         ["dataset", "similarity_type", "model"]

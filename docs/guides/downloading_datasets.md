@@ -72,6 +72,27 @@ of the lab's copy is at the root of the cold-storage directory, not under
 `resources/datasets/`; a new download puts it at
 `resources/datasets/10.12751_g-node.t4wew2.zip`.
 
+### Data downloaded elsewhere
+
+Data that were not downloaded by the download sub-project can be linked into
+`resources/datasets/` in the same way. Alternatively, set the pipeline's input
+paths in `config/config.yaml` to the downloaded files:
+
+| Dataset | Keys in `config/config.yaml` |
+|---|---|
+| Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `run_tables_dir`, `image_caption_table`, `stimuli_dir: vision` |
+| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded`, `transcripts_dir`; `event_meta`, `participants_table` and `bold_sidecar_pattern` are read only by the Shapes checks |
+| Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `archive_run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
+| NSD | `nsd_data: dataset_dir` (the design files, time series and transforms are found inside it), `stimuli_hdf5` |
+
+The download sub-project does not read these keys: it always writes to
+`resources/datasets/`. The other dataset keys (`stimuli_dir: language`, NSD's
+`stimuli_dir: vision`, `excluded_stimuli`, `stimuli_ready`, Nature Stories'
+`run_onsets`) are files the workflow writes, also under `resources/datasets/`
+by default, so that directory must stay writable. Some input files need an
+extra step when the data are downloaded by hand; they are listed in the
+[README](../../README.md#input-files-that-are-not-plain-downloads).
+
 ## 3. Running without downloading again
 
 With the data complete, a run downloads nothing, but always start with the
@@ -130,3 +151,10 @@ download project in `LLMmind/public_datasets/`, with the new paths and rule
 names. New: keeping the data on another disk with links instead of a config
 key, the lab's links, restarting after a failure, and the rule that
 downloaded archives are never deleted.
+
+### 2026-12-16 13:00 — Config keys for data downloaded elsewhere
+
+Section 2 has a new subsection, "Data downloaded elsewhere", with the table of
+the `config/config.yaml` input keys of each dataset and the keys of the files
+the workflow writes. The table was in the README, which should not hold
+configuration details; the README now links here.

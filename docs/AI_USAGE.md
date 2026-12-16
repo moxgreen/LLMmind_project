@@ -28,12 +28,13 @@ files were affected, so that the individual files do not each carry their own pr
 
 "Written" means the AI wrote the file from scratch; "edited" means the AI changed a file a human
 wrote. Files marked * carry no header of their own; their date comes from the changelogs and the
-git history and may include later human edits.
+git history and may include later human edits. Files in `llmmind_paper_temp/`, a worktree of the
+separate paper repository, belong to that repository and are not listed.
 
 | File | AI role | Latest AI edit | Model | Review status |
 |---|---|---|---|---|
 | `README.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) until 2026-09-22; Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
-| `docs/AI_USAGE.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/AI_USAGE.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/developers/2026-09-21_new_feature_bugfix_refactor_removal_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/developers/2026-09-22_new_feature_optimisation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/developers/2026-09-23_new_feature_bugfix_refactor_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -129,9 +130,7 @@ git history and may include later human edits.
 | `docs/reference/statistics.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
 | `docs/reference/study_overview.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/workflow_implementation.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
-| `llmmind_paper_temp/CHANGELOG_jonas.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `llmmind_paper_temp/notes/INDICE-risolto.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `.gitignore` | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
+| `.gitignore` * | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `config/layer_depth.yaml` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/config.yaml` | edited | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/duration_length_controls.yaml` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

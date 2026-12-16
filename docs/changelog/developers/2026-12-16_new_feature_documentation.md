@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - Dataset download sub-project `workflow/dataset_download/` (new feature, documentation)
+- Documentation review fixes: README layout, config keys moved to the downloading guide, `AI_USAGE.md` rows (documentation)
 
 ---
 
@@ -87,3 +88,38 @@ The `public_datasets` changelogs stay in that project.
     same 837 rows (811 BOLD runs, 26 transcripts) as the old `narratives_files.tsv`, minus its
     811 outdated `events` rows. All 837 files exist.
   - A dry run of the main pipeline had nothing to do (about 25 min to build the DAG).
+
+---
+
+## 13:00 — Documentation review fixes
+
+Kind: documentation
+
+- `README.md`, "Repository layout": the `docs/guides/` line said only "How to run the pipeline
+  and fix failed runs"; it now also names the dataset download and the additional tests, which
+  have their own guides.
+- `README.md`, "Input data": the subsection "Using data stored elsewhere" (the table of the
+  `config/config.yaml` input keys per dataset, and the keys of the files the workflow writes) is
+  removed. It was configuration detail, which `CLAUDE.md` section 1b keeps out of the README. Its
+  content is now the subsection "Data downloaded elsewhere" at the end of section 2 of
+  `docs/guides/downloading_datasets.md`, which also says that the download sub-project does not
+  read these keys. "Organising the input data on disk" summarises it in one sentence and links to
+  section 2 of the guide; the index line of the guide mentions it. No anchor pointed to the
+  removed subsection.
+- `docs/AI_USAGE.md`: `.gitignore` is marked `*` (it carries no header); the rows of
+  `llmmind_paper_temp/CHANGELOG_jonas.md` and `llmmind_paper_temp/notes/INDICE-risolto.md` are
+  removed, since that folder is a git-ignored worktree of the separate paper repository, and a
+  sentence above the table says so.
+
+### Context
+
+- Request: J. Salvalaggio asked to check the documentation of `LLMmind_project`, then to run the
+  documentation check, then to fix the three issues found: the stale `docs/guides/` line, the
+  config-key table in the README, and the `AI_USAGE.md` rows.
+- Files changed: `README.md`, `docs/guides/downloading_datasets.md`, `docs/AI_USAGE.md`, the two
+  changelogs of 2026-12-16.
+- Verified: before the fixes, `snakemake -s workflow/documentation_checks/Snakefile --use-conda
+  --cores 1 --forceall` passed on 101 Markdown files and left `study_overview.md` and
+  `results/tsv_summaries/dataset_counts.tsv` unchanged; it was run again after the fixes (links
+  of all Markdown files). Every row of the `AI_USAGE.md` table was compared with the header of
+  its file (role and date).

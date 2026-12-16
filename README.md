@@ -34,7 +34,8 @@ the pipeline:
   limitations, what to do when a run fails, and the documentation check
 - [`docs/guides/downloading_datasets.md`](docs/guides/downloading_datasets.md)
   — how to download the four datasets with the download sub-project, keep data
-  on another disk, restart a download, and avoid downloading again
+  on another disk or point the config at data downloaded elsewhere, restart a
+  download, and avoid downloading again
 - [`docs/guides/additional_tests.md`](docs/guides/additional_tests.md)
   — how to run each test outside the main pipeline (the layer-depth test, the
   robustness tests, the image overlap test, the regional crossover test, the
@@ -132,7 +133,8 @@ resources/                  Inputs — not tracked in git
 results/                    Pipeline outputs — not tracked in git, except the
                              written documents in them (`*.md`: reports, READMEs)
 docs/
-  guides/                   How to run the pipeline and fix failed runs
+  guides/                   How to download the datasets, run the pipeline and the additional tests,
+                             and fix failed runs
   reference/                How the study and the workflow work: study overview, fMRI processing, stimuli,
                              embeddings, brain regions, statistics, regional crossover, workflow
                              implementation, run duration
@@ -345,27 +347,11 @@ Narratives in `narratives_clone/`. It is kept out of the main pipeline on
 purpose: the datasets are very large (about 1.1 TB with the archives), and a run
 of the pipeline should not fill a disk by mistake. To keep the data on another
 disk, make `resources/datasets` (or one dataset directory inside it) a
-symbolic link to that disk before downloading; how, and the links used in this
-lab, are in the
-[downloading guide](docs/guides/downloading_datasets.md).
-
-### Using data stored elsewhere
-
-If the data are not under `resources/datasets/`, link each dataset directory
-there (see above), or set the input paths in `config/config.yaml` to the
-downloaded files:
-
-| Dataset | Keys in `config/config.yaml` |
-|---|---|
-| Caption Scene | `caption_scene: bold_glob`, `t1w_pattern`, `run_tables_dir`, `image_caption_table`, `stimuli_dir: vision` |
-| Narratives | `narratives: bold_pattern`, `scans_to_be_excluded`, `transcripts_dir`; `event_meta`, `participants_table` and `bold_sidecar_pattern` are read only by the Shapes checks |
-| Nature Stories | `nature_stories: responses_dir`, `mappers_dir`, `archive_run_onsets`, `textgrids_dir`; `features_matrix` and `english1000` are read only by the TextGrid check (`check_nature_stories_textgrids`) |
-| NSD | `nsd_data: dataset_dir` (the design files, time series and transforms are found inside it), `stimuli_hdf5` |
-
-The other dataset keys (`stimuli_dir: language`, NSD's `stimuli_dir: vision`,
-`excluded_stimuli`, `stimuli_ready`, Nature Stories' `run_onsets`) are files
-the workflow writes, also under `resources/datasets/` by default; that
-directory must therefore be writable.
+symbolic link to that disk before downloading. Data already downloaded
+elsewhere can also be linked there, or found through the input paths in
+`config/config.yaml`. How, the config keys of each dataset, and the links
+used in this lab are in the
+[downloading guide](docs/guides/downloading_datasets.md#2-keeping-the-data-on-another-disk).
 
 ### Input files that are not plain downloads
 

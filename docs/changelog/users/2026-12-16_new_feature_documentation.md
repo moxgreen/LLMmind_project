@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - The datasets can now be downloaded from inside the project (new feature, documentation)
+- Where to find the config keys for data stored elsewhere (documentation)
 
 ---
 
@@ -31,3 +32,15 @@ Nothing changes for the data already downloaded in the lab, and the pipeline doe
 README now also lists the licence of each dataset. Details: the
 [downloading guide](../../guides/downloading_datasets.md) and the
 [downloads reference](../../reference/downloads.md).
+
+---
+
+## 13:00 — Where to find the config keys for data stored elsewhere
+
+Kind: documentation
+
+If your data are not under `resources/datasets/`, the list of the `config/config.yaml` keys that
+point the pipeline to them is now in the
+[downloading guide](../../guides/downloading_datasets.md#data-downloaded-elsewhere), section 2,
+instead of the README. The README links to it. The README's description of the `docs/guides/`
+folder now also mentions the download and additional-tests guides.

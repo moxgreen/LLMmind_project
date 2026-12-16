@@ -4,6 +4,7 @@
 
 - Dataset download sub-project `workflow/dataset_download/` (new feature, documentation)
 - Documentation review fixes: README layout, config keys moved to the downloading guide, `AI_USAGE.md` rows (documentation)
+- Lab dataset links repointed to cold storage; NSD results of the hemodynamic shift test recorded (documentation)
 
 ---
 
@@ -123,3 +124,35 @@ Kind: documentation
   `results/tsv_summaries/dataset_counts.tsv` unchanged; it was run again after the fixes (links
   of all Markdown files). Every row of the `AI_USAGE.md` table was compared with the header of
   its file (role and date).
+
+---
+
+## 17:30 — Lab dataset links repointed; hemodynamic shift results recorded
+
+Kind: documentation
+
+- Lab setup (no code change): the links `resources/datasets/caption_scene_dataset`,
+  `narratives_dataset`, `nature_stories_dataset` and `nsd_data_dataset` were repointed with
+  `ln -sfn` from `/home/molinerislab/LLMmind/public_datasets/results_molilab_cold_back/...` to
+  `/mnt/molilab_cold_bak/LLMmind/downloaded_datasets/...` (same targets, one link fewer), so
+  nothing in the project reads through `LLMmind/public_datasets/` any more. That project's
+  change of 2026-12-15 had already been committed there (935db65, 2026-12-16 11:05).
+- `docs/guides/downloading_datasets.md`, section 2: the sentence saying that the four links go
+  through `public_datasets` is replaced by "Every link points to cold storage directly".
+- `docs/reference/fmri_preprocessing.md`, "Limitation: the hemodynamic delay": the NSD results of
+  the hemodynamic shift test (run on node5, 2026-12-15 14:34 to 2026-12-16 12:03, 21.5 h): median
+  alignment over the 14 vision models and 3 similarity types as a multiple of chance (*k*/999), per
+  region, *k* and shift, computed from `results/tests/hemodynamic_shift/summary_hemodynamic_shift.tsv`;
+  the "not run yet" sentence is removed.
+
+### Context
+
+- Request: J. Salvalaggio asked for the results of the hemodynamic shift run, then to retire
+  `public_datasets` (TODO S9, approved on 2026-12-16).
+- Files changed: `docs/guides/downloading_datasets.md`, `docs/reference/fmri_preprocessing.md`,
+  `docs/AI_USAGE.md`, the two changelogs of 2026-12-16; the four links above.
+- Verified: every link resolves; `snakemake -s workflow/dataset_download/Snakefile --use-conda
+  --cores 1 -n` and `snakemake -s workflow/Snakefile --use-conda --cores 1 -n` both report
+  "Nothing to be done"; no LLMmind Snakemake process was running on the frontend or node5. The
+  shift-0 alignment passed the script's check against the published values (tolerance 10⁻⁶); the
+  ratios to chance and the counts of models above shift 0 were computed from the summary table.

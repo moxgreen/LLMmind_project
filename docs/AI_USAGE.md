@@ -123,7 +123,7 @@ separate paper repository, belong to that repository and are not listed.
 | `docs/guides/running_and_troubleshooting.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
 | `docs/reference/brain_regions.md` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/clean_run_duration.md` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `docs/reference/fmri_preprocessing.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/reference/fmri_preprocessing.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/nature_stories_stimuli.md` | written | 2026-11-30 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/model_embeddings.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/regional_crossover.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

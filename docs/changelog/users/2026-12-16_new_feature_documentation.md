@@ -4,6 +4,7 @@
 
 - The datasets can now be downloaded from inside the project (new feature, documentation)
 - Where to find the config keys for data stored elsewhere (documentation)
+- Results of the hemodynamic shift test (documentation)
 
 ---
 
@@ -44,3 +45,18 @@ point the pipeline to them is now in the
 [downloading guide](../../guides/downloading_datasets.md#data-downloaded-elsewhere), section 2,
 instead of the README. The README links to it. The README's description of the `docs/guides/`
 folder now also mentions the download and additional-tests guides.
+
+---
+
+## 17:30 — Results of the hemodynamic shift test
+
+Kind: documentation
+
+The hemodynamic shift test has run on NSD. Its results are now in
+`docs/reference/fmri_preprocessing.md`, "Limitation: the hemodynamic delay". With the main
+pipeline's window the NSD alignment is at chance. Starting the window 1 or 2 volumes later
+(1.3 or 2.7 s) raises it for every model, up to about twice chance, and it falls back at 3 and 4
+volumes. The test gives no p-values.
+
+In the lab, the dataset folders are now linked straight to cold storage instead of through the
+older download project `public_datasets`; nothing changes for the pipeline.

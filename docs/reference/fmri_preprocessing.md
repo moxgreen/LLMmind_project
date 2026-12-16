@@ -256,7 +256,26 @@ limitation.
 
 The hemodynamic shift test ([additional-tests guide](../guides/additional_tests.md), section 11)
 recomputes the NSD alignment with the windows shifted 1 to 4 volumes (1.3–5.3 s) after the onset,
-leaving the main pipeline unchanged. It has not been run yet; its results will go here.
+leaving the main pipeline unchanged. Its run of 2026-12-16 (14 vision models, 3 similarity
+types, whole cortex and visual region; from
+`results/tests/hemodynamic_shift/summary_hemodynamic_shift.tsv`) gives, as a multiple of chance
+(*k*/999), the median alignment over the models and similarity types:
+
+| Region | *k* | shift 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|---|
+| whole cortex | 5 | 1.00 | 1.60 | 2.10 | 1.24 | 1.30 |
+| | 25 | 1.01 | 1.31 | 1.42 | 1.12 | 1.05 |
+| | 125 | 1.00 | 1.09 | 1.09 | 1.04 | 1.02 |
+| visual region | 5 | 0.94 | 1.54 | 1.80 | 1.16 | 1.32 |
+| | 25 | 1.01 | 1.34 | 1.40 | 1.11 | 1.20 |
+| | 125 | 1.01 | 1.10 | 1.10 | 1.03 | 1.03 |
+
+Shift 0 reproduces the published alignment, at chance. At shifts 1 and 2 (1.3 and 2.7 s) every
+model aligns better than at shift 0 in nearly every condition (at shift 2, all 14 models with
+every similarity type, region and *k*), and shift 2 gives the highest alignment for most models;
+at shifts 3 and 4 the alignment falls back towards chance. The gain stays small (at most about
+twice chance, at *k* = 5), and the test computes no p-values, so it is not known whether the
+shifted alignments differ significantly from chance.
 
 ### Overlap between the Caption Scene and NSD images
 
@@ -435,3 +454,8 @@ NSD alignment with shifted windows. The limitation itself is unchanged.
 Section 1: the TR of Narratives is 1.5 s except for the 17 `milkywaysynonyms` scans, whose BOLD
 sidecars give a `RepetitionTime` of 1.52 s. The workflow itself does not use the TR; the duration
 controls do (`config/duration_length_controls.yaml`).
+
+### 2026-12-16 17:30 — results of the hemodynamic shift test
+
+"Limitation: the hemodynamic delay" gives the NSD results of the hemodynamic shift test (run of
+2026-12-16), which replace the note that the test had not been run yet.

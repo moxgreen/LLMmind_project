@@ -65,9 +65,7 @@ In this lab the data are in cold storage, under
 | `nature_stories_dataset` | `nature_stories_dataset/` |
 | `nsd_data_dataset` | `nsd_data_dataset/` |
 
-The four dataset links still reach cold storage through the older download
-project in `LLMmind/public_datasets/` (its `results_molilab_cold_back` link);
-`narratives_clone` points to cold storage directly. The Nature Stories zip
+Every link points to cold storage directly. The Nature Stories zip
 of the lab's copy is at the root of the cold-storage directory, not under
 `resources/datasets/`; a new download puts it at
 `resources/datasets/10.12751_g-node.t4wew2.zip`.
@@ -158,3 +156,10 @@ Section 2 has a new subsection, "Data downloaded elsewhere", with the table of
 the `config/config.yaml` input keys of each dataset and the keys of the files
 the workflow writes. The table was in the README, which should not hold
 configuration details; the README now links here.
+
+### 2026-12-16 17:15 — Lab links point to cold storage directly
+
+The four dataset links of `resources/datasets/` used to reach cold storage
+through the older download project in `LLMmind/public_datasets/`; they now
+point to `/mnt/molilab_cold_bak/LLMmind/downloaded_datasets/` directly, like
+`narratives_clone`, so the lab's data no longer depend on that project.

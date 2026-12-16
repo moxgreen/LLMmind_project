@@ -1,11 +1,9 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 
-import pandas as pd
-
 from libraries.compute_statistics import benjamini_hochberg
-from libraries.summarise_model_level import summarise_model_level
+from libraries.summarise_model_level import model_level_table, summarise_model_level
 
 # per summary table: the Benjamini-Hochberg family (as in the plots), the columns that split
 # a family into summary rows, the model-level p-value and the statistics summarised
@@ -17,6 +15,7 @@ TABLES = {
         "statistics": [
             "observed_average_alignment_score",
             "empirical_null_mean_alignment_score",
+            "enrichment",
         ],
     },
     "spearman": {
@@ -35,29 +34,10 @@ TABLES = {
         "statistics": [
             "observed_average_alignment_score",
             "empirical_null_mean_alignment_score",
+            "enrichment",
         ],
     },
 }
-
-def model_level_table(path, table):
-    # one row per model (or model pair), with one column per statistic
-    scores = pd.read_csv(path, sep = "\t")
-    index = [column for column in scores.columns if column not in ["statistic", "value"]]
-    model_level = scores.pivot(
-        index = index,
-        columns = "statistic",
-        values = "value",
-    ).reset_index()
-
-    # the stimulus types of a model pair in a fixed order, since a pair is stored once in
-    # either order
-    if table == "model_model":
-        model_level["stimuli_types"] = [
-            "-".join(sorted(pair))
-            for pair in zip(model_level["stimuli_type_1"], model_level["stimuli_type_2"])
-        ]
-
-    return model_level
 
 def main():
     parser = argparse.ArgumentParser()

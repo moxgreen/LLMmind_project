@@ -255,10 +255,13 @@ files (the trial 3 volumes before each retained onset). The methods section shou
 limitation.
 
 The hemodynamic shift test ([additional-tests guide](../guides/additional_tests.md), section 11)
-recomputes the NSD alignment with the windows shifted 1 to 4 volumes (1.3–5.3 s) after the onset,
-leaving the main pipeline unchanged. Its run of 2026-12-16 (14 vision models, 3 similarity
-types, whole cortex and visual region; from
-`results/tests/hemodynamic_shift/summary_hemodynamic_shift.tsv`) gives, as a multiple of chance
+recomputes the alignment with the windows shifted after the onset, leaving the main pipeline
+unchanged: by 1 to 4 volumes (1.3–5.3 s) for NSD, and by 1 or 2 volumes (2 or 4 s) for Caption
+Scene, whose last window in most runs leaves no room for a third volume (the
+[guide](../guides/additional_tests.md) gives the details). The Caption Scene shifts have not been
+run yet. The NSD run of 2026-12-16 (14 vision models, 3 similarity types, whole cortex and visual
+region; from `results/tests/hemodynamic_shift/nsd_data_vision_summary_hemodynamic_shift.tsv`)
+gives, as a multiple of chance
 (*k*/999), the median alignment over the models and similarity types:
 
 | Region | *k* | shift 0 | 1 | 2 | 3 | 4 |
@@ -459,3 +462,8 @@ controls do (`config/duration_length_controls.yaml`).
 
 "Limitation: the hemodynamic delay" gives the NSD results of the hemodynamic shift test (run of
 2026-12-16), which replace the note that the test had not been run yet.
+
+### 2026-12-16 18:30 — hemodynamic shift test on Caption Scene
+
+"Limitation: the hemodynamic delay": the hemodynamic shift test now also covers Caption Scene
+(shifts of 1 and 2 volumes, not yet run), and the NSD table has its new name.

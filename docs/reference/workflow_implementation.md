@@ -381,15 +381,22 @@ differ from the main workflow's tables. What they compute, and their results, ar
 - **`image_overlap`** (`image_overlap.py`): the COCO images shared by the retained NSD and Caption
   Scene stimuli, matched by COCO image identifier.
 - **`hemodynamic_shift`** (`hemodynamic_shift.py`, settings in `config/hemodynamic_shift.yaml`):
-  the NSD model-level alignment with the stimulus windows shifted by each of `shifts_volumes`.
-  `write_hemodynamic_shift_parcel_manifest` lengthens every window of the main parcel manifest by
-  the largest shift; `extract_hemodynamic_shift_parcels` runs the main workflow's
-  `assemble_nsd_bold.py` on it, in the NSD environment. The script cuts each shift's window out of
+  the NSD and Caption Scene model-level alignment with the stimulus windows shifted by each of
+  the dataset's `shifts_volumes`. For NSD, `write_hemodynamic_shift_parcel_manifest` lengthens
+  every window of the main parcel manifest by the largest shift and
+  `extract_hemodynamic_shift_parcels` runs the main workflow's `assemble_nsd_bold.py` on it, in
+  the NSD environment. For Caption Scene, `write_caption_scene_hemodynamic_shift_manifests`
+  lengthens every window of `csd_events_manifest.tsv` and splits it by run, and
+  `extract_caption_scene_hemodynamic_shift_run_parcels` runs `extract_caption_scene_parcels.py`
+  on each run, in the Caption Scene environment, with the main workflow's sampling coordinates;
+  the run keys and BOLD paths are read from `csd_events_manifest.tsv` when the Snakefile is
+  parsed. `hemodynamic_shift` runs once per dataset and stimulus type (wildcards `dataset`,
+  `stimuli_type`). The script cuts each shift's window out of
   the longer series and recomputes the ISC (`average_repeats_by_subject()`,
   `compute_leave_one_out_isc()`), the brain nearest neighbours
   (`compute_blockwise_topk_from_embeddings()`, at the largest *k*, then sliced) and the alignment
-  (`compute_alignment_scores()`), on the whole cortex and the visual region, and checks shift 0
-  against the published alignment.
+  (`compute_alignment_scores()`), on the whole cortex and the region of the stimulus type, and
+  checks shift 0 against the published alignment of that dataset and stimulus type.
 
 ## 9. Summary tables
 
@@ -416,8 +423,19 @@ The summary tables are in `results/tsv_summaries/`.
   The script pivots the long table to one row per model (or model pair), computes BH q-values
   within each family of [`statistics.md`](statistics.md), section 5, and writes one row per family
   and stimulus type (for model pairs, the stimulus types sorted and joined, e.g.
-  `language-vision`): the median, minimum and maximum of the observed score and of the null mean,
-  `tests`, `tests_p05` and `tests_q05`.
+  `language-vision`): the median, minimum and maximum of the observed score and of the null mean
+  (and, for the two nearest-neighbour tables, of the enrichment, observed score over null mean),
+  `tests`, `tests_p05` and `tests_q05`. The pivot and the enrichment are
+  `summarise_model_level.model_level_table()`.
+  The rule `summarise_regional_alignment` runs `summarise_regional_alignment.py` on
+  `all_model_brain_alignment_scores.tsv` and its region versions and writes
+  `regional_alignment_summary.tsv`: one row per dataset, model class and region, over the
+  model-similarity-*k* configurations tested in the region, with `configurations`, the median
+  enrichment over the whole cortex and in the region, the configurations with BH q < 0.05 in each
+  (correction within each dataset, model class, similarity and *k*, so the whole-cortex counts can
+  exceed those of `summary_model_brain_alignment_scores.tsv`, where both classes are corrected
+  together) and `share_region_higher`, the share of configurations whose regional enrichment is
+  higher.
 - Names such as `spearman_alignment` and `all_spearman_alignment_scores.tsv` refer to the RSA and
   are kept for compatibility; on these pages and in the article, "Spearman similarity" is one of
   the three similarity types, and the RSA is the Spearman rank correlation of two similarity
@@ -664,3 +682,15 @@ Section 8.3: `story_window_isc.py` calls `average_repeats_by_subject()` and
 
 New section 13 on `workflow/dataset_download/`, its config overlay, environment and two scripts;
 Sources renumbered to 14.
+
+### 2026-12-16 18:30 — hemodynamic shift test on Caption Scene
+
+Section 8, `hemodynamic_shift`: the Caption Scene rules (per-run manifests and extraction) and the
+per-dataset, per-stimulus-type alignment rule.
+
+### 2026-12-16 18:15 — enrichment in the summary tables, regional summary table
+
+Section on `alignment_summaries/`: the nearest-neighbour summary tables gain the median, minimum
+and maximum enrichment, and the new rule `summarise_regional_alignment` writes
+`regional_alignment_summary.tsv`, so the article's regional table is produced by the workflow
+instead of being computed by hand.

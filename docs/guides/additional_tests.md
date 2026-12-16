@@ -610,63 +610,92 @@ for the RSA).
 
 ## 11. Hemodynamic shift test
 
-Whether the NSD alignment changes when every stimulus window starts later, closer to the peak of
-the BOLD response. The main pipeline's NSD window covers the first 3 volumes (4 s) after the
-onset, so it mostly holds the response to the trials before. Why this matters:
-[`fmri_preprocessing.md`](../reference/fmri_preprocessing.md), "Limitation: the hemodynamic
-delay". Only NSD for now; Caption Scene would need its own extraction rule.
+Whether the alignment of the two image datasets changes when every stimulus window starts later,
+closer to the peak of the BOLD response. The main pipeline's NSD window covers the first 3 volumes
+(4 s) after the onset, so it mostly holds the response to the trials before; the Caption Scene
+window covers 12 s from the caption onset, and ends before the response to the image has fully
+developed. Why this matters: [`fmri_preprocessing.md`](../reference/fmri_preprocessing.md),
+"Limitation: the hemodynamic delay".
 
-**Running it.** On node5, as the main pipeline: the parcel extraction takes about as long as the
-main pipeline's `assemble_nsd_bold`, or longer (see below):
+**Running it.** On node5, as the main pipeline: each parcel extraction takes about as long as the
+main pipeline's, or longer (see below):
 
 ```bash
 snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
 ```
 
-**Settings**, in `config/hemodynamic_shift.yaml`: `shifts_volumes`, the shifts in volumes of
-1.333 s (now `[0, 1, 2, 3, 4]`). It must include 0, the main pipeline's window. The window length
-(3 volumes), the vision models, the similarity types, *k* (5, 25, 125), the parcels of the visual
-region and `number_of_workers` come from the main config.
+The Snakefile reads the main pipeline's Caption Scene events manifest
+(`results/mind/caption_scene/manifests/csd_events_manifest.tsv`) when it starts, so the main
+pipeline must have run first.
 
-**What it does.** Three rules (target rule `all_hemodynamic_shift`, the default):
+**Settings**, in `config/hemodynamic_shift.yaml`: `shifts_volumes`, the shifts of each dataset
+in volumes. Each list must include 0, the main pipeline's window. The two datasets use different
+shifts, because their volumes have different lengths and the largest shift is limited by the
+volumes left after the last window of each run:
+
+| Dataset | Volume | Shifts | In seconds | Why the largest |
+|---|---|---|---|---|
+| NSD | 1.333 s | `[0, 1, 2, 3, 4]` | 0–5.3 s | every window ends at least 5 volumes before the end of its run (checked on 2026-12-15) |
+| Caption Scene | 2 s | `[0, 1, 2]` | 0–4 s | shift 3 (6 s) was considered and left out: the last window of 708 of the 795 runs ends only 2 volumes before the end of the run, so 342 of the 1000 images would lose presentations at that shift (checked on 2026-12-16) |
+
+The window lengths (3 volumes for NSD, 6 for Caption Scene), the models, the similarity types,
+*k* (5, 25, 125), the parcels of the visual and language regions, the Caption Scene spline order
+and `number_of_workers` come from the main config.
+
+**What it does.** Target rule `all_hemodynamic_shift`, the default. For NSD:
 
 - `write_hemodynamic_shift_parcel_manifest` copies the main pipeline's
   `results/mind/nsd_data/manifests/parcel_extraction_manifest.tsv`, with each window lengthened by
-  the largest shift (from 3 to 7 volumes) and the parcel files moved to this test's folder. Every
-  NSD window ends at least 5 volumes before the end of its run (checked on 2026-12-15), so no
-  presentation is lost.
+  the largest shift (from 3 to 7 volumes) and the parcel files moved to this test's folder.
 - `extract_hemodynamic_shift_parcels` runs the main pipeline's `assemble_nsd_bold.py`, unchanged,
   in its NSD environment (the same environment file, so no new environment is built). It maps 7
-  volumes per presentation instead of 3, so it takes longer than the main pipeline's 11.4–18.6 h:
-  about a day or more (an estimate, not measured). The first 3 volumes of each window are the
-  main pipeline's values, bit for bit (checked on 3 presentations, 2026-12-15).
-- `hemodynamic_shift` (numeric environment) runs `scripts/hemodynamic_shift.py`. For each shift
-  it takes the 3 volumes starting that many volumes after the onset and computes the ISC,
-  the brain nearest neighbours and the alignment of every vision model as the main pipeline
-  does, on the whole cortex and on the visual region. It compares them with the main pipeline's
-  model nearest-neighbour files. It stops if the shift-0 alignment differs from
-  `observed_average_alignment_score` in `results/tsv_summaries/all_model_brain_alignment_scores.tsv`
-  (or `_vision.tsv`) by more than 10⁻⁶. Run on the main pipeline's parcels, shift 0 reproduces
-  all 252 published values (2026-12-15), and takes about 5 min for one shift on the frontend.
+  volumes per presentation instead of 3: it took 21.3 h on node5 (2026-12-15), against the main
+  pipeline's 11.4–18.6 h. The first 3 volumes of each window are the main pipeline's values, bit
+  for bit (checked on 3 presentations, 2026-12-15).
+
+For Caption Scene:
+
+- `write_caption_scene_hemodynamic_shift_manifests` copies the main pipeline's
+  `csd_events_manifest.tsv`, with each window lengthened by the largest shift (from 6 to 8
+  volumes), and writes it whole, with the path of each parcel file and the repetition of each
+  image per subject, and as one manifest per run.
+- `extract_caption_scene_hemodynamic_shift_run_parcels` runs the main pipeline's
+  `extract_caption_scene_parcels.py`, unchanged, in its Caption Scene environment, once per run
+  (795 jobs), with the main pipeline's registration to MNI. One run takes about 3 min on the
+  frontend, about 13 h in all with 4 cores (an estimate). The first 6 volumes of each window are
+  the main pipeline's values, bit for bit (checked on the 20 windows of one run, 2026-12-16).
+  `extract_caption_scene_hemodynamic_shift_parcels` waits for all the runs.
+
+For each dataset and stimulus type (NSD: vision; Caption Scene: vision and language),
+`hemodynamic_shift` (numeric environment) runs `scripts/hemodynamic_shift.py`. For each shift it
+takes the window starting that many volumes after the onset and computes the ISC, the brain
+nearest neighbours and the alignment of every model of that stimulus type as the main pipeline
+does, on the whole cortex and on the region of the stimulus type (visual or language). It compares
+them with the main pipeline's model nearest-neighbour files. It stops if the shift-0 alignment
+differs from `observed_average_alignment_score` in
+`results/tsv_summaries/all_model_brain_alignment_scores.tsv` (or `_vision.tsv`, `_language.tsv`)
+by more than 10⁻⁶. One NSD shift takes about 5 min on the frontend.
 
 **Outputs**, in `results/tests/hemodynamic_shift/`:
 
-- `parcel_extraction_manifest.tsv` and `parcels/`, the 21,118 parcel series of the longer
-  windows (about 120 MB);
-- `model_level_hemodynamic_shift.tsv`: one row per `brain_region` (`whole_cortex`, `vision`),
-  `similarity_type`, `number_of_neighbours` and `model`, with one column per shift,
-  `alignment_shift_0` … `alignment_shift_4`: the mean alignment score over the concepts, as the
-  pipeline's `observed_average_alignment_score`;
-- `summary_hemodynamic_shift.tsv`: one row per brain region, similarity type, *k* and
-  `shift_volumes`: the median, minimum and maximum alignment over the 14 models, `models`, and
-  `models_above_shift_0`, the models whose alignment is higher than with the main pipeline's
-  window.
+- `parcel_extraction_manifest.tsv` and `parcels/`, the 21,118 NSD parcel series of the longer
+  windows (about 120 MB); `caption_scene/` holds the same for the 15,900 Caption Scene windows,
+  with `manifest_by_run/` and `parcel_flags/`;
+- `<dataset>_<stimuli type>_model_level_hemodynamic_shift.tsv` (`nsd_data_vision`,
+  `caption_scene_vision`, `caption_scene_language`): one row per `brain_region` (`whole_cortex`
+  and `vision` or `language`), `similarity_type`, `number_of_neighbours` and `model`, with one
+  column per shift, `alignment_shift_0`, `alignment_shift_1`, …: the mean alignment score over the
+  concepts, as the pipeline's `observed_average_alignment_score`;
+- `<dataset>_<stimuli type>_summary_hemodynamic_shift.tsv`: one row per brain region, similarity
+  type, *k* and `shift_volumes`: the median, minimum and maximum alignment over the models,
+  `models`, and `models_above_shift_0`, the models whose alignment is higher than with the main
+  pipeline's window.
 
 The test computes no p-values. The alignment expected by chance depends only on *k* and the
 number of concepts, so it is the same at every shift.
 
-**Rerunning.** `--forceall` also repeats the parcel extraction. To recompute only the alignment,
-add `--forcerun hemodynamic_shift` instead.
+**Rerunning.** `--forceall` also repeats both parcel extractions. To recompute only the
+alignment, add `--forcerun hemodynamic_shift` instead.
 
 ## Leftover outputs from older versions
 
@@ -898,3 +927,11 @@ and the ISC profile on the whole scan and on the story window. New settings file
 
 Section 3: the duration and length test reads `repetition_time_exceptions`, the tasks with
 another TR than their dataset: the 17 `milkywaysynonyms` scans have a TR of 1.52 s.
+
+### 2026-12-16 18:30 — hemodynamic shift test on Caption Scene
+
+Section 11: the test now also covers Caption Scene, with its own per-run parcel extraction and
+the language models next to the vision models. The settings give each dataset its own shifts
+(NSD 0–4 volumes, Caption Scene 0–2), with the reason for the largest shift of each; the NSD
+tables are renamed with the dataset and stimulus type, and the measured duration of the NSD
+extraction replaces the estimate.

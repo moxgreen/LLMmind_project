@@ -1,9 +1,16 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 
 # settings of workflow/additional_tests/hemodynamic_shift/Snakefile, added on top of
 # config/config.yaml
 
-# shifts of every NSD stimulus window after the stimulus onset, in volumes (1.333 s each); shift 0
-# is the main pipeline's window, and its alignment must equal the published one
-shifts_volumes: [0, 1, 2, 3, 4]
+# shifts of every stimulus window after the stimulus onset, in volumes, per dataset; the shifts
+# differ between the datasets, because the volumes last longer in Caption Scene and the largest
+# shift is limited by the volumes left after the last window of each run. Shift 0 is the main
+# pipeline's window, and its alignment must equal the published one
+shifts_volumes:
+  # 1.333 s per volume, so 0 to 5.3 s; every window ends at least 5 volumes before its run's end
+  nsd_data: [0, 1, 2, 3, 4]
+  # 2 s per volume, so 0 to 4 s; shift 3 was considered and left out, because the last window of
+  # 708 of the 795 runs ends only 2 volumes before the run's end
+  caption_scene: [0, 1, 2]

@@ -1,9 +1,11 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-10, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 SUMMARISE_ALIGNMENT_SCORES_SCRIPT = "workflow/alignment_summaries/scripts/summarise_alignment_scores.py"
+SUMMARISE_REGIONAL_ALIGNMENT_SCRIPT = "workflow/alignment_summaries/scripts/summarise_regional_alignment.py"
+REGIONAL_ALIGNMENT_SUMMARY = f"{TSV_SUMMARIES_DIR}/regional_alignment_summary.tsv"
 
 # the summaries of the model-level tables: brain-model and Spearman on the whole cortex and
-# each region, model-model on the whole cortex only
+# each region, model-model on the whole cortex only, and the regional comparison
 ALIGNMENT_SUMMARIES = [
     f"{TSV_SUMMARIES_DIR}/summary_{table}_alignment_scores{region_suffix}.tsv"
     for table, region_suffixes in [
@@ -12,7 +14,7 @@ ALIGNMENT_SUMMARIES = [
         ("model_model", [""]),
     ]
     for region_suffix in region_suffixes
-]
+] + [REGIONAL_ALIGNMENT_SUMMARY]
 
 rule summarise_alignment_scores:
     # the median, minimum and maximum of each model-level score over the models of one
@@ -32,5 +34,32 @@ rule summarise_alignment_scores:
             python3 {SUMMARISE_ALIGNMENT_SCORES_SCRIPT:q} \
                 --table {wildcards.table} \
                 --model_level_scores {input.model_level_scores:q} \
+                --summary {output.summary:q}
+        """
+
+rule summarise_regional_alignment:
+    # the whole cortex against each region, for the models of each dataset and class: median
+    # enrichment over the model-similarity-k configurations of the region, configurations
+    # with BH q < 0.05 (correction within each model class) and share of configurations with
+    # higher regional enrichment
+    input:
+        whole_cortex_scores = TSV_SUMMARIES_DIR + "/all_model_brain_alignment_scores.tsv",
+        region_scores = [
+            f"{TSV_SUMMARIES_DIR}/all_model_brain_alignment_scores_{region}.tsv"
+            for region in config["atlas"]["regions"]
+        ]
+    output:
+        summary = REGIONAL_ALIGNMENT_SUMMARY
+    params:
+        regions = list(config["atlas"]["regions"]),
+        code = code_version(SUMMARISE_REGIONAL_ALIGNMENT_SCRIPT)
+    conda:
+        "../llm_mind_alignment/envs/llm_mind_alignment_environment.yaml"
+    shell:
+        r"""
+            python3 {SUMMARISE_REGIONAL_ALIGNMENT_SCRIPT:q} \
+                --whole_cortex_scores {input.whole_cortex_scores:q} \
+                --regions {params.regions:q} \
+                --region_scores {input.region_scores:q} \
                 --summary {output.summary:q}
         """

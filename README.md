@@ -487,8 +487,11 @@ combined summary tables have a `similarity_type` column instead.
 - `results/tsv_summaries/summary_model_brain_alignment_scores.tsv`,
   `summary_model_model_alignment_scores.tsv`, `summary_spearman_alignment_scores.tsv` (and the
   `_language` / `_vision` versions of the brain-model and Spearman ones) — one row per
-  configuration and stimulus type: median, minimum and maximum score over the models, and the
-  number of tests with p < 0.05 and with Benjamini-Hochberg q < 0.05.
+  configuration and stimulus type: median, minimum and maximum score (and enrichment) over the
+  models, and the number of tests with p < 0.05 and with Benjamini-Hochberg q < 0.05.
+- `results/tsv_summaries/regional_alignment_summary.tsv` — each brain region against the whole
+  cortex: median enrichment, significant configurations and the share of configurations with
+  higher regional enrichment.
 - `results/tsv_summaries/model_size_within_family_spearman.tsv` — Spearman's ρ
   of the enrichment against parameter count within each model family, per
   dataset, similarity type and *k* (section 8 of

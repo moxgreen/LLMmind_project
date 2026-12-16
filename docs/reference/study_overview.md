@@ -229,9 +229,9 @@ in the [additional-tests guide](../guides/additional_tests.md):
   Shapes checks tests;
 - the overlap of the NSD and Caption Scene images ([`fmri_preprocessing.md`](fmri_preprocessing.md));
 - the regional crossover test ([`regional_crossover.md`](regional_crossover.md));
-- the hemodynamic shift test: the NSD alignment with the stimulus windows shifted towards the peak
-  of the BOLD response ([`fmri_preprocessing.md`](fmri_preprocessing.md), "Limitation: the
-  hemodynamic delay"; not run yet).
+- the hemodynamic shift test: the NSD and Caption Scene alignment with the stimulus windows
+  shifted towards the peak of the BOLD response ([`fmri_preprocessing.md`](fmri_preprocessing.md),
+  "Limitation: the hemodynamic delay"; run on NSD, not yet on Caption Scene).
 
 **Not reproduced by the repository.** These numbers come from one-off checks, run once on the
 workflow's outputs; no rule or script in the repository rebuilds them:
@@ -507,3 +507,8 @@ Section 7: the limitation on the Shapes tasks no longer says that what sets them
 was not tested; it names their protocol, the introduction before the story and the prior viewing
 of the animation, from the extended Shapes checks. Section 2: the Narratives TR is 1.52 s for the
 `milkywaysynonyms` scans.
+
+### 2026-12-16 18:30 — hemodynamic shift test
+
+The list of additional tests says that the hemodynamic shift test has run on NSD and now also
+covers Caption Scene, not yet run.

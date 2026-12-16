@@ -5,6 +5,8 @@
 - Dataset download sub-project `workflow/dataset_download/` (new feature, documentation)
 - Documentation review fixes: README layout, config keys moved to the downloading guide, `AI_USAGE.md` rows (documentation)
 - Lab dataset links repointed to cold storage; NSD results of the hemodynamic shift test recorded (documentation)
+- Hemodynamic shift test extended to Caption Scene (new feature, documentation)
+- Enrichment in the summary tables; regional summary table (new feature, documentation)
 
 ---
 
@@ -156,3 +158,111 @@ Kind: documentation
   "Nothing to be done"; no LLMmind Snakemake process was running on the frontend or node5. The
   shift-0 alignment passed the script's check against the published values (tolerance 10⁻⁶); the
   ratios to chance and the counts of models above shift 0 were computed from the summary table.
+
+---
+
+## 18:30 — Hemodynamic shift test extended to Caption Scene
+
+Kind: new feature, documentation
+
+- `config/hemodynamic_shift.yaml`: `shifts_volumes` is now a mapping per dataset,
+  `nsd_data: [0, 1, 2, 3, 4]` (unchanged values) and `caption_scene: [0, 1, 2]`, with comments on
+  why the datasets differ. Shift 3 for Caption Scene was considered and left out: the last window of
+  708 of the 795 runs ends 2 volumes before the run's end (342 images would lose presentations).
+- `workflow/additional_tests/hemodynamic_shift/Snakefile`:
+  - new constants `CAPTION_SCENE_*`; `CAPTION_SCENE_EVENTS` reads the main
+    `results/mind/caption_scene/manifests/csd_events_manifest.tsv` at parse time (text columns as
+    `str`, to keep zero padding), and `CAPTION_SCENE_RUNS` gives each run key its BOLD file and
+    subject; `PARCEL_MANIFESTS` and `PARCELS_DONE_FLAGS` map each dataset to its parcel manifest and
+    flag; `wildcard_constraints` for `dataset` and `stimuli_type`;
+  - new rule `write_caption_scene_hemodynamic_shift_manifests` (`run:`): adds the largest shift to
+    `end_vol` and `n_vols`, adds `parcel_time_series` (named as `extract_caption_scene_parcels.py`
+    names its outputs, below `results/tests/hemodynamic_shift/caption_scene/`) and `repetition`
+    (cumulative count per image and subject, in manifest order); writes the whole manifest and one
+    TSV per run in `manifest_by_run/`;
+  - new rule `extract_caption_scene_hemodynamic_shift_run_parcels` (wildcard `run_key`, 795 jobs):
+    the main workflow's `extract_caption_scene_parcels.py`, unchanged, in the Caption Scene
+    environment, with the main workflow's `registration/sub-*_sampling_coordinates.npz`; and the
+    gathering rule `extract_caption_scene_hemodynamic_shift_parcels`;
+  - `hemodynamic_shift` now has wildcards `{dataset}` and `{stimuli_type}`: models
+    `models_of(stimuli_type)`, model neighbours under `results/{stimuli_type}_models/{dataset}/`,
+    region parcels `config["atlas"]["regions"][stimuli_type]`, region summary
+    `all_model_brain_alignment_scores_{stimuli_type}.tsv`, *k* and shifts of the dataset. Outputs
+    renamed `{dataset}_{stimuli_type}_model_level_hemodynamic_shift.tsv` and
+    `..._summary_hemodynamic_shift.tsv`; `all_hemodynamic_shift` requests every stimulus type in
+    each dataset's `stimuli_dir` (`nsd_data_vision`, `caption_scene_language`,
+    `caption_scene_vision`);
+  - the NSD rules are unchanged apart from `longest_shift = max(config["shifts_volumes"][DATASET])`,
+    whose value (4) is unchanged, so the NSD extraction is not rerun (their `run:` code was left
+    untouched, so the code trigger does not fire either).
+- `scripts/hemodynamic_shift.py`: new arguments `--dataset` and `--stimuli_type`; the region ISC
+  is keyed by the stimulus type instead of `"vision"`; `require_published()` filters the published
+  table by `dataset` and `stimuli_type` instead of the hard-coded `nsd_data`.
+- Removed: the old `results/tests/hemodynamic_shift/model_level_hemodynamic_shift.tsv` and
+  `summary_hemodynamic_shift.tsv`, replaced by the `nsd_data_vision_` files.
+- Documentation: `docs/guides/additional_tests.md` section 11 (both datasets, the table of shifts
+  per dataset and why, the rules, outputs, the measured NSD extraction time of 21.3 h);
+  `docs/reference/workflow_implementation.md` section 8; `docs/reference/fmri_preprocessing.md`
+  ("Limitation: the hemodynamic delay"); `docs/reference/study_overview.md` (list of additional
+  tests); `docs/AI_USAGE.md`.
+
+### Context
+
+- Request: J. Salvalaggio asked to extend the hemodynamic shift test to Caption Scene, mimicking
+  NSD (shift 0 included), and to state in the documentation and the configuration file that the
+  datasets use different shifts. The shifts were settled in the conversation: 1, 2 and 3 volumes
+  were asked first; 3 was dropped after the check that it does not fit the runs.
+- Files changed: listed above.
+- Verified:
+  - a dry run of the test schedules only the Caption Scene manifest, 795 run extractions, the
+    gathering rule and the 3 alignment jobs, not the NSD manifest or extraction;
+  - the Caption Scene manifest has 15,900 events, all with `n_vols` 8, and 795 run manifests;
+    one run (`sub-01_ses-03_run-001`, 3 min on the frontend) was extracted, and the first 6 volumes
+    of its 20 windows equal the main workflow's parcel files bit for bit;
+  - the NSD alignment, recomputed under the new names (7 min on the frontend, shift-0 check
+    passed), gave tables byte-identical to the old ones, which were then deleted;
+  - a final dry run schedules only the 794 remaining Caption Scene run extractions, the gathering
+    rule and the 2 Caption Scene alignment jobs.
+
+---
+
+## 18:15 — Enrichment in the summary tables; regional summary table
+
+Kind: new feature, documentation
+
+- `workflow/libraries/summarise_model_level.py`: new `model_level_table(path, table)`, moved from
+  `summarise_alignment_scores.py` (pivot of an `all_*_alignment_scores*.tsv` table to one row per
+  model or model pair); it now also adds `enrichment` (`observed_average_alignment_score` /
+  `empirical_null_mean_alignment_score`) to the nearest-neighbour tables. The additional tests
+  that import this module do not hash their code, so the move reruns nothing else.
+- `workflow/alignment_summaries/scripts/summarise_alignment_scores.py`: uses the library
+  function; `enrichment` added to the statistics of `model_brain` and `model_model`, so
+  `summary_model_brain_alignment_scores*.tsv` and `summary_model_model_alignment_scores.tsv` gain
+  `median_enrichment`, `minimum_enrichment`, `maximum_enrichment`. Existing columns unchanged.
+- New `workflow/alignment_summaries/scripts/summarise_regional_alignment.py` and rule
+  `summarise_regional_alignment` (`code` param, `llm_mind_alignment` environment), whose output
+  `results/tsv_summaries/regional_alignment_summary.tsv` is appended to `ALIGNMENT_SUMMARIES` (so
+  `rule all` builds it). Inputs: `all_model_brain_alignment_scores.tsv` and one
+  `all_model_brain_alignment_scores_<region>.tsv` per `config["atlas"]["regions"]` key. One row
+  per dataset, model class and region: `configurations`, `median_enrichment_whole_cortex`,
+  `median_enrichment_region`, `tests_q05_whole_cortex`, `tests_q05_region` (BH within dataset,
+  stimulus type, similarity and *k* on both sides) and `share_region_higher`.
+- Docs: `docs/reference/workflow_implementation.md`, `docs/reference/statistics.md` (section 5),
+  `docs/reference/brain_regions.md`, `docs/guides/running_and_troubleshooting.md` (section 2),
+  `README.md` (outputs).
+
+### Context
+
+- Request: J. Salvalaggio asked that the values of the article computed by hand from the
+  model-level tables (the regional summary table, median enrichments) be written by the main
+  workflow, so that a rerun refreshes them.
+- Files changed: listed above.
+- Verified:
+  - a dry run of the main workflow schedules only the 7 `summarise_alignment_scores` jobs (params
+    changed) and `summarise_regional_alignment`; they ran on the frontend in 6 min;
+  - the existing columns of the rewritten summary tables are identical to the previous tables;
+  - `regional_alignment_summary.tsv` reproduces the article's regional table (1.18 to 1.38 and
+    109 to 121 of 126 for Caption Scene vision models, 1.16 to 1.00 and 144 to 0 of 216 for its
+    language models, 1.32 to 1.55 and 23 to 69 of 72 for Narratives, 1.41 to 1.11 and 3 to 0 for
+    Nature Stories, 1.01 to 1.01 and 0 to 1 for NSD; shares 91.3%, 0.5%, 79.2%, 15.3%), and the
+    new median enrichment gives the article's 1.059 and 1.092 (Caption Scene, Spearman, *k* = 125).

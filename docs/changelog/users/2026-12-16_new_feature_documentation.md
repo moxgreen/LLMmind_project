@@ -5,6 +5,8 @@
 - The datasets can now be downloaded from inside the project (new feature, documentation)
 - Where to find the config keys for data stored elsewhere (documentation)
 - Results of the hemodynamic shift test (documentation)
+- The hemodynamic shift test also covers Caption Scene (new feature, documentation)
+- Median enrichment and a regional summary in the summary tables (new feature, documentation)
 
 ---
 
@@ -60,3 +62,40 @@ volumes. The test gives no p-values.
 
 In the lab, the dataset folders are now linked straight to cold storage instead of through the
 older download project `public_datasets`; nothing changes for the pipeline.
+
+---
+
+## 18:30 — The hemodynamic shift test also covers Caption Scene
+
+Kind: new feature, documentation
+
+The hemodynamic shift test now also recomputes the Caption Scene alignment with the windows
+starting 1 or 2 volumes (2 or 4 s) later, for both the language and the vision models. A shift of 3
+volumes was considered but would run past the end of most runs. The NSD shifts stay 1 to 4 volumes
+(1.3 to 5.3 s); `config/hemodynamic_shift.yaml` now has one list of shifts per dataset.
+
+The NSD results keep their numbers but have new file names:
+`results/tests/hemodynamic_shift/nsd_data_vision_model_level_hemodynamic_shift.tsv` and
+`nsd_data_vision_summary_hemodynamic_shift.tsv`. The Caption Scene results will be
+`caption_scene_vision_...` and `caption_scene_language_...`. The Caption Scene part needs its own
+parcel extraction, about half a day on node5:
+
+```bash
+snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
+```
+
+---
+
+## 18:15 — Median enrichment and a regional summary in the summary tables
+
+Kind: new feature, documentation
+
+- The summary tables of nearest-neighbour alignment
+  (`results/tsv_summaries/summary_model_brain_alignment_scores*.tsv` and
+  `summary_model_model_alignment_scores.tsv`) now also give the median, minimum and maximum
+  enrichment over the models of each configuration.
+- New table `results/tsv_summaries/regional_alignment_summary.tsv`: for each dataset and model
+  class, the language or visual region against the whole cortex, with the median enrichment, the
+  number of significant configurations in each and the share of configurations where the region
+  gives the higher enrichment. It is the table of the article's regional comparison.
+- Both are built by the main workflow (`snakemake --use-conda --cores <N>`).

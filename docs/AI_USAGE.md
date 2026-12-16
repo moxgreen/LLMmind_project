@@ -119,22 +119,22 @@ separate paper repository, belong to that repository and are not listed.
 | `docs/changelog/users/2026-12-11_new_feature_bugfix_refactor_documentation.md` | written | 2026-12-11 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/users/2026-12-14_new_feature_refactor_removal_documentation.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
 | `docs/changelog/users/2026-12-15_new_feature_bugfix_refactor_removal_documentation.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
-| `docs/guides/additional_tests.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
-| `docs/guides/running_and_troubleshooting.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
-| `docs/reference/brain_regions.md` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/guides/additional_tests.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
+| `docs/guides/running_and_troubleshooting.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
+| `docs/reference/brain_regions.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/clean_run_duration.md` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/fmri_preprocessing.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/nature_stories_stimuli.md` | written | 2026-11-30 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/model_embeddings.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/regional_crossover.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `docs/reference/statistics.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
-| `docs/reference/study_overview.md` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `docs/reference/statistics.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
+| `docs/reference/study_overview.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/workflow_implementation.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `.gitignore` * | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `config/layer_depth.yaml` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/config.yaml` | edited | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/duration_length_controls.yaml` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `config/hemodynamic_shift.yaml` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `config/hemodynamic_shift.yaml` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/narratives_dependencies.yaml` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/untrained_models.yaml` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `config/regional_crossover.yaml` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -145,8 +145,8 @@ separate paper repository, belong to that repository and are not listed.
 | `workflow/additional_tests/additional_tests.smk` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/duration_length_controls/Snakefile` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/duration_length_controls/scripts/duration_length_controls.py` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`); Claude Opus 5.5 (`claude-opus-5-5`) on 2026-12-15 | not yet reviewed |
-| `workflow/additional_tests/hemodynamic_shift/Snakefile` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/additional_tests/hemodynamic_shift/scripts/hemodynamic_shift.py` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/additional_tests/hemodynamic_shift/Snakefile` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/additional_tests/hemodynamic_shift/scripts/hemodynamic_shift.py` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/image_overlap/Snakefile` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/image_overlap/scripts/image_overlap.py` | written | 2026-11-26 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/layer_depth/Snakefile` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -174,8 +174,9 @@ separate paper repository, belong to that repository and are not listed.
 | `workflow/documentation_checks/scripts/check_documentation.py` | written | 2026-12-15 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/untrained_models/Snakefile` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/additional_tests/untrained_models/scripts/untrained_models.py` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/alignment_summaries/Snakefile` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/alignment_summaries/scripts/summarise_alignment_scores.py` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/alignment_summaries/Snakefile` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/alignment_summaries/scripts/summarise_alignment_scores.py` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/alignment_summaries/scripts/summarise_regional_alignment.py` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/dataset_processing/caption_scene_dataset/Snakefile` | edited | 2026-11-30 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/dataset_processing/caption_scene_dataset/envs/caption_scene_dataset_processing_environment.yaml` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/dataset_processing/caption_scene_dataset/scripts/compute_caption_scene_isc.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
@@ -223,7 +224,7 @@ separate paper repository, belong to that repository and are not listed.
 | `workflow/libraries/path_metadata.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/libraries/relabelled_rsa.py` | written | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
 | `workflow/libraries/spearman_scores.py` | written | 2026-10-13 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/libraries/summarise_model_level.py` | written | 2026-12-10 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/libraries/summarise_model_level.py` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/libraries/validate_data.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/libraries/visualisation_utils.py` | edited | 2026-10-13 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/llm_llm_alignment/Snakefile` | edited | 2026-10-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

@@ -138,7 +138,10 @@ pairs), so their counts agree with the plots' asterisks. The per-concept p-value
 
 The region analyses (language and visual region, see [`brain_regions.md`](brain_regions.md)) form
 families of their own: a region's brain-model and Spearman families hold only the models of its
-modality.
+modality. `regional_alignment_summary.tsv` compares each region with the whole cortex using the
+same per-class families on both sides, so its whole-cortex counts can exceed those of the
+whole-cortex summary, where the language and vision models of a configuration are corrected
+together (for Caption Scene, 253 against 241 significant nearest-neighbour configurations).
 
 ## 6. Spearman RSA (global alignment)
 
@@ -1128,3 +1131,9 @@ Section 8, "What else sets the Shapes tasks apart": the story-window ISC keeps t
 of the story, which the release's own ISC code drops; and in two Milky Way scans the story starts
 4–5 volumes before the window that `event_meta.json` gives for the task. Both found while checking
 the collaborator's summary against the release's events files and code.
+
+### 2026-12-16 18:15 — families of the regional summary table
+
+Section 5: the correction used by the new `regional_alignment_summary.tsv` (within each model
+class, on both the whole cortex and the region), and why its whole-cortex counts differ from the
+whole-cortex summary.

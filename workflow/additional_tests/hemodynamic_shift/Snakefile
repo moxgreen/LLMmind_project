@@ -1,5 +1,7 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+import os
+
 import pandas as pd
 
 configfile: "config/config.yaml"
@@ -7,24 +9,59 @@ configfile: "config/hemodynamic_shift.yaml"
 
 include: "../additional_tests.smk"
 
-# whether the NSD alignment changes when every stimulus window is shifted towards the peak of the
-# BOLD response: the parcels of every presentation are extracted again over a window longer by
-# the largest shift, and the model-level alignment of every vision model is recomputed for each
-# shift; run from the project root with
+# whether the NSD and Caption Scene alignment changes when every stimulus window is shifted
+# towards the peak of the BOLD response: the parcels of every presentation are extracted again
+# over a window longer by the largest shift, and the model-level alignment of every model is
+# recomputed for each shift; run from the project root with
 #     snakemake -s workflow/additional_tests/hemodynamic_shift/Snakefile --use-conda --cores 4
-# the parcel extraction takes about a day (on node5, as the main pipeline's assemble_nsd_bold)
+# each parcel extraction takes about half a day to a day (on node5, as the main pipeline's)
 
 DATASET = "nsd_data"
 OUTPUT_DIR = f"{TESTS_DIR}/hemodynamic_shift"
 PROCESSING_DIR = config[DATASET]["processing_output_dir"]
 PARCEL_MANIFEST = f"{OUTPUT_DIR}/parcel_extraction_manifest.tsv"
 PARCELS_DONE = f"{OUTPUT_DIR}/.parcels_done"
-VISION_MODELS = models_of("vision")
+
+# the Caption Scene windows, extracted run by run as in the main pipeline
+CAPTION_SCENE_DIR = f"{OUTPUT_DIR}/caption_scene"
+CAPTION_SCENE_PROCESSING_DIR = config["caption_scene"]["processing_output_dir"]
+CAPTION_SCENE_PARCEL_MANIFEST = f"{CAPTION_SCENE_DIR}/parcel_extraction_manifest.tsv"
+CAPTION_SCENE_RUN_MANIFEST_DIR = f"{CAPTION_SCENE_DIR}/manifest_by_run"
+CAPTION_SCENE_PARCELS_DONE = f"{CAPTION_SCENE_DIR}/.parcels_done"
+CAPTION_SCENE_TEXT_COLUMNS = ["subject", "session", "run", "event_index", "stimulus_id"]
+CAPTION_SCENE_EVENTS = pd.read_csv(
+    f"{CAPTION_SCENE_PROCESSING_DIR}/manifests/csd_events_manifest.tsv",
+    sep = "\t",
+    dtype = {column: str for column in CAPTION_SCENE_TEXT_COLUMNS},
+)
+CAPTION_SCENE_RUNS = CAPTION_SCENE_EVENTS.groupby("run_key")[["source_bold", "subject"]].first()
+
+PARCEL_MANIFESTS = {
+    "nsd_data": PARCEL_MANIFEST,
+    "caption_scene": CAPTION_SCENE_PARCEL_MANIFEST,
+}
+PARCELS_DONE_FLAGS = {
+    "nsd_data": PARCELS_DONE,
+    "caption_scene": CAPTION_SCENE_PARCELS_DONE,
+}
+
+wildcard_constraints:
+    dataset = "|".join(PARCEL_MANIFESTS),
+    stimuli_type = "language|vision"
 
 rule all_hemodynamic_shift:
+    # every stimulus type of every dataset
     input:
-        model_level_hemodynamic_shift = f"{OUTPUT_DIR}/model_level_hemodynamic_shift.tsv",
-        summary_hemodynamic_shift = f"{OUTPUT_DIR}/summary_hemodynamic_shift.tsv"
+        model_level_hemodynamic_shift = [
+            f"{OUTPUT_DIR}/{dataset}_{stimuli_type}_model_level_hemodynamic_shift.tsv"
+            for dataset in PARCEL_MANIFESTS
+            for stimuli_type in config[dataset]["stimuli_dir"]
+        ],
+        summary_hemodynamic_shift = [
+            f"{OUTPUT_DIR}/{dataset}_{stimuli_type}_summary_hemodynamic_shift.tsv"
+            for dataset in PARCEL_MANIFESTS
+            for stimuli_type in config[dataset]["stimuli_dir"]
+        ]
 
 rule write_hemodynamic_shift_parcel_manifest:
     # the main pipeline's presentations, each window longer by the largest shift, with the
@@ -34,7 +71,7 @@ rule write_hemodynamic_shift_parcel_manifest:
     output:
         manifest = PARCEL_MANIFEST
     params:
-        longest_shift = max(config["shifts_volumes"])
+        longest_shift = max(config["shifts_volumes"][DATASET])
     run:
         manifest = pd.read_csv(input.manifest, sep = "\t")
         main_parcels_dir = f"{PROCESSING_DIR}/parcels/"
@@ -80,35 +117,111 @@ rule extract_hemodynamic_shift_parcels:
                 --jobs {params.number_of_workers}
         """
 
+rule write_caption_scene_hemodynamic_shift_manifests:
+    # the main pipeline's Caption Scene events, each window longer by the largest shift, as one
+    # manifest per run for the extraction and one for all events with the paths of their parcel
+    # files, named as extract_caption_scene_parcels.py names them
+    input:
+        manifest = f"{CAPTION_SCENE_PROCESSING_DIR}/manifests/csd_events_manifest.tsv"
+    output:
+        manifest = CAPTION_SCENE_PARCEL_MANIFEST,
+        run_manifest_dir = directory(CAPTION_SCENE_RUN_MANIFEST_DIR)
+    params:
+        longest_shift = max(config["shifts_volumes"]["caption_scene"])
+    run:
+        manifest = pd.read_csv(
+            input.manifest,
+            sep = "\t",
+            dtype = {column: str for column in CAPTION_SCENE_TEXT_COLUMNS},
+        )
+        manifest["end_vol"] += params.longest_shift
+        manifest["n_vols"] += params.longest_shift
+        manifest["parcel_time_series"] = [
+            f"{CAPTION_SCENE_DIR}/parcels/task-{row.stimulus_id}/"
+            f"sub-{row.subject}_ses-{row.session}_run-{row.run}_"
+            f"task-{row.stimulus_id}_event-{row.event_index}_parcel_ts.npy"
+            for row in manifest.itertuples(index = False)
+        ]
+        manifest["repetition"] = manifest.groupby(["stimulus_id", "subject"]).cumcount()
+        manifest.to_csv(output.manifest, sep = "\t", index = False)
+
+        os.makedirs(output.run_manifest_dir)
+
+        for run_key, run_events in manifest.groupby("run_key"):
+            run_events.to_csv(
+                f"{output.run_manifest_dir}/{run_key}.tsv",
+                sep = "\t",
+                index = False,
+            )
+
+rule extract_caption_scene_hemodynamic_shift_run_parcels:
+    # extract_caption_scene_parcels.py of the main pipeline, unchanged, on the longer windows of
+    # one run; it stops if a window runs past the end of its run
+    input:
+        run_manifest_dir = CAPTION_SCENE_RUN_MANIFEST_DIR,
+        bold = lambda wildcards: CAPTION_SCENE_RUNS.loc[wildcards.run_key, "source_bold"],
+        sampling_coordinates = lambda wildcards: f"{CAPTION_SCENE_PROCESSING_DIR}/registration/sub-{CAPTION_SCENE_RUNS.loc[wildcards.run_key, 'subject']}_sampling_coordinates.npz"
+    output:
+        run_parcels_done = touch(f"{CAPTION_SCENE_DIR}/parcel_flags/{{run_key}}.done")
+    params:
+        run_manifest = lambda wildcards: f"{CAPTION_SCENE_RUN_MANIFEST_DIR}/{wildcards.run_key}.tsv",
+        n_rois = config["atlas"]["n_rois"],
+        spline_order = config["caption_scene"]["spline_order"],
+        output_root = CAPTION_SCENE_DIR
+    conda:
+        "../../dataset_processing/caption_scene_dataset/envs/caption_scene_dataset_processing_environment.yaml"
+    shell:
+        r"""
+            python3 workflow/dataset_processing/caption_scene_dataset/scripts/extract_caption_scene_parcels.py \
+                --run_manifest {params.run_manifest:q} \
+                --bold {input.bold:q} \
+                --sampling_coordinates {input.sampling_coordinates:q} \
+                --output_root {params.output_root:q} \
+                --n_rois {params.n_rois} \
+                --spline_order {params.spline_order}
+        """
+
+rule extract_caption_scene_hemodynamic_shift_parcels:
+    input:
+        run_parcels_done = expand(
+            f"{CAPTION_SCENE_DIR}/parcel_flags/{{run_key}}.done",
+            run_key = CAPTION_SCENE_RUNS.index,
+        )
+    output:
+        parcels_done = touch(CAPTION_SCENE_PARCELS_DONE)
+
 rule hemodynamic_shift:
     # the ISC, brain nearest neighbours and model-level alignment of every shift, on the whole
-    # cortex and on the visual region, against the main pipeline's model nearest neighbours
+    # cortex and on the region of the stimulus type, against the main pipeline's model nearest
+    # neighbours
     input:
-        manifest = PARCEL_MANIFEST,
-        parcels_done = PARCELS_DONE,
-        brain_embeddings = f"results/mind/{DATASET}/isc_dataframe.parquet",
-        model_neighbours = [
-            f"results/vision_models/{DATASET}/{similarity_type}_nearest_neighbours/{model}_{similarity_type}_nearest_neighbours.parquet"
+        manifest = lambda wildcards: PARCEL_MANIFESTS[wildcards.dataset],
+        parcels_done = lambda wildcards: PARCELS_DONE_FLAGS[wildcards.dataset],
+        brain_embeddings = "results/mind/{dataset}/isc_dataframe.parquet",
+        model_neighbours = lambda wildcards: [
+            f"results/{wildcards.stimuli_type}_models/{wildcards.dataset}/{similarity_type}_nearest_neighbours/{model}_{similarity_type}_nearest_neighbours.parquet"
             for similarity_type in config["similarity_types"]
-            for model in VISION_MODELS
+            for model in models_of(wildcards.stimuli_type)
         ],
         whole_cortex_summary = ALIGNMENT_SUMMARY,
-        region_summary = "results/tsv_summaries/all_model_brain_alignment_scores_vision.tsv"
+        region_summary = "results/tsv_summaries/all_model_brain_alignment_scores_{stimuli_type}.tsv"
     output:
-        model_level = f"{OUTPUT_DIR}/model_level_hemodynamic_shift.tsv",
-        summary = f"{OUTPUT_DIR}/summary_hemodynamic_shift.tsv"
+        model_level = f"{OUTPUT_DIR}/{{dataset}}_{{stimuli_type}}_model_level_hemodynamic_shift.tsv",
+        summary = f"{OUTPUT_DIR}/{{dataset}}_{{stimuli_type}}_summary_hemodynamic_shift.tsv"
     params:
-        models = VISION_MODELS,
+        models = lambda wildcards: models_of(wildcards.stimuli_type),
         similarity_types = config["similarity_types"],
-        numbers_of_neighbours = config[DATASET]["number_of_neighbours"],
-        shifts_volumes = config["shifts_volumes"],
-        region_parcels = config["atlas"]["regions"]["vision"],
+        numbers_of_neighbours = lambda wildcards: config[wildcards.dataset]["number_of_neighbours"],
+        shifts_volumes = lambda wildcards: config["shifts_volumes"][wildcards.dataset],
+        region_parcels = lambda wildcards: config["atlas"]["regions"][wildcards.stimuli_type],
         n_rois = config["atlas"]["n_rois"]
     conda:
         ENVIRONMENT
     shell:
         r"""
             python3 workflow/additional_tests/hemodynamic_shift/scripts/hemodynamic_shift.py \
+                --dataset {wildcards.dataset} \
+                --stimuli_type {wildcards.stimuli_type} \
                 --manifest {input.manifest:q} \
                 --brain_embeddings {input.brain_embeddings:q} \
                 --models {params.models} \

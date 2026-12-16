@@ -104,6 +104,10 @@ are the same as for the whole cortex.
 
 - A `_language` result holds only the language models and the datasets with language stimuli; a
   `_vision` result only the vision models and the datasets with vision stimuli.
+- `results/tsv_summaries/regional_alignment_summary.tsv` compares each region with the whole
+  cortex, for the models of the region's modality: median nearest-neighbour enrichment, significant
+  configurations and the share of configurations with higher regional enrichment (see
+  [`workflow_implementation.md`](workflow_implementation.md), `alignment_summaries/`).
 - The region is given only by the directory or table name: inside, the file names and the TSV
   columns are those of the whole cortex. A file copied elsewhere loses its region.
 - Model-model results have no region version (they do not involve the brain), and neither have the
@@ -173,3 +177,7 @@ auditory parcels. Wording only.
 ### 2026-12-10 16:05 — summary tables over the models
 
 The table of region outputs lists the region versions of the new `summary_*.tsv` tables.
+
+### 2026-12-16 18:15 — regional summary table
+
+The list of region outputs mentions the new `regional_alignment_summary.tsv`.

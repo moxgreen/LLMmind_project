@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-15, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
 import argparse
 from itertools import product
 
@@ -73,11 +73,12 @@ def brain_neighbours(isc, concepts, similarity_type, number_of_neighbours):
         }
     )
 
-def require_published(model_level, summary_path, brain_region):
+def require_published(model_level, summary_path, dataset, stimuli_type, brain_region):
     # shift 0 is the main pipeline's window, so it must reproduce the published alignment
     published = pd.read_csv(summary_path, sep = "\t")
     published = published[
-        (published["dataset"] == "nsd_data")
+        (published["dataset"] == dataset)
+        & (published["stimuli_type"] == stimuli_type)
         & (published["statistic"] == "observed_average_alignment_score")
     ].set_index(["similarity_type", "number_of_neighbours", "model"])["value"]
     shift_0 = model_level[
@@ -94,6 +95,11 @@ def require_published(model_level, summary_path, brain_region):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset",
+                        required = True)
+    parser.add_argument("--stimuli_type",
+                        required = True,
+                        help = "Stimulus type of the models, also the name of the brain region")
     parser.add_argument("--manifest",
                         required = True,
                         help = "Parcel manifest of the longer windows")
@@ -122,7 +128,7 @@ def main():
                         type = int,
                         nargs = "+",
                         required = True,
-                        help = "1-based Schaefer label IDs of the visual region")
+                        help = "1-based Schaefer label IDs of the region of the stimulus type")
     parser.add_argument("--n_rois",
                         type = int,
                         required = True)
@@ -167,7 +173,10 @@ def main():
 
         brains = {
             "whole_cortex": whole_cortex,
-            "vision": whole_cortex[:, np.asarray(sorted(args.region_parcels)) - 1],
+            args.stimuli_type: whole_cortex[
+                :,
+                np.asarray(sorted(args.region_parcels)) - 1,
+            ],
         }
 
         for (brain_region, isc), similarity_type in product(
@@ -199,8 +208,17 @@ def main():
     model_level = pd.DataFrame(rows)
 
     # check shift 0 against the published results
-    require_published(model_level, args.whole_cortex_summary, "whole_cortex")
-    require_published(model_level, args.region_summary, "vision")
+    for summary_path, brain_region in [
+        (args.whole_cortex_summary, "whole_cortex"),
+        (args.region_summary, args.stimuli_type),
+    ]:
+        require_published(
+            model_level,
+            summary_path,
+            args.dataset,
+            args.stimuli_type,
+            brain_region,
+        )
 
     # save one row per model with one column per shift, and the summary over the models
     keys = ["brain_region", "similarity_type", "number_of_neighbours"]

@@ -129,7 +129,8 @@ its whole dataset:
   `write_nature_stories_parcel_manifest`, `write_nature_stories_isc_manifest`,
   `write_nsd_parcel_manifest`, `write_nsd_isc_manifest`;
 - the summary tables: `aggregate_all_p_value_outputs`, `aggregate_all_llm_llm_p_value_outputs`,
-  `aggregate_all_spearman_alignment_scores`, `summarise_alignment_scores`.
+  `aggregate_all_spearman_alignment_scores`, `summarise_alignment_scores`,
+  `summarise_regional_alignment`.
 
 The `write_*_manifest` rules also have a `data` param listing the values their helpers read
 (for example `NARRATIVES_TASK_GROUPS`, built from the `narratives:` config section,
@@ -694,3 +695,8 @@ New subsection "Checking the documentation" in section 1: the Snakefile
 `workflow/documentation_checks/Snakefile`, which writes the dataset counts, regenerates the
 dataset-count and model tables of the study overview, and checks its parameter table and every
 relative link of the documentation.
+
+### 2026-12-16 18:15 — `summarise_regional_alignment`
+
+Section 2: the new rule `summarise_regional_alignment` added to the rules whose `code` parameter
+reruns them when their script changes.

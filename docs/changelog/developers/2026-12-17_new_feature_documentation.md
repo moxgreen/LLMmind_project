@@ -5,6 +5,7 @@
 - Untrained-models test: five seeds, visual and language regions, stimulus controls (new feature, documentation)
 - Same x-axis label spacing in every figure; legend on the right where it fits; 4-pt text at the data (new feature, documentation)
 - Results of the extended untrained-models test recorded (documentation)
+- Shorter label for the RSA null line, so that every story-dataset legend fits on the right (new feature, documentation)
 
 ---
 
@@ -148,3 +149,26 @@ excess in the whole cortex at *k* = 25 (seed 0: 48% and 52%).
   whole-cortex rows equal the first run; the run's log ends with 15 of 15 steps done, so the
   published check passed in every region. Every number in the new text was compared with the
   table.
+
+---
+
+## 15:30 — Shorter label for the RSA null line
+
+Kind: new feature, documentation
+
+`workflow/libraries/visualisation_utils.py`: `SPEARMAN_NULL_LABEL` is now "Null expectation (ρ = 0)"
+(was "Null expectation (no rank correlation)"). With the long label, `place_legend()` measured the
+Narratives and Nature Stories RSA figures wider than `TEXT_WIDTH` with the legend on the right, and
+put the legend below (about 105 × 86 mm). With the short one they are 145.5 × 71.0 and
+147.6 × 71.0 mm with the legend on the right. `docs/reference/statistics.md`, section 7: figure widths
+and the label, plus a Changes entry.
+
+### Context
+
+- Request: the developer asked for the largest pictures to fill the text width, and chose to shorten
+  the label when asked.
+- Files: `workflow/libraries/visualisation_utils.py`, `docs/reference/statistics.md`.
+- Verification: `--forcerun plot_spearman_alignment plot_similarity_comparison_spearman_lineplot`
+  on the frontend, 37 of 37 steps done; the PDF sizes were read from their MediaBox and one PNG was
+  inspected (legend on the right, new label). The four RSA pictures were copied into the paper
+  worktree.

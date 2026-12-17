@@ -438,7 +438,7 @@ NULL_LINE_STYLE = {"linestyle": "--", "linewidth": LINE_WIDTH, "color": NULL_COL
 
 HYPERGEOMETRIC_NULL_LABEL = "Null expectation (hypergeometric)"
 ENRICHMENT_NULL_LABEL = "Null expectation (enrichment = 1)"
-SPEARMAN_NULL_LABEL = "Null expectation (no rank correlation)"
+SPEARMAN_NULL_LABEL = "Null expectation (ρ = 0)"
 NULL_MEAN_LABEL = "Relabelling null mean"
 
 def add_null_line(ax, y, label):

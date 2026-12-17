@@ -5,6 +5,7 @@
 - The untrained-models test now repeats the random models, looks at the visual and language regions, and adds simple stimulus controls (new feature, documentation)
 - Figures: model names equally spaced in every figure, legend on the right where it fits (new feature, documentation)
 - Results of the untrained-models test (documentation)
+- RSA plots: shorter label for the dashed null line (new feature, documentation)
 
 ---
 
@@ -77,3 +78,15 @@ section 8. In short: models with random weights stay well below their trained ve
 random language models reproduce about 70% of the trained models' alignment in the whole cortex
 at *k* = 25 (seed 0 alone suggested about half); the random vision models stay close to chance.
 Caption length and simple image properties do not explain it.
+
+---
+
+## 15:30 — Shorter label for the RSA null line
+
+Kind: new feature, documentation
+
+The dashed line of the RSA plots is now labelled "Null expectation (ρ = 0)" instead of "Null
+expectation (no rank correlation)". The shorter label lets the legend of the Narratives and Nature
+Stories RSA plots sit on the right, like in the other plots, so these figures are less tall. To get
+the new plots, rerun the RSA plot rules with `--forcerun plot_spearman_alignment
+plot_similarity_comparison_spearman_lineplot`.

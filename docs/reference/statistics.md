@@ -264,8 +264,9 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
   are 3.6 mm apart (`X_TICK_SPACING`) and the axes are 31 mm high (`AXES_HEIGHT`). 3.6 mm is the
   spacing that fits the 38 Caption Scene models in the text width. The axes are therefore as wide
   as their labels need (`size_axes()`), the figure is cropped to its content when saved, and its
-  size follows from it: about 158 mm wide for Caption Scene, about 157 mm for the story
-  datasets with the legend on the right, about 125 mm for NSD. The model-size line plots are
+  size follows from it: about 158 mm wide for Caption Scene, 145 to 160 mm for the story
+  datasets with the legend on the right, 115 to 135 mm for NSD. The RSA plots label the null line
+  "Null expectation (ρ = 0)", short enough for their legend to stay on the right. The model-size line plots are
   190 × 110 mm and the ISC-profile figures of the Shapes test 190 mm wide. Three kinds of figure
   are meant for the screen, not for print, and keep a size that grows with their content: the alignment and p-value heatmaps (one cell per pair of up
   to 39 models and the brain) and the Shapes similarity heatmaps (25 panels). Each figure is
@@ -1245,3 +1246,11 @@ seeds in the whole cortex and the visual region, with the language region, the o
 types and the stimulus controls summarised. Over five seeds the random language models keep
 about 70% of the trained excess in the whole cortex at *k* = 25, more than the "about half" of
 seed 0.
+
+### 2026-12-17 15:30 — Shorter label for the RSA null line
+
+The dashed line of the RSA plots was labelled "Null expectation (no rank correlation)"; that label
+made the Narratives and Nature Stories RSA figures wider than the 160-mm text width with the legend
+on the right, so their legend went below the axes. It is now "Null expectation (ρ = 0)"
+(`SPEARMAN_NULL_LABEL` in `libraries/visualisation_utils.py`), and the legend of every story-dataset
+plot is on the right. Only the plot rules were rerun.

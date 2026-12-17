@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
 import argparse
 
 from matplotlib.colors import to_rgb
@@ -14,11 +14,12 @@ from libraries.manage_model_metadata import (
 )
 from libraries.visualisation_utils import (
     CONCEPT_LEVEL,
-    FULL_WIDTH,
     MM_PER_INCH,
     SEQUENTIAL_COLOURMAP,
+    add_legend,
     plot_title,
     save_figure,
+    size_axes,
 )
 
 DATASET = "narratives"
@@ -51,9 +52,9 @@ OTHER_TASK_LABEL = "Other Narratives task"
 
 # the heatmaps: panels per row, and the colour of the diagonal (a task with itself)
 HEATMAP_COLUMNS = 5
-# columns of the legend of the line plot, which has one entry per model
-LEGEND_COLUMNS = 6
 DIAGONAL_COLOUR = "lightgrey"
+# height of the figure title above the axes of the line plot, over the panel titles
+SUPTITLE_OFFSET = 6/MM_PER_INCH
 
 def shade(colour, position):
     # position 0 gives the lightest shade, 1 the darkest
@@ -150,13 +151,8 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
         .div(len(other_tasks) - 1)
         .unstack("task")[other_tasks]
     )
-    fig, axes = plt.subplots(
-        1,
-        len(shapes_tasks),
-        figsize = (FULL_WIDTH, 100/MM_PER_INCH),
-        sharey = True,
-        layout = "constrained",
-    )
+    fig, axes = plt.subplots(1, len(shapes_tasks), sharey = True)
+    size_axes(fig, axes, len(other_tasks))
 
     for ax, shapes_task in zip(axes, shapes_tasks):
         rank = table.xs(shapes_task, level = "task")[other_tasks]
@@ -200,14 +196,13 @@ def plot_lines(ranks, models, shapes_tasks, tasks, similarity_type, path):
         ax.set_title(shapes_task)
 
     axes[0].set_ylabel(RANK_LABEL)
-    # one entry per model: the legend goes below the panels, in LEGEND_COLUMNS columns
-    fig.legend(
-        *axes[-1].get_legend_handles_labels(),
-        loc = "outside lower center",
-        ncols = LEGEND_COLUMNS,
-        frameon = False,
+    # one entry per model, placed by save_figure()
+    add_legend(axes[-1])
+    fig.suptitle(
+        plot_title(CONCEPT_LEVEL, QUANTITY, DATASET, similarity_type),
+        y = axes[0].get_position().y1 + SUPTITLE_OFFSET/fig.get_figheight(),
+        va = "bottom",
     )
-    fig.suptitle(plot_title(CONCEPT_LEVEL, QUANTITY, DATASET, similarity_type))
 
     # save the plot as png and pdf files
     save_figure(fig, path)

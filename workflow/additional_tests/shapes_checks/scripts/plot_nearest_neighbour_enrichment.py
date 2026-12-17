@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
 import argparse
 
 import numpy as np
@@ -8,6 +8,7 @@ import pandas as pd
 from libraries.manage_model_metadata import parse_model_parameters, sort_models
 from libraries.visualisation_utils import (
     ALIGNMENT_ENRICHMENT_LABEL,
+    ANNOTATION_FONT_SIZE,
     BRAIN_MODEL_ALIGNMENT_ENRICHMENT,
     ENRICHMENT_NULL_LABEL,
     MODEL_LEVEL,
@@ -106,6 +107,7 @@ def main():
             ha = "center",
             va = "bottom",
             color = CHANGE_COLOUR,
+            fontsize = ANNOTATION_FONT_SIZE,
         )
 
     # y-limits fitted to the data, with room on top for the change labels

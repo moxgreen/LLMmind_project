@@ -254,22 +254,32 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
 
 - **Printed size.** Every figure is drawn at the size it is printed, so its text prints at the
   size set in the code: the widths are the journal's artwork widths (Elsevier: 90 mm single
-  column, 140 mm one and a half columns, 190 mm full width), every text is 7 pt, the journal's
-  minimum, and line widths and marker sizes are set for that size. The style is set once, as
-  matplotlib `rcParams`, when a plotting script imports `visualisation_utils.py`. The plots with
-  one point or box per model are 190 × 85 mm (`MODEL_FIGURE_SIZE`), whatever the number of
-  models; the model-size line plots are 190 × 110 mm, and the Shapes figures of the additional
-  tests 190 mm wide. Three kinds of figure are meant for the screen, not for print, and keep a
-  size that grows with their content: the alignment and p-value heatmaps (one cell per pair of up
+  column, 140 mm one and a half columns, 190 mm full width) and the manuscript's text width
+  (160 mm, A4 with 2.5-cm margins). Every text is 7 pt, except the text drawn at the data (the
+  significance asterisks and the change labels of the Shapes enrichment plot), which is 4 pt;
+  line widths and marker sizes are set for that size. The style is set once, as matplotlib
+  `rcParams`, when a plotting script imports `visualisation_utils.py`.
+- **Same spacing on every model or task axis.** In every plot whose x-axis lists models or tasks
+  (the plots with one point or box per model, and the two Shapes line plots), neighbouring labels
+  are 3.6 mm apart (`X_TICK_SPACING`) and the axes are 31 mm high (`AXES_HEIGHT`). 3.6 mm is the
+  spacing that fits the 38 Caption Scene models in the text width. The axes are therefore as wide
+  as their labels need (`size_axes()`), the figure is cropped to its content when saved, and its
+  size follows from it: about 158 mm wide for Caption Scene, about 157 mm for the story
+  datasets with the legend on the right, about 125 mm for NSD. The model-size line plots are
+  190 × 110 mm and the ISC-profile figures of the Shapes test 190 mm wide. Three kinds of figure
+  are meant for the screen, not for print, and keep a size that grows with their content: the alignment and p-value heatmaps (one cell per pair of up
   to 39 models and the brain) and the Shapes similarity heatmaps (25 panels). Each figure is
   saved twice, as a 300-dpi PNG and, with the same name, as a vector PDF (fonts embedded as text),
-  the format the journal asks for; neither is cropped, so both keep the printed size.
+  the format the journal asks for.
 - **Titles and labels.** Titles read `<level> <quantity>` (for example "Model-level brain-model
   alignment enrichment"), with `dataset: …, similarity: …, neighbours: …` on the second line.
   Y-axis labels read `<quantity>`, with `± <error>` on a second line when the plot has error
   bars, so that they fit the height of the printed figure.
-- **Legend.** Below the plot, outside the axes, in two columns, so it never hides data. The
-  heatmaps are the exception: their only legend (the stimulus-type colours) sits in the figure's
+- **Legend.** Outside the axes, so it never hides data: on the right, in one column, when the
+  figure then still fits the text width, otherwise below the axes, in as many columns as fit
+  their width (`place_legend()`, called by `save_figure()` once the axes are final). In practice
+  it is on the right for the story datasets and NSD, and below for Caption Scene (38 models) and
+  the two Shapes line plots. The heatmaps are the exception: their only legend (the stimulus-type colours) sits in the figure's
   bottom-left corner. Concept names are never listed.
 - **Model order.** The same in every plot: model family (alphabetical), then number of parameters
   (`parameters_millions` in `config/config.yaml`), then model name, then stimulus type
@@ -277,7 +287,7 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
   does not matter. In the heatmaps the brain comes after all models. Every non-heatmap plot draws
   dashed vertical lines between model families, with the family names above the axes on two
   alternating rows, so the names of neighbouring small families do not overlap. Model names are
-  vertical, so that 38 of them fit side by side at full width.
+  vertical, so that 38 of them fit side by side in the text width.
 - **Colours.** Model names show the model only (`clip_b`, not `clip_b-vision`), coloured by
   stimulus type: dark orange (`#A84800`) for language, dark green (`#007A5A`) for vision, black
   for the brain (`STIMULI_TYPE_COLOURS`), on both axes of the heatmaps. In the model-level line
@@ -1187,3 +1197,12 @@ Section 8, "Models with random weights": the test now has five seeds per model, 
 language regions, and five stimulus controls (caption lengths, low-resolution pixels, luminance,
 colour histogram), with the neighbour rule for single-number features and the q-value families
 described. The first run's table stays, since the extended run reproduces it.
+
+### 2026-12-17 12:30 — same x-axis spacing in every figure; legend on the right where it fits
+
+Layout: every plot with models or tasks on the x-axis now has the same label spacing (3.6 mm)
+and axes height (31 mm), instead of a fixed 190 × 85 mm figure whatever the number of models,
+which put the labels 4.6 mm apart on Caption Scene and 7.4 mm on the story datasets; figures are
+cropped to their content. The legend moves to the right of the axes when the figure still fits
+the 160-mm text width, and stays below otherwise. Text at the data is 4 pt. The earlier text
+called 7 pt the journal's minimum; its guide for authors gives no minimum.

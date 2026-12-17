@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - Untrained-models test: five seeds, visual and language regions, stimulus controls (new feature, documentation)
+- Same x-axis label spacing in every figure; legend on the right where it fits; 4-pt text at the data (new feature, documentation)
 
 ---
 
@@ -68,3 +69,59 @@ properties tested like a model. No result of the main pipeline changes.
   72 whole-cortex rows of the trained and seed-0 models are identical, in every column, to the
   previous `model_level_untrained_models.tsv`. The full run (seeds 1–4 need the GPU) is still to be
   done on node5.
+
+---
+
+## 12:30 — Same x-axis label spacing in every figure; legend on the right where it fits
+
+Kind: new feature, documentation
+
+Every figure with one x-axis label per model was 190 × 85 mm whatever the number of models, so
+the labels were 4.6 mm apart on Caption Scene (38 models) and 7.4 mm on the story datasets (24),
+and the legend below the axes took height. Requested by the developer: one spacing for every
+figure, the one that fits Caption Scene in the manuscript's text width.
+
+- `workflow/libraries/visualisation_utils.py`:
+  - new constants `TEXT_WIDTH` (160 mm), `ANNOTATION_FONT_SIZE` (4 pt), `X_TICK_SPACING` (3.6 mm),
+    `AXES_HEIGHT` (31 mm), `X_LIMIT_PADDING` (0.5 label spacings, was −0.6 / +0.4),
+    `PANEL_GAP` (6 mm), `FIGURE_MARGIN` (80 mm), `FIGURE_PAD` (1 mm), `LEGEND_GAP` (2 mm);
+    `MODEL_FIGURE_SIZE` and `LEGEND_COLUMNS` removed;
+  - `create_model_figure()` returns `plt.subplots()` without a layout engine; new `size_axes(fig,
+    axes, number_of_ticks)` sets the figure size and places the panels side by side, each
+    (number_of_ticks − 1 + 2 × padding) × spacing wide and `AXES_HEIGHT` high, and sets the
+    x-limits; `style_model_axes()` calls it with the number of models;
+  - `add_legend()` only creates the figure legend; new `place_legend(fig)`, called by
+    `save_figure()` for figures without a layout engine, anchors it to the right of the union of
+    the axes' tight boxes and, if the figure's tight box is then wider than `TEXT_WIDTH`, recreates
+    it below the axes with the largest number of columns whose width fits the axes;
+  - `save_figure()` crops figures without a layout engine (`bbox_inches = "tight"`,
+    `pad_inches = FIGURE_PAD`); figures with constrained layout (heatmaps, model-size plots, ISC
+    profiles) are saved as before;
+  - significance asterisks at `ANNOTATION_FONT_SIZE`, `SIGNIFICANCE_ROW_OFFSET_POINTS` =
+    `ANNOTATION_FONT_SIZE`, tick-label pad `5 + 2 × offset` (13 pt, was 19).
+- `workflow/additional_tests/shapes_checks/scripts/plot_shapes_similarity.py`: the line plot uses
+  `plt.subplots(1, 2, sharey = True)` and `size_axes()` with the 16 other tasks, `add_legend()`
+  instead of its own `fig.legend()` (`LEGEND_COLUMNS = 6` removed), and the title placed
+  `SUPTITLE_OFFSET` (6 mm) above the axes; `FULL_WIDTH` no longer imported.
+- `workflow/additional_tests/shapes_checks/scripts/plot_nearest_neighbour_enrichment.py`: change
+  labels at `ANNOTATION_FONT_SIZE`.
+- `docs/reference/statistics.md`, section 7: printed size, spacing and legend rules. It also
+  corrects the claim that 7 pt is the journal's minimum: its guide for authors gives none.
+- The plot rules have no `code_version` parameter: rerun them with `--forcerun` (user changelog).
+
+### Context
+
+- Request: the developer asked for the legend on the right of the plots, smaller numbers inside
+  the plots (4 pt, not rotated) and one x-axis label spacing for every figure, taken from
+  Caption Scene at the text width; approach recorded and approved in S10 of the project TODO list.
+- Files: `workflow/libraries/visualisation_utils.py`,
+  `workflow/additional_tests/shapes_checks/scripts/plot_shapes_similarity.py`,
+  `workflow/additional_tests/shapes_checks/scripts/plot_nearest_neighbour_enrichment.py`,
+  `docs/reference/statistics.md`, `docs/AI_USAGE.md`.
+- Verification: test figures drawn into a scratch folder from the real inputs with the rules'
+  commands. At 3.7 mm the Caption Scene RSA plot was 161.1 mm wide (wider y tick labels), so the
+  spacing is 3.6 mm: Caption Scene RSA 157.5 mm (legend below, 4 columns); at 3.7 mm Narratives
+  enrichment 159.6 mm and NSD 126.1 mm, both with the legend on the right; Shapes enrichment
+  105.0 mm and percentile-rank plot 137.2 mm, legends below; the Shapes heatmap keeps its size.
+  Checked by eye: no overlap of model names or family names; at 4 pt neighbouring change labels
+  of equal height in the Shapes enrichment plot touch.

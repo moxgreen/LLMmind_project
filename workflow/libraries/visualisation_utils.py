@@ -1,25 +1,29 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-16, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
 import colorsys
 import hashlib
 from pathlib import Path
 
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-from matplotlib.transforms import ScaledTranslation
+from matplotlib.transforms import Bbox, ScaledTranslation
 import matplotlib.pyplot as plt
 import numpy as np
 
 from libraries.manage_model_metadata import model_family
 
 # printed size of the figures: the artwork widths of the journal (Elsevier: single column
-# 90 mm, one and a half columns 140 mm, full width 190 mm) and its smallest font size.
-# Every figure is drawn at the size it is printed, so its text prints at FONT_SIZE
+# 90 mm, one and a half columns 140 mm, full width 190 mm), the text width of the manuscript
+# (A4 with 2.5-cm margins) and the font sizes. Every figure is drawn at the size it is
+# printed, so its text prints at FONT_SIZE, and the text drawn at the data (significance
+# asterisks, value labels) at ANNOTATION_FONT_SIZE
 MM_PER_INCH = 25.4
 SINGLE_COLUMN_WIDTH = 90/MM_PER_INCH
 ONE_AND_A_HALF_COLUMN_WIDTH = 140/MM_PER_INCH
 FULL_WIDTH = 190/MM_PER_INCH
+TEXT_WIDTH = 160/MM_PER_INCH
 FONT_SIZE = 7
+ANNOTATION_FONT_SIZE = 4
 LINE_WIDTH = 0.8
 MARKER_SIZE = 3.5
 
@@ -84,10 +88,10 @@ SEQUENTIAL_COLOURMAP = "viridis"
 # red: red and black look alike under protanopia. The two rows also differ in position
 P_VALUE_SIGNIFICANCE_COLOUR = "black"
 Q_VALUE_SIGNIFICANCE_COLOUR = "#0072B2"
-SIGNIFICANCE_ROW_OFFSET_POINTS = FONT_SIZE
+SIGNIFICANCE_ROW_OFFSET_POINTS = ANNOTATION_FONT_SIZE
 
 # extra distance between the x-axis and the model names, leaving room for the two asterisk rows
-SIGNIFICANCE_TICK_LABEL_PAD_POINTS = 19
+SIGNIFICANCE_TICK_LABEL_PAD_POINTS = 5 + 2*SIGNIFICANCE_ROW_OFFSET_POINTS
 
 def annotate_significance(ax, x_positions, p_values, q_values):
     """
@@ -119,6 +123,7 @@ def annotate_significance(ax, x_positions, p_values, q_values):
                     ha = "center", 
                     va = "top", 
                     color = colour, 
+                    fontsize = ANNOTATION_FONT_SIZE, 
                     annotation_clip = False
                 )
 
@@ -241,22 +246,58 @@ def data_fitted_ylim(values, minimum = -np.inf,):
 
     return bottom, top + padding
 
-LEGEND_COLUMNS = 2
+# distance between the axes and the legend
+LEGEND_GAP = 2/MM_PER_INCH
 
 def add_legend(ax, handles = None,):
     # the plot's own labelled artists come first; extra handles (e.g. significance) go after them.
-    # The legend sits below the axes, outside the data, in LEGEND_COLUMNS columns; concepts are
-    # only colour-coded, never listed
+    # The legend is placed outside the data by save_figure(); concepts are only colour-coded,
+    # never listed
     own_handles, _ = ax.get_legend_handles_labels()
     handles = own_handles + list(handles or [])
 
     if handles:
-        ax.figure.legend(
+        ax.figure.legend(handles = handles, loc = "upper left", frameon = False)
+
+def place_legend(fig):
+    # the legend in one column to the right of the axes, if the figure then fits the text
+    # width; otherwise below them, in as many columns as fit the width of the axes
+    renderer = fig.canvas.get_renderer()
+    to_figure = fig.transFigure.inverted()
+    axes_box = Bbox.union(
+        [ax.get_tightbbox(renderer) for ax in fig.axes]
+    ).transformed(to_figure)
+    axes_top = max(ax.get_position().y1 for ax in fig.axes)
+    gap = LEGEND_GAP/fig.get_figwidth()
+    legend = fig.legends[0]
+    legend.set_bbox_to_anchor(
+        (axes_box.x1 + gap, axes_top),
+        transform = fig.transFigure,
+    )
+
+    # the tight bounding box of a figure is in inches
+    if fig.get_tightbbox(renderer).width <= TEXT_WIDTH:
+        return
+
+    handles = legend.legend_handles
+    labels = [text.get_text() for text in legend.texts]
+    legend.remove()
+    axes_width = axes_box.width*fig.get_figwidth()*fig.dpi
+
+    for columns in range(len(handles), 0, -1):
+        legend = fig.legend(
             handles = handles, 
-            loc = "outside lower center", 
-            ncols = LEGEND_COLUMNS, 
+            labels = labels, 
+            loc = "upper center", 
+            bbox_to_anchor = ((axes_box.x0 + axes_box.x1)/2, axes_box.y0 - gap), 
+            ncols = columns, 
             frameon = False, 
         )
+
+        if columns == 1 or legend.get_window_extent(renderer).width <= axes_width:
+            return
+
+        legend.remove()
 
 def contrasting_text_color(image, value):
     rgba = image.cmap(image.norm(value))
@@ -459,17 +500,38 @@ def set_alignment_score_y_axis(ax):
     ax.set_ylim(0, 1)
     ax.set_yticks(np.linspace(0, 1, 6))
 
-# vertical model names, which do not overlap even with 38 models at full width
+# vertical model names, which do not overlap even with 38 models in the text width
 MODEL_TICK_ROTATION = 90
 
-# the figures with one point per model, at their printed size: full width, since up to 38
-# model names must fit side by side
-MODEL_FIGURE_SIZE = (FULL_WIDTH, 85/MM_PER_INCH)
+# the figures with one x-axis label per model or task: the labels X_TICK_SPACING apart in
+# every figure, the spacing that fits the 38 Caption Scene models in the text width, and the
+# axes AXES_HEIGHT high. X_LIMIT_PADDING is the room left of the first label and right of the
+# last, in label spacings; PANEL_GAP separates side-by-side panels. The figure is drawn with
+# FIGURE_MARGIN around the axes and cropped to its content, FIGURE_PAD around it, when saved
+X_TICK_SPACING = 3.6/MM_PER_INCH
+AXES_HEIGHT = 31/MM_PER_INCH
+X_LIMIT_PADDING = 0.5
+PANEL_GAP = 6/MM_PER_INCH
+FIGURE_MARGIN = 80/MM_PER_INCH
+FIGURE_PAD = 1/MM_PER_INCH
 
 def create_model_figure():
-    # constrained layout keeps the rotated model names, the family names and the title
-    # inside the fixed figure size
-    return plt.subplots(figsize = MODEL_FIGURE_SIZE, layout = "constrained")
+    # no layout engine: size_axes() gives the axes their size and save_figure() crops
+    return plt.subplots()
+
+def size_axes(fig, axes, number_of_ticks):
+    # panels side by side, each number_of_ticks label spacings wide and AXES_HEIGHT high
+    panel_width = (number_of_ticks - 1 + 2*X_LIMIT_PADDING)*X_TICK_SPACING
+    width = 2*FIGURE_MARGIN + len(axes)*panel_width + (len(axes) - 1)*PANEL_GAP
+    height = 2*FIGURE_MARGIN + AXES_HEIGHT
+    fig.set_size_inches(width, height)
+
+    for panel, ax in enumerate(axes):
+        left = FIGURE_MARGIN + panel*(panel_width + PANEL_GAP)
+        ax.set_position(
+            [left/width, FIGURE_MARGIN/height, panel_width/width, AXES_HEIGHT/height]
+        )
+        ax.set_xlim(-X_LIMIT_PADDING, number_of_ticks - 1 + X_LIMIT_PADDING)
 
 def style_model_axes(
     ax, 
@@ -484,9 +546,9 @@ def style_model_axes(
     # everything model figures share; call after boxplot(), which resets the ticks
     positions = np.arange(len(models))
 
+    size_axes(ax.figure, [ax], len(models))
     ax.set_xticks(positions)
     ax.set_xticklabels(models, rotation = MODEL_TICK_ROTATION)
-    ax.set_xlim(-0.6, len(models) - 0.4)
     ax.grid(axis = "y", alpha = 0.25)
     colour_tick_labels_by_stimuli_type(ax, stimuli_types)
     add_model_family_annotations(ax, models)
@@ -543,10 +605,19 @@ def add_model_family_annotations(ax, models,):
         row = 1 - row
 
 def save_figure(fig, output_path):
-    # the PNG at its printed size, and next to it the same figure as vector PDF for print;
-    # no tight bounding box, which would change the printed size
-    fig.savefig(output_path, dpi = FIGURE_DPI)
-    fig.savefig(Path(output_path).with_suffix(".pdf"))
+    # the PNG at its printed size, and next to it the same figure as vector PDF for print. A
+    # figure sized by size_axes() has no layout engine: its legend is placed now that its axes
+    # are final, and it is cropped to its content; the others keep their size
+    options = {}
+
+    if fig.get_layout_engine() is None:
+        if fig.legends:
+            place_legend(fig)
+
+        options = {"bbox_inches": "tight", "pad_inches": FIGURE_PAD}
+
+    fig.savefig(output_path, dpi = FIGURE_DPI, **options)
+    fig.savefig(Path(output_path).with_suffix(".pdf"), **options)
     plt.close(fig)
 
 def plot_pairwise_heatmap(

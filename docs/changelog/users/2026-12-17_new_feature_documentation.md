@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - The untrained-models test now repeats the random models, looks at the visual and language regions, and adds simple stimulus controls (new feature, documentation)
+- Figures: model names equally spaced in every figure, legend on the right where it fits (new feature, documentation)
 
 ---
 
@@ -31,3 +32,35 @@ The earlier embeddings with seed 0 are reused. The test step takes about 40 minu
 are in `results/tests/untrained_models/model_level_untrained_models.tsv`, now with a `region`
 column and one row per stimulus control. The settings are in `config/untrained_models.yaml`; see
 `docs/guides/additional_tests.md`, section 9.
+
+---
+
+## 12:30 — Figures: model names equally spaced in every figure, legend on the right where it fits
+
+Kind: new feature, documentation
+
+- **Same spacing everywhere.** In every figure with models (or Narratives tasks) along the x-axis,
+  the names are now 3.6 mm apart, so a figure is as wide as its number of models needs: Caption
+  Scene, with 38 models, just fits the manuscript's text width (160 mm); the story datasets and
+  NSD are narrower. Before, every figure was 190 mm wide, so the spacing differed from figure to
+  figure.
+- **Legend.** On the right of the plot when the figure still fits the text width (story datasets,
+  NSD), below it otherwise (Caption Scene, the two Shapes line plots).
+- **Smaller text at the data.** The significance asterisks and the change labels of the Shapes
+  plot are 4 pt; all other text stays 7 pt.
+
+To get the new figures, redraw them on node5 (the plot rules do not rerun by themselves):
+
+```bash
+snakemake --use-conda --cores 4 --rerun-triggers mtime params input code \
+    --forcerun plot_alignment_heatmap plot_empirical_p_value_heatmap \
+    plot_concept_alignment_boxplot plot_concept_alignment_enrichment_boxplot \
+    plot_brain_model_alignment_lineplot plot_brain_model_alignment_enrichment_lineplot \
+    plot_spearman_alignment plot_similarity_comparison_alignment_lineplot \
+    plot_similarity_comparison_enrichment_lineplot plot_similarity_comparison_spearman_lineplot \
+    plot_alignment_enrichment_model_size
+snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores 4 \
+    --forcerun plot_shapes_similarity plot_nearest_neighbour_enrichment
+```
+
+The layout is described in `docs/reference/statistics.md`, section 7.

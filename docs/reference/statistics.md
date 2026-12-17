@@ -694,31 +694,62 @@ q-values: a trained model in the whole cortex keeps its published q-value; every
 BH across the rows of one kind (the four trained models, the four random models of one seed, or
 the five controls) in one region, similarity type and *k*.
 
-The table below is the first run (seed 0, whole cortex); the extended run reproduces it exactly.
-Spearman similarity, enrichment (p; q), trained and random weights:
+Results (`results/tests/untrained_models/model_level_untrained_models.tsv`, run on 2026-12-17;
+seed 0 reproduces the first run of 2026-12-14 exactly). Spearman similarity; for the random models
+the mean enrichment over the five seeds [lowest–highest], the number of seeds with q < 0.05, and
+the share of the trained model's excess over chance that the random model keeps,
+(random − 1)/(trained − 1), mean [lowest–highest]:
 
-| Model | *k* = 5 trained | *k* = 5 random | *k* = 25 trained | *k* = 25 random | *k* = 125 trained | *k* = 125 random |
-|---|---|---|---|---|---|---|
-| BLOOMZ-3B | 1.357 (0.068) | 1.355 (0.069; 0.19) | 1.188 (0.0002) | 1.097 (0.024; 0.078) | 1.080 (0.0001) | 1.037 (0.004; 0.007) |
-| Gemma 2 2B | 1.282 (0.11) | 1.315 (0.094; 0.19) | 1.183 (0.0001) | 1.088 (0.039; 0.078) | 1.088 (0.0001) | 1.042 (0.003; 0.007) |
-| DINOv2 ViT-S/14 | 1.043 (0.44) | 1.035 (0.45; 0.60) | 1.239 (0.0001) | 1.030 (0.26; 0.34) | 1.067 (0.0001) | 1.025 (0.007; 0.007) |
-| ViT-S/16 ImageNet-21K | 1.282 (0.11) | 0.959 (0.60; 0.60) | 1.213 (0.0001) | 1.006 (0.45; 0.45) | 1.047 (0.0001) | 1.027 (0.006; 0.007) |
+| Region, *k* | Model | Trained (p) | Random, 5 seeds | q < 0.05 | Excess kept |
+|---|---|---|---|---|---|
+| Whole cortex, 25 | BLOOMZ-3B | 1.188 (0.0002) | 1.140 [1.097–1.173] | 4 of 5 | 74% [52–92%] |
+| | Gemma 2 2B | 1.183 (0.0001) | 1.124 [1.088–1.160] | 4 of 5 | 68% [48–87%] |
+| | DINOv2 ViT-S/14 | 1.239 (0.0001) | 1.054 [1.020–1.105] | 1 of 5 | 22% [8–44%] |
+| | ViT-S/16 ImageNet-21K | 1.213 (0.0001) | 1.018 [1.002–1.045] | 0 of 5 | 8% [1–21%] |
+| Whole cortex, 125 | BLOOMZ-3B | 1.080 (0.0001) | 1.033 [1.021–1.044] | 4 of 5 | 42% [26–55%] |
+| | Gemma 2 2B | 1.088 (0.0001) | 1.039 [1.036–1.042] | 5 of 5 | 45% [41–47%] |
+| | DINOv2 ViT-S/14 | 1.067 (0.0001) | 1.024 [1.017–1.029] | 5 of 5 | 35% [25–43%] |
+| | ViT-S/16 ImageNet-21K | 1.047 (0.0001) | 1.028 [1.023–1.034] | 5 of 5 | 60% [48–72%] |
+| Visual region, 25 | BLOOMZ-3B | 1.560 (0.0001) | 1.212 [1.183–1.237] | 5 of 5 | 38% [33–42%] |
+| | Gemma 2 2B | 1.418 (0.0001) | 1.155 [1.117–1.193] | 5 of 5 | 37% [28–46%] |
+| | DINOv2 ViT-S/14 | 1.449 (0.0001) | 1.051 [1.018–1.076] | 0 of 5 | 11% [4–17%] |
+| | ViT-S/16 ImageNet-21K | 1.451 (0.0001) | 1.081 [1.064–1.101] | 2 of 5 | 18% [14–22%] |
+| Visual region, 125 | BLOOMZ-3B | 1.222 (0.0001) | 1.079 [1.075–1.084] | 5 of 5 | 36% [34–38%] |
+| | Gemma 2 2B | 1.205 (0.0001) | 1.068 [1.063–1.075] | 5 of 5 | 33% [31–37%] |
+| | DINOv2 ViT-S/14 | 1.160 (0.0001) | 1.044 [1.036–1.053] | 5 of 5 | 27% [23–33%] |
+| | ViT-S/16 ImageNet-21K | 1.136 (0.0001) | 1.052 [1.049–1.057] | 5 of 5 | 38% [36–42%] |
 
-- At *k* = 25 the random vision models are at chance under every similarity type (enrichment
-  1.006–1.043, no p < 0.05): their alignment needs training.
-- The random language models keep about half of the trained models' excess over chance at
-  *k* = 25 (Spearman 52% and 48%; cosine 54% and 58%, q = 0.035; Pearson 33% and 44%, not
-  significant after correction) and are not significant after correction under Spearman
-  similarity.
-- At *k* = 125 every random model is above chance under Pearson and Spearman similarity
-  (q ≤ 0.02), with 36–57% of the trained excess; under cosine similarity only Gemma 2 2B reaches
-  p < 0.05 (q = 0.052).
+- **Seeds.** The random level varies between seeds, most for the language models at *k* = 25
+  (excess kept 48–92%). Seed 0, the first run, was among the lowest: the language models keep
+  about 70% of the trained excess in the whole cortex at *k* = 25, not about half.
+- **Vision models.** In the whole cortex at *k* = 25 the random vision models are close to chance
+  (8% and 22% of the trained excess; one seed of DINOv2 has q < 0.05): their alignment needs
+  training. In the visual region they keep 11% and 18%.
+- **Language models.** In the whole cortex at *k* = 25 the random language models keep 68–74% of
+  the trained excess, significant after correction in 4 of 5 seeds. In the visual region they keep
+  less, 37–38%: there the trained language models are far above their random versions (1.56 and
+  1.42 against 1.21 and 1.16).
+- **Language region.** Trained and random models alike are near chance (Spearman enrichment
+  0.93–1.10 at *k* = 25 and 125; the only trained model with p < 0.05 is DINOv2 at *k* = 125,
+  1.021, p = 0.014); the share of the excess is not meaningful there.
+- ***k* = 125.** Every random model is above chance in the whole cortex and in the visual region
+  in at least 4 of 5 seeds, with 27–60% of the trained excess.
+- **Cosine and Pearson similarity** give the same picture: in the whole cortex at *k* = 25 the
+  random language models keep 50–71% on average, the random vision models 6–22%.
+- **Stimulus controls.** At *k* = 25 no control is significant after correction in the whole cortex
+  or the visual region under any similarity type, except the low-resolution pixels in the visual
+  region under Pearson similarity (1.125); the colour histogram is significant in the language
+  region under Spearman similarity (1.122), where the trained models are at chance. At *k* = 125
+  every control is weakly above chance in the visual region (1.019–1.045, q < 0.05 under at least
+  two similarity types each), and none in the whole cortex except the colour histogram under
+  Pearson similarity (1.045). Caption length and simple image properties therefore do not
+  reproduce the whole-cortex alignment at *k* = 25, which the random language models largely do.
 - At *k* = 5 no test is informative: the trained models themselves are mostly not significant.
 
-The trained models therefore align better than their random versions at every *k* ≥ 25, but part
-of the alignment, about half for the language models, does not need training. The results of
-the other seeds, of the two regions and of the stimulus controls are added here once the extended
-run is complete.
+The trained models align better than their random versions in every seed at *k* ≥ 25 in the
+whole cortex and the visual region. Most of the language models' whole-cortex alignment at
+*k* = 25 is reproduced without training; caption length does not explain it, and what a random
+language model keeps, which tokens a caption contains, is the likely source (not tested).
 
 ### Dependence between the models of a family
 
@@ -1206,3 +1237,11 @@ which put the labels 4.6 mm apart on Caption Scene and 7.4 mm on the story datas
 cropped to their content. The legend moves to the right of the axes when the figure still fits
 the 160-mm text width, and stays below otherwise. Text at the data is 4 pt. The earlier text
 called 7 pt the journal's minimum; its guide for authors gives no minimum.
+
+### 2026-12-17 15:30 — models with random weights: results of the extended run
+
+Section 8, "Models with random weights": the seed-0 table is replaced by the results of the five
+seeds in the whole cortex and the visual region, with the language region, the other similarity
+types and the stimulus controls summarised. Over five seeds the random language models keep
+about 70% of the trained excess in the whole cortex at *k* = 25, more than the "about half" of
+seed 0.

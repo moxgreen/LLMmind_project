@@ -4,6 +4,7 @@
 
 - The untrained-models test now repeats the random models, looks at the visual and language regions, and adds simple stimulus controls (new feature, documentation)
 - Figures: model names equally spaced in every figure, legend on the right where it fits (new feature, documentation)
+- Results of the untrained-models test (documentation)
 
 ---
 
@@ -64,3 +65,15 @@ snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cor
 ```
 
 The layout is described in `docs/reference/statistics.md`, section 7.
+
+---
+
+## 15:30 — Results of the untrained-models test
+
+Kind: documentation
+
+The results of the extended untrained-models test are in `docs/reference/statistics.md`,
+section 8. In short: models with random weights stay well below their trained versions, but the
+random language models reproduce about 70% of the trained models' alignment in the whole cortex
+at *k* = 25 (seed 0 alone suggested about half); the random vision models stay close to chance.
+Caption length and simple image properties do not explain it.

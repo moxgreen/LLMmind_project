@@ -4,6 +4,7 @@
 
 - Untrained-models test: five seeds, visual and language regions, stimulus controls (new feature, documentation)
 - Same x-axis label spacing in every figure; legend on the right where it fits; 4-pt text at the data (new feature, documentation)
+- Results of the extended untrained-models test recorded (documentation)
 
 ---
 
@@ -125,3 +126,25 @@ figure, the one that fits Caption Scene in the manuscript's text width.
   105.0 mm and percentile-rank plot 137.2 mm, legends below; the Shapes heatmap keeps its size.
   Checked by eye: no overlap of model names or family names; at 4 pt neighbouring change labels
   of equal height in the Shapes enrichment plot touch.
+
+---
+
+## 15:30 — Results of the extended untrained-models test recorded
+
+Kind: documentation
+
+`docs/reference/statistics.md`, section 8, "Models with random weights": the seed-0 table is
+replaced by the five-seed results (whole cortex and visual region, *k* = 25 and 125, Spearman),
+with bullets on seed variability, the language region, cosine and Pearson similarity, and the
+stimulus controls. Over five seeds the random language models keep 68% and 74% of the trained
+excess in the whole cortex at *k* = 25 (seed 0: 48% and 52%).
+
+### Context
+
+- Request: the developer asked to check the outputs of the run on node5.
+- Files: `docs/reference/statistics.md`.
+- Verification: `model_level_untrained_models.tsv` has 783 rows (3 regions × 3 similarity types
+  × 3 *k* × 29 runs) and no missing value except the seed of trained and control rows; its seed-0
+  whole-cortex rows equal the first run; the run's log ends with 15 of 15 steps done, so the
+  published check passed in every region. Every number in the new text was compared with the
+  table.

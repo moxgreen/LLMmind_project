@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
 configfile: "config/config.yaml"
 configfile: "config/untrained_models.yaml"
 
@@ -7,17 +7,35 @@ include: "../additional_tests.smk"
 
 # the Caption Scene model-level nearest-neighbour test of a few models with random weights
 # (same architecture, tokenizer or image processor, layer and pooling), beside the same models
-# with their trained weights; run from the project root with
+# with their trained weights and beside simple stimulus properties, in the whole cortex and in
+# the visual and language regions; run from the project root with
 #     snakemake -s workflow/additional_tests/untrained_models/Snakefile --use-conda --cores 1
 # the embedding rule needs a GPU
 
 DATASET = "caption_scene"
 OUTPUT_DIR = f"{TESTS_DIR}/untrained_models"
 UNTRAINED_EMBEDDINGS = f"{OUTPUT_DIR}/embeddings/{{model}}_seed{{seed}}_embeddings.parquet"
+CONTROL_FEATURES = f"{OUTPUT_DIR}/stimulus_controls/{{control}}_features.parquet"
 MODELS = config["untrained_models"]
+CONTROLS = config["stimulus_controls"]
+NEIGHBOURS_ENVIRONMENT = "../../llm_nearest_neighbours/envs/llm_nearest_neighbours_environment.yaml"
+
+# the brain folder of each region: the whole cortex, then the regions of config.yaml, named
+# by the stimulus type they are compared with in the main pipeline
+BRAIN_DIRS = {
+    "whole_cortex": "mind",
+    **{region: f"{region}_mind" for region in config["atlas"]["regions"]},
+}
 
 def modality(model):
     return config["models"][model]["modality"]
+
+def alignment_summary(region):
+    # the published model-level statistics of the whole cortex or of one region
+    if region == "whole_cortex":
+        return ALIGNMENT_SUMMARY
+
+    return ALIGNMENT_SUMMARY.replace(".tsv", f"_{region}.tsv")
 
 rule all_untrained_models:
     input:
@@ -40,7 +58,7 @@ rule untrained_embeddings:
         chunk_overlap = config["chunk_overlap"],
         pool = lambda wc: config["pooling"][modality(wc.model)]
     conda:
-        "../../llm_nearest_neighbours/envs/llm_nearest_neighbours_environment.yaml"
+        NEIGHBOURS_ENVIRONMENT
     shell:
         r"""
             python3 workflow/llm_nearest_neighbours/scripts/get_embeddings.py \
@@ -55,13 +73,42 @@ rule untrained_embeddings:
                 --random_initialisation_seed {wildcards.seed}
         """
 
+rule stimulus_controls:
+    # caption lengths and simple image properties, one vector per concept, in the format of
+    # the model embeddings
+    input:
+        stimuli_ready = config[DATASET]["stimuli_ready"],
+        image_caption_table = config[DATASET]["image_caption_table"]
+    output:
+        features = expand(CONTROL_FEATURES, control = CONTROLS)
+    params:
+        controls = list(CONTROLS),
+        transcripts_dir = config[DATASET]["stimuli_dir"]["language"],
+        images_dir = config[DATASET]["stimuli_dir"]["vision"],
+        pixel_side = config["control_pixel_side"],
+        histogram_bins = config["control_histogram_bins"]
+    conda:
+        NEIGHBOURS_ENVIRONMENT
+    shell:
+        r"""
+            python3 workflow/additional_tests/untrained_models/scripts/stimulus_features.py \
+                --features {params.controls} \
+                --outputs {output.features:q} \
+                --transcripts_dir {params.transcripts_dir:q} \
+                --image_caption_table {input.image_caption_table:q} \
+                --images_dir {params.images_dir:q} \
+                --pixel_side {params.pixel_side} \
+                --histogram_bins {params.histogram_bins}
+        """
+
 rule untrained_models_alignment:
     input:
-        brain_neighbours = expand(
-            "results/mind/{dataset}/isc_{similarity_type}_nearest_neighbours.parquet",
-            dataset = DATASET,
-            similarity_type = config["similarity_types"],
-        ),
+        brain_neighbours = [
+            f"results/{BRAIN_DIRS[region]}/{DATASET}/isc_{similarity_type}_nearest_neighbours.parquet"
+            for region in BRAIN_DIRS
+            for similarity_type in config["similarity_types"]
+        ],
+        alignment_summaries = [alignment_summary(region) for region in BRAIN_DIRS],
         trained_embeddings = [
             f"results/{modality(model)}_models/{DATASET}/embeddings/{model}_embeddings.parquet"
             for model in MODELS
@@ -71,13 +118,16 @@ rule untrained_models_alignment:
             model = MODELS,
             seed = config["random_initialisation_seeds"],
         ),
-        alignment_summary = ALIGNMENT_SUMMARY
+        control_features = expand(CONTROL_FEATURES, control = CONTROLS)
     output:
         model_level_untrained_models = f"{OUTPUT_DIR}/model_level_untrained_models.tsv"
     params:
+        regions = list(BRAIN_DIRS),
         models = MODELS,
         stimuli_types = [modality(model) for model in MODELS],
         seeds = config["random_initialisation_seeds"],
+        controls = list(CONTROLS),
+        control_stimuli_types = list(CONTROLS.values()),
         k = config[DATASET]["number_of_neighbours"],
         similarity_types = config["similarity_types"],
         relabellings = config["number_of_relabellings"],
@@ -87,14 +137,18 @@ rule untrained_models_alignment:
     shell:
         r"""
             python3 workflow/additional_tests/untrained_models/scripts/untrained_models.py \
+                --regions {params.regions} \
                 --brain_neighbours {input.brain_neighbours:q} \
+                --alignment_summaries {input.alignment_summaries:q} \
                 --similarity_types {params.similarity_types} \
                 --models {params.models} \
                 --stimuli_types {params.stimuli_types} \
                 --seeds {params.seeds} \
                 --trained_embeddings {input.trained_embeddings:q} \
                 --untrained_embeddings {input.untrained_embeddings:q} \
-                --alignment_summary {input.alignment_summary:q} \
+                --controls {params.controls} \
+                --control_stimuli_types {params.control_stimuli_types} \
+                --control_features {input.control_features:q} \
                 --numbers_of_neighbours {params.k} \
                 --number_of_relabellings {params.relabellings} \
                 --random_seed {params.random_seed} \

@@ -506,8 +506,9 @@ by more than 10⁻⁵. Takes about 2 min on one core of the frontend (2026-12-14
 Whether the Caption Scene nearest-neighbour alignment needs trained weights: a few models are
 embedded again with the same architecture, tokenizer or image processor, layer and pooling, but
 with random weights, and the model-level test is run on them beside the same models with their
-trained weights. Method and results: [`statistics.md`](../reference/statistics.md), section 8,
-"Models with random weights".
+trained weights and beside simple stimulus properties (caption lengths, image pixels, luminance
+and colours), in the whole cortex and in the visual and language regions. Method and results:
+[`statistics.md`](../reference/statistics.md), section 8, "Models with random weights".
 
 **Running it.** The embedding rule needs a GPU (run it on node5, as the main pipeline):
 
@@ -515,32 +516,52 @@ trained weights. Method and results: [`statistics.md`](../reference/statistics.m
 snakemake -s workflow/additional_tests/untrained_models/Snakefile --use-conda --cores 1
 ```
 
-**Settings**, in `config/untrained_models.yaml`: `untrained_models`, the models (keys of the main
-config's `models`; now `bloom_3b`, `gemma2_2b`, `dinov2_s`, `i21k_s`), and
-`random_initialisation_seeds`, one random model per seed (now `[0]`). The neighbourhood sizes are
-the main config's `caption_scene: number_of_neighbours` (5, 25, 125); chunk length, chunk overlap,
-pooling, similarity types, relabellings and seed come from the main config.
+**Settings**, in `config/untrained_models.yaml`:
 
-**What it does.** Two rules (target rule `all_untrained_models`, the default):
+- `untrained_models`: the models (keys of the main config's `models`; now `bloom_3b`,
+  `gemma2_2b`, `dinov2_s`, `i21k_s`);
+- `random_initialisation_seeds`: one random model per seed (now `[0, 1, 2, 3, 4]`);
+- `stimulus_controls`: the stimulus properties tested like a model, each with the stimulus type
+  it describes (now `english_caption_characters`, `chinese_caption_characters`, `image_pixels`,
+  `image_mean_luminance`, `image_colour_histogram`);
+- `control_pixel_side` (16) and `control_histogram_bins` (8): the size of the low-resolution
+  image and the bins per channel of the colour histogram.
+
+The neighbourhood sizes are the main config's `caption_scene: number_of_neighbours` (5, 25, 125);
+the regions are the main config's `atlas: regions`; chunk length, chunk overlap, pooling,
+similarity types, relabellings and seed come from the main config.
+
+**What it does.** Three rules (target rule `all_untrained_models`, the default):
 
 - `untrained_embeddings` (embedding environment, one GPU job per model and seed) runs
   `get_embeddings.py` with `--random_initialisation_seed` on the Caption Scene stimuli of the
   model's modality (captions or images);
+- `stimulus_controls` (embedding environment, CPU, about 30 s) runs `scripts/stimulus_features.py`:
+  one vector per concept for each control, in the format of the embedding files. The English
+  caption length is counted on the captions the language models read, the Chinese one on the
+  captions the participants read (`chinese_caption` of the caption table);
 - `untrained_models_alignment` (numeric environment) runs `scripts/untrained_models.py`: the
-  pipeline's model-level nearest-neighbour test on the whole cortex, for the trained and the random
-  embeddings of each model, every similarity type and every *k*. It stops if a trained model's
-  p-value differs from `results/tsv_summaries/all_model_brain_alignment_scores.tsv` by more than
-  10⁻⁵. The test step takes about 4 min on one core of the frontend (2026-12-14).
+  pipeline's model-level nearest-neighbour test for the trained and random embeddings of each
+  model and for each control, under every similarity type, at every *k*, against the brain
+  neighbours of the whole cortex (`results/mind/`), the visual region (`results/vision_mind/`) and
+  the language region (`results/language_mind/`, language and auditory parcels). It stops if a
+  trained model's p-value in the whole cortex, or in the region of its own stimulus type, differs
+  from the published one (`results/tsv_summaries/all_model_brain_alignment_scores.tsv` and its
+  `_vision` and `_language` versions) by more than 10⁻⁵. The test step takes about 40 min on one
+  core of the frontend (13 of its 29 runs took 17 min on 2026-12-17).
 
 **Outputs**, in `results/tests/untrained_models/`:
 
 - `embeddings/<model>_seed<seed>_embeddings.parquet`: the random-weight embeddings, in the format
   of the main pipeline's embedding files;
-- `model_level_untrained_models.tsv`: one row per similarity type, *k*, model and weights
-  (`trained`, or `random` with its `seed`): `alignment`, `null_mean_alignment`, `enrichment`
-  (alignment over its null mean, as in the main pipeline), p and q. The q-value of a trained model
-  is the published one (BH across all models of the dataset, similarity type and *k*); that of a
-  random model is BH across the random models of the same seed, similarity type and *k*.
+- `stimulus_controls/<control>_features.parquet`: the stimulus controls, in the same format;
+- `model_level_untrained_models.tsv`: one row per region (`whole_cortex`, `vision`, `language`),
+  similarity type, *k*, model or control, and weights (`trained`; `random` with its `seed`; or
+  `control`): `alignment`, `null_mean_alignment`, `enrichment` (alignment over its null mean, as in
+  the main pipeline), p and q. The q-value of a trained model in the whole cortex is the published
+  one (BH across all models of the dataset, similarity type and *k*); every other q-value is BH
+  across the rows of the same kind (the trained models, the random models of one seed, or the
+  controls) in the same region, similarity type and *k*.
 
 **Rerunning.** Add `--forceall` to the command above; to recompute only the test, without the
 embeddings, add `--forcerun untrained_models_alignment`.
@@ -945,3 +966,10 @@ extraction replaces the estimate.
 well as PNG. In the line plot of the Shapes ranks the legend moved below the panels; in the
 enrichment line plot the change of each model is written above its higher point, where it no
 longer overlaps the neighbouring labels.
+
+### 2026-12-17 10:30 — untrained-models test: more seeds, regions, stimulus controls
+
+Section 9: the test now runs five random seeds per model, the visual and language regions besides
+the whole cortex, and five stimulus controls (English and Chinese caption length, low-resolution
+pixels, mean luminance, colour histogram) from the new rule `stimulus_controls`; the output table
+has a `region` column and `control` rows, and the published check covers the regions.

@@ -1,5 +1,5 @@
 # written with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-14, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
 
 # settings of workflow/additional_tests/untrained_models/Snakefile, added on top of
 # config/config.yaml
@@ -9,4 +9,18 @@
 untrained_models: ["bloom_3b", "gemma2_2b", "dinov2_s", "i21k_s"]
 
 # seeds of the random initialisation, one embedding per model and seed
-random_initialisation_seeds: [0]
+random_initialisation_seeds: [0, 1, 2, 3, 4]
+
+# simple stimulus properties tested like a model, each with the stimulus type it describes
+stimulus_controls:
+  english_caption_characters: language
+  chinese_caption_characters: language
+  image_pixels: vision
+  image_mean_luminance: vision
+  image_colour_histogram: vision
+
+# side, in pixels, of the low-resolution RGB image of the image_pixels control
+control_pixel_side: 16
+
+# bins per colour channel of the joint RGB histogram of the image_colour_histogram control
+control_histogram_bins: 8

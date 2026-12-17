@@ -659,12 +659,32 @@ a language model keeps its trained tokenizer, so captions sharing words or lengt
 after mean pooling; a vision transformer with random weights is still a projection of the pixels.
 The additional test `untrained_models` embeds the Caption Scene stimuli again with four models
 (BLOOMZ-3B and Gemma 2 2B on the captions, DINOv2 ViT-S/14 and ViT-S/16 ImageNet-21K on the
-images) built from their configuration with the library's standard random initialisation (seed 0),
-with the same tokenizer or image processor, layer, pooling, capping, similarity types, *k*,
-relabellings and seed as the main pipeline, and runs the whole-cortex model-level test on them.
-The test first reproduces the published p-values of the trained models. q-values of the random
-models are BH across the four random models of a similarity type and *k*.
+images) built from their configuration with the library's standard random initialisation, once
+per seed (0–4), with the same tokenizer or image processor, layer, pooling, capping, similarity
+types, *k*, relabellings and seed as the main pipeline. `from_config` randomises every weight,
+the token embeddings included: what a random language model still receives is which tokens a
+caption contains. The test runs the model-level test on the trained and random embeddings in the
+whole cortex, in the visual region and in the language region (language and auditory parcels,
+see [`brain_regions.md`](brain_regions.md)), and first reproduces the published p-values of the
+trained models in the whole cortex and in the region of their own stimulus type.
 
+Beside the models it tests five simple stimulus properties in the same way, as controls: the
+length in characters of the English captions (as the language models read them) and of the
+Chinese captions (as the participants read them); a 16 × 16 RGB version of each image (768
+values, area-averaged); the mean of its greyscale image (luminance); and its joint RGB histogram,
+8 bins per channel (512 fractions). The pixel and histogram vectors get their neighbours under
+each similarity type, without the cap, which is defined for model embeddings only. A single number
+has no cosine, Pearson or Spearman similarity, so the lengths and the luminance get their
+neighbours by absolute difference, with ties broken at random under the configured seed: ties are
+common (the Chinese captions have only 12 distinct lengths), and a neighbour list of 25 then falls
+entirely within tied concepts. These neighbours are the same under every similarity type; only the
+brain side changes.
+
+q-values: a trained model in the whole cortex keeps its published q-value; every other q-value is
+BH across the rows of one kind (the four trained models, the four random models of one seed, or
+the five controls) in one region, similarity type and *k*.
+
+The table below is the first run (seed 0, whole cortex); the extended run reproduces it exactly.
 Spearman similarity, enrichment (p; q), trained and random weights:
 
 | Model | *k* = 5 trained | *k* = 5 random | *k* = 25 trained | *k* = 25 random | *k* = 125 trained | *k* = 125 random |
@@ -686,10 +706,9 @@ Spearman similarity, enrichment (p; q), trained and random weights:
 - At *k* = 5 no test is informative: the trained models themselves are mostly not significant.
 
 The trained models therefore align better than their random versions at every *k* ≥ 25, but part
-of the alignment, about half for the language models, does not need training. This run has one
-seed per model and the whole cortex only; more seeds, the visual and language regions, and
-controls on caption length and simple image properties would show how stable the random level is
-and which stimulus properties produce it.
+of the alignment, about half for the language models, does not need training. The results of
+the other seeds, of the two regions and of the stimulus controls are added here once the extended
+run is complete.
 
 ### Dependence between the models of a family
 
@@ -1161,3 +1180,10 @@ size), so their text printed at about 2 pt. Every figure is now drawn at its pri
 moved below the plot, which removed the empty quarter of the y-range kept for it; the error in
 the y-labels moved to a second line, the model names became vertical and the family names
 alternate between two rows.
+
+### 2026-12-17 10:30 — models with random weights: seeds, regions, stimulus controls
+
+Section 8, "Models with random weights": the test now has five seeds per model, the visual and
+language regions, and five stimulus controls (caption lengths, low-resolution pixels, luminance,
+colour histogram), with the neighbour rule for single-number features and the q-value families
+described. The first run's table stays, since the extended run reproduces it.

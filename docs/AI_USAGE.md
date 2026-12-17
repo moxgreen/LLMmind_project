@@ -33,7 +33,7 @@ separate paper repository, belong to that repository and are not listed.
 
 | File | AI role | Latest AI edit | Model | Review status |
 |---|---|---|---|---|
-| `README.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) until 2026-09-22; Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
+| `README.md` | written | 2026-12-17 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) until 2026-09-22; Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-14 | not yet reviewed |
 | `docs/AI_USAGE.md` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/changelog/developers/2026-09-21_new_feature_bugfix_refactor_removal_documentation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |
 | `docs/changelog/developers/2026-09-22_new_feature_optimisation.md` | written | 2026-10-06 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Sonnet 5 (`claude-sonnet-5`) for the original entries | not yet reviewed |

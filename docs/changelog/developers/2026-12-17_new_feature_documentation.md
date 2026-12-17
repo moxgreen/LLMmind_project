@@ -6,6 +6,7 @@
 - Same x-axis label spacing in every figure; legend on the right where it fits; 4-pt text at the data (new feature, documentation)
 - Results of the extended untrained-models test recorded (documentation)
 - Shorter label for the RSA null line, so that every story-dataset legend fits on the right (new feature, documentation)
+- Table of where each main-pipeline module writes its results (documentation)
 
 ---
 
@@ -172,3 +173,25 @@ and the label, plus a Changes entry.
   on the frontend, 37 of 37 steps done; the PDF sizes were read from their MediaBox and one PNG was
   inspected (legend on the right, new label). The four RSA pictures were copied into the paper
   worktree.
+
+---
+
+## 16:43 — Table of where each main-pipeline module writes its results
+
+Kind: documentation
+
+`README.md`, "Outputs": new table with one row per main-pipeline module (dataset processing,
+`isc_nearest_neighbours`, `llm_nearest_neighbours`, `llm_mind_alignment`, `llm_llm_alignment`,
+`spearman_alignment`, `alignment_summaries`, `visualisation`) and the documentation check: its
+Snakefile, the `results/` folders and tables it writes, and the reference page and section with its
+method and results. It mirrors the per-test table of `docs/guides/additional_tests.md`; the
+existing per-file list below it is unchanged.
+
+### Context
+
+- Request: the developer asked for a list of where each main-pipeline result is, like the one in
+  the additional-tests guide.
+- Files: `README.md`, `docs/AI_USAGE.md`.
+- Verification: each module's outputs were read from the `output:` directives of its Snakefile and
+  the `processing_output_dir` keys of `config/config.yaml`, and compared with the folders in
+  `results/`; the section numbers were checked against the headings of the linked pages.

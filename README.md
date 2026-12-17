@@ -469,6 +469,23 @@ Key outputs land under `results/`. Per-configuration files carry the
 similarity metric (`cosine`, `pearson` or `spearman`) in their name; the
 combined summary tables have a `similarity_type` column instead.
 
+Where each module of the main pipeline writes its results, and which page describes its method and
+results (`<type>` is `language` or `vision`):
+
+| Module | Snakefile | Outputs | Method and results |
+|---|---|---|---|
+| Dataset processing | `workflow/dataset_processing/<dataset>/Snakefile` | `results/mind/<dataset>/`: `manifests/`, `parcels/`, `isc/` (Caption Scene also `registration/` and `intermediate_files/`; Nature Stories also `qc/`) | [`fmri_preprocessing.md`](docs/reference/fmri_preprocessing.md), section 2 |
+| Brain nearest neighbours | `workflow/isc_nearest_neighbours/Snakefile` | `results/mind/<dataset>/isc_dataframe.parquet` and `isc_<similarity>_nearest_neighbours.parquet`; the same for the regions in `results/<type>_mind/<dataset>/` | [`fmri_preprocessing.md`](docs/reference/fmri_preprocessing.md), section 2; [`brain_regions.md`](docs/reference/brain_regions.md), section 3 |
+| Model embeddings and nearest neighbours | `workflow/llm_nearest_neighbours/Snakefile` | `results/<type>_models/<dataset>/embeddings/` and `<similarity>_nearest_neighbours/` | [`model_embeddings.md`](docs/reference/model_embeddings.md) |
+| Brain-model alignment | `workflow/llm_mind_alignment/Snakefile` | `results/alignment_scores/` (brain-model files), `results/alignment_scores_<type>/`; `results/tsv_summaries/all_model_brain_alignment_scores*.tsv` | [`statistics.md`](docs/reference/statistics.md), sections 1–5; regions: [`brain_regions.md`](docs/reference/brain_regions.md), section 4 |
+| Model-model alignment | `workflow/llm_llm_alignment/Snakefile` | `results/alignment_scores/` (model-model files); `results/tsv_summaries/all_model_model_alignment_scores.tsv` | [`statistics.md`](docs/reference/statistics.md), sections 1–5 |
+| Spearman RSA | `workflow/spearman_alignment/Snakefile` | `results/spearman_alignment_scores/`, `results/spearman_alignment_scores_<type>/`; `results/tsv_summaries/all_spearman_alignment_scores*.tsv` | [`statistics.md`](docs/reference/statistics.md), section 6 |
+| Summaries over the models | `workflow/alignment_summaries/Snakefile` | `results/tsv_summaries/summary_*.tsv`, `regional_alignment_summary.tsv` | [`statistics.md`](docs/reference/statistics.md), section 5; [`brain_regions.md`](docs/reference/brain_regions.md), section 4 |
+| Figures and model-size analysis | `workflow/visualisation/Snakefile` | `results/pictures/`; `results/tsv_summaries/model_size_within_family_spearman.tsv` | [`statistics.md`](docs/reference/statistics.md), section 7; model size: section 8 |
+| Documentation check (not part of the main pipeline) | `workflow/documentation_checks/Snakefile` | `results/tsv_summaries/dataset_counts.tsv` | [`study_overview.md`](docs/reference/study_overview.md), section 2 |
+
+The files in these folders:
+
 - `results/alignment_scores/` — per-(dataset, model, similarity, k) alignment
   scores with per-concept empirical and hypergeometric p-values, brain-model
   and model-model, and the relabelled scores in

@@ -6,6 +6,7 @@
 - Figures: model names equally spaced in every figure, legend on the right where it fits (new feature, documentation)
 - Results of the untrained-models test (documentation)
 - RSA plots: shorter label for the dashed null line (new feature, documentation)
+- README: table of where each main-pipeline result is (documentation)
 
 ---
 
@@ -90,3 +91,13 @@ expectation (no rank correlation)". The shorter label lets the legend of the Nar
 Stories RSA plots sit on the right, like in the other plots, so these figures are less tall. To get
 the new plots, rerun the RSA plot rules with `--forcerun plot_spearman_alignment
 plot_similarity_comparison_spearman_lineplot`.
+
+---
+
+## 16:43 — README: table of where each main-pipeline result is
+
+Kind: documentation
+
+The "Outputs" section of the README now starts with a table that gives, for each step of the main
+pipeline, its Snakefile, the folders and tables it writes under `results/`, and the page that
+explains its method and results. It works like the table at the top of the additional-tests guide.

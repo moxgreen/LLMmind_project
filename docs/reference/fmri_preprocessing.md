@@ -66,10 +66,10 @@ leaves about 1,000 stimuli each in NSD and Caption Scene.
   `n_vols = ceil(event_duration_s / TR)` = ceil(12 / 2) = **6 volumes**, with `onset_shift_s = 0`.
   The windows are recorded per event in `results/mind/caption_scene/manifests/csd_events_manifest.tsv`,
   which is kept permanently; no cropped BOLD volume is written to disk.
-- NSD: from the design files, `start_vol = onset volume + onset_shift_volumes` (= 0) and
+- NSD: from the design files, `start_vol = onset volume + onset_shift_volumes` (= 2) and
   `n_vols = ceil(4 s / 1.333 s)` = **3 volumes**. They are recorded in `nsd_occurrence_manifest.tsv`.
-- In both datasets the windows start at the stimulus onset and ignore the delay of the BOLD
-  response, a limitation of the study (see "Limitation: the hemodynamic delay" below).
+- The NSD shift places the window around the peak of the BOLD response; the Caption Scene windows
+  start at the onset (see "Limitation: the hemodynamic delay" below).
 - Narratives and Nature Stories: whole stories. Nature Stories' concatenated `zRresp` is split
   back into stories with corrected boundaries (see "Corrected Nature Stories story boundaries"
   below), and the test story comes from `zPresp`.
@@ -231,21 +231,21 @@ corrected lengths also match the OpenNeuro `ds003020` release independently
 The BOLD response to a stimulus is delayed and spread out in time: it starts to rise about 2 s
 after the onset, peaks after about 5–6 s and lasts longer than that. The delay varies between
 brain regions, subjects and stimuli, and cannot be known exactly for each event. The workflow
-therefore takes the event windows of step 2 exactly as the stimulus timing gives them
-(`onset_shift_volumes` and `onset_shift_s` are 0): it does not shift them or model the response.
-This is reported as a limitation of the study, not corrected (decision of 2026-10-15). Its
-consequences differ between datasets:
+does not model the response; it handles the delay differently in each dataset:
 
-- **NSD.** Trials follow each other every 4 s (3 volumes), and the window covers 0–4 s after the
-  onset, so it mostly holds the response to the one or two trials before. In 81% of the retained
-  presentations the trial before is an image shown to that subject only (9.5%: another shared
-  image; 9.4%: a blank trial). The shared images are mostly shown at the same point of the
+- **NSD.** Trials follow each other every 4 s (3 volumes), so a window starting at the onset
+  (0–4 s) would mostly hold the response to the one or two trials before. Every window therefore
+  starts 2 volumes after the onset (`onset_shift_volumes: 2`) and covers 2.7–6.7 s, around the
+  expected peak of the response. The shift is one fixed value for all regions, subjects and
+  images, and it does not separate overlapping responses: the window can still hold the end of the
+  response to the trial before and the start of the response to the next one. In 81% of the
+  retained presentations the trial before is an image shown to that subject only (9.5%: another
+  shared image; 9.4%: a blank trial). The shared images are mostly shown at the same point of the
   experiment to every subject (919 of 1000 first presentations at the same session, run and
   volume), but the trial before is the same in all subjects for only 178 of them. Part of each NSD
-  ISC therefore reflects responses to other images, which differ between subjects. This probably
-  contributes to NSD's weak results.
-- **Caption Scene.** The 12 s window (caption 0–3 s, blank, image 6–9 s, fixation) can begin
-  with the end of the previous trial's response and ends before the response to the image has
+  ISC can therefore still reflect responses to other images, which differ between subjects.
+- **Caption Scene.** The window is not shifted (`onset_shift_s: 0`). The 12 s window (caption
+  0–3 s, blank, image 6–9 s, fixation) can begin with the end of the previous trial's response and ends before the response to the image has
   fully developed.
 - **Narratives and Nature Stories.** Whole stories of several minutes: the delay affects only
   their first and last seconds.
@@ -255,14 +255,11 @@ files (the trial 3 volumes before each retained onset). The methods section shou
 limitation.
 
 The hemodynamic shift test ([additional-tests guide](../guides/additional_tests.md), section 11)
-recomputes the alignment with the windows shifted after the onset, leaving the main pipeline
-unchanged: by 1 to 4 volumes (1.3–5.3 s) for NSD, and by 1 or 2 volumes (2 or 4 s) for Caption
-Scene, whose last window in most runs leaves no room for a third volume (the
-[guide](../guides/additional_tests.md) gives the details). The Caption Scene shifts have not been
-run yet. The NSD run of 2026-12-16 (14 vision models, 3 similarity types, whole cortex and visual
-region; from `results/tests/hemodynamic_shift/nsd_data_vision_summary_hemodynamic_shift.tsv`)
-gives, as a multiple of chance
-(*k*/999), the median alignment over the models and similarity types:
+compares windows starting at different times. It was run while the main NSD window still started at
+the onset, so its NSD shifts count from the onset: shift 2 is the present main window. The NSD run
+of 2026-12-16 (14 vision models, 3 similarity types, whole cortex and visual region; from
+`results/tests/hemodynamic_shift/nsd_data_vision_summary_hemodynamic_shift.tsv`) gives, as a
+multiple of chance (*k*/999), the median alignment over the models and similarity types:
 
 | Region | *k* | shift 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|---|
@@ -273,12 +270,19 @@ gives, as a multiple of chance
 | | 25 | 1.01 | 1.34 | 1.40 | 1.11 | 1.20 |
 | | 125 | 1.01 | 1.10 | 1.10 | 1.03 | 1.03 |
 
-Shift 0 reproduces the published alignment, at chance. At shifts 1 and 2 (1.3 and 2.7 s) every
-model aligns better than at shift 0 in nearly every condition (at shift 2, all 14 models with
+With the window at the onset (shift 0) the alignment is at chance. At shifts 1 and 2
+(1.3 and 2.7 s) every model aligns better than at shift 0 in nearly every condition (at shift 2, all 14 models with
 every similarity type, region and *k*), and shift 2 gives the highest alignment for most models;
 at shifts 3 and 4 the alignment falls back towards chance. The gain stays small (at most about
 twice chance, at *k* = 5), and the test computes no p-values, so it is not known whether the
-shifted alignments differ significantly from chance.
+shifted alignments differ significantly from chance. The shift of the main window is
+justified by the timing of the BOLD response, not by this table: the test was seen before the window
+was changed, so the NSD results are not independent of it, and this should be stated with them.
+
+On Caption Scene (run of 2026-12-17, shifts of 1 and 2 volumes, 2 and 4 s; 14 vision and 24 language
+models) the median alignment changes little: by at most 6% at *k* = 25 and 125 in every condition.
+At *k* = 5 it varies more, without a consistent direction except in the language region, where it
+rises at both shifts (cosine: from 0.0035 to about 0.006, with chance at 0.005).
 
 ### Overlap between the Caption Scene and NSD images
 
@@ -467,3 +471,10 @@ controls do (`config/duration_length_controls.yaml`).
 
 "Limitation: the hemodynamic delay": the hemodynamic shift test now also covers Caption Scene
 (shifts of 1 and 2 volumes, not yet run), and the NSD table has its new name.
+
+### 2026-12-18 10:46 — NSD windows shifted by 2 volumes
+
+Step 2 and "Limitation: the hemodynamic delay": the NSD windows start 2 volumes (2.7 s) after the
+onset instead of at the onset. This replaces, for NSD, the decision of 2026-10-15 to report the
+delay as a limitation without correcting it. The section also gives the Caption Scene results of the
+hemodynamic shift test.

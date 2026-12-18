@@ -635,8 +635,8 @@ for the RSA).
 ## 11. Hemodynamic shift test
 
 Whether the alignment of the two image datasets changes when every stimulus window starts later,
-closer to the peak of the BOLD response. The main pipeline's NSD window covers the first 3 volumes
-(4 s) after the onset, so it mostly holds the response to the trials before; the Caption Scene
+closer to the peak of the BOLD response. The main pipeline's NSD window covers 3 volumes (4 s)
+starting 2 volumes after the onset; the Caption Scene
 window covers 12 s from the caption onset, and ends before the response to the image has fully
 developed. Why this matters: [`fmri_preprocessing.md`](../reference/fmri_preprocessing.md),
 "Limitation: the hemodynamic delay".
@@ -653,7 +653,8 @@ The Snakefile reads the main pipeline's Caption Scene events manifest
 pipeline must have run first.
 
 **Settings**, in `config/hemodynamic_shift.yaml`: `shifts_volumes`, the shifts of each dataset
-in volumes. Each list must include 0, the main pipeline's window. The two datasets use different
+in volumes. Shifts are counted from the main
+pipeline's window, and each list must include 0, that window itself. The two datasets use different
 shifts, because their volumes have different lengths and the largest shift is limited by the
 volumes left after the last window of each run:
 
@@ -720,6 +721,12 @@ number of concepts, so it is the same at every shift.
 
 **Rerunning.** `--forceall` also repeats both parcel extractions. To recompute only the
 alignment, add `--forcerun hemodynamic_shift` instead.
+
+**The NSD tables count from the onset.** The NSD outputs in this folder were computed when the main
+window started at the image onset: their shift 0 is the window at the onset, and their shift 2 is the
+present main window. A rerun would count from the present window instead (shifts 0–4 would start
+2.7–8.0 s after the onset), and would overwrite these outputs after a full new extraction. To keep
+the comparison with the window at the onset, do not rerun the NSD part, or copy the tables first.
 
 ## Leftover outputs from older versions
 
@@ -973,3 +980,8 @@ Section 9: the test now runs five random seeds per model, the visual and languag
 the whole cortex, and five stimulus controls (English and Chinese caption length, low-resolution
 pixels, mean luminance, colour histogram) from the new rule `stimulus_controls`; the output table
 has a `region` column and `control` rows, and the published check covers the regions.
+
+### 2026-12-18 10:46 — hemodynamic shift test: new main NSD window
+
+Section 11: the main NSD window now starts 2 volumes after the onset. The section says what the
+shifts of the existing NSD tables refer to, and what a rerun would do.

@@ -231,7 +231,7 @@ in the [additional-tests guide](../guides/additional_tests.md):
 - the regional crossover test ([`regional_crossover.md`](regional_crossover.md));
 - the hemodynamic shift test: the NSD and Caption Scene alignment with the stimulus windows
   shifted towards the peak of the BOLD response ([`fmri_preprocessing.md`](fmri_preprocessing.md),
-  "Limitation: the hemodynamic delay"; run on NSD, not yet on Caption Scene).
+  "Limitation: the hemodynamic delay").
 
 **Not reproduced by the repository.** These numbers come from one-off checks, run once on the
 workflow's outputs; no rule or script in the repository rebuilds them:
@@ -254,8 +254,9 @@ workflow's outputs; no rule or script in the repository rebuilds them:
 Each point is described in full on the page linked.
 
 - **Short event windows and the hemodynamic delay.** NSD and Caption Scene ISCs are correlations
-  over 3 and 6 volumes that start at stimulus onset; in NSD the window mostly holds the response
-  to earlier trials ([`fmri_preprocessing.md`](fmri_preprocessing.md), "Limitation: the
+  over 3 and 6 volumes. The NSD window is shifted by 2.7 s towards the peak of the BOLD response but
+  can still hold part of the response to neighbouring trials; the Caption Scene window starts at
+  the onset ([`fmri_preprocessing.md`](fmri_preprocessing.md), "Limitation: the
   hemodynamic delay").
 - **Few stories.** Narratives has 18 concepts and Nature Stories 11, so the nearest-neighbour
   scores are coarse and the null is discrete ([`statistics.md`](statistics.md), section 3).
@@ -512,3 +513,8 @@ of the animation, from the extended Shapes checks. Section 2: the Narratives TR 
 
 The list of additional tests says that the hemodynamic shift test has run on NSD and now also
 covers Caption Scene, not yet run.
+
+### 2026-12-18 10:46 — NSD window shifted towards the BOLD peak
+
+Section 7: the NSD window now starts 2 volumes after the onset. Section 6: the hemodynamic shift
+test has run on both datasets.

@@ -133,8 +133,8 @@ the images for the vision models.
 
 - **`make_nsd_manifest.py`** matches design and BOLD files by session and run (a run may have at
   most one BOLD volume more than its design), takes every nonzero design entry as an image onset
-  and its window as ceil(duration/TR) = 3 volumes from the onset (a window beyond the run stops
-  the script), keeps the stimuli shown to at least `minimum_subjects_per_stimulus` participants
+  and its window as ceil(duration/TR) = 3 volumes, starting `onset_shift_volumes` (2) after the
+  onset (a window beyond the run stops the script), keeps the stimuli shown to at least `minimum_subjects_per_stimulus` participants
   (default 2), lists the others in the dataset's exclusion file, and writes the occurrence,
   stimulus, run quality-control and metadata manifests.
 - **`assemble_nsd_bold.py`** crops each presentation window and maps it on its own from
@@ -694,3 +694,7 @@ Section on `alignment_summaries/`: the nearest-neighbour summary tables gain the
 and maximum enrichment, and the new rule `summarise_regional_alignment` writes
 `regional_alignment_summary.tsv`, so the article's regional table is produced by the workflow
 instead of being computed by hand.
+
+### 2026-12-18 10:46 — NSD window shift
+
+`make_nsd_manifest.py`: the window starts 2 volumes after the image onset.

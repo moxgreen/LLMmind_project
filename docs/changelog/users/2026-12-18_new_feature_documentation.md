@@ -17,6 +17,8 @@ image. The other datasets are unchanged.
 
 - **All NSD model–brain results change**: alignment scores, p-values, Spearman scores, summary
   tables and figures. Numbers and figures taken from earlier NSD results must be updated.
+- **The new results are not computed yet**: until the pipeline has been rerun, the NSD results and
+  figures are still the old ones.
 - The models' embeddings and the model–model comparisons do not change.
 - The setting is `onset_shift_volumes`, under `nsd_data` in `config/config.yaml` (2 volumes of 1.33 s;
   0 gives the old behaviour). Changing it recomputes the NSD results, which takes about 14 hours.

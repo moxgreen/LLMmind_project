@@ -18,9 +18,9 @@ Kind: new feature, documentation
   scores, then the summary tables and plots. Every NSD model–brain number changes.
 - `make_nsd_manifest` also rewrites `nsd_stimulus_manifest.tsv` and `excluded_stimuli.txt`, which do
   not depend on the window. Left alone, their new modification times would rerun
-  `export_nsd_stimuli`, 14 `get_embeddings` jobs and 2,730 NSD model–model jobs. In the rerun of
-  this change the rule was run on its own, both files were compared with copies taken before, and
-  their old modification times were restored (`touch -r`) before the full run.
+  `export_nsd_stimuli`, 14 `get_embeddings` jobs and 2,730 NSD model–model jobs. For this
+  change the rule was run on its own, both files were compared with copies taken before, and their
+  old modification times were restored (`touch -r`).
 - `hemodynamic_shift` test: no code change. Its shifts count from the main window, so its existing
   NSD tables (computed with the window at the onset) have the present main window as their shift 2,
   and a rerun would overwrite them.
@@ -38,5 +38,8 @@ Kind: new feature, documentation
   hemodynamic shift test.
 - Files changed: `config/config.yaml` and the four documentation files above.
 - Verification: a dry run before the change had nothing to do; a dry run with the new value listed
-  only NSD jobs and the summaries and plots that read them. The full rerun was started on node5 on
-  2026-12-18; its results are not checked yet.
+  only NSD jobs and the summaries and plots that read them. `make_nsd_manifest` has been run
+  with the new value (same 1,000 images and 21,118 presentations) and the modification times of the
+  two unchanged files restored; a dry run then listed 1,165 jobs, with no embeddings or model–model
+  jobs. The rest of the rerun is still to be done: until then the NSD results in `results/` are
+  those of the window at the onset.

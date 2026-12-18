@@ -127,7 +127,7 @@ separate paper repository, belong to that repository and are not listed.
 | `docs/reference/nature_stories_stimuli.md` | written | 2026-11-30 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/model_embeddings.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/regional_crossover.md` | written | 2026-12-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `docs/reference/statistics.md` | written | 2026-12-17 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
+| `docs/reference/statistics.md` | written | 2026-12-18 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`), both on 2026-12-15 | not yet reviewed |
 | `docs/reference/study_overview.md` | written | 2026-12-18 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `docs/reference/workflow_implementation.md` | written | 2026-12-18 | Claude Opus 5.5 (`claude-opus-5-5`); Claude Fable 5.2 (`claude-fable-5-2`) on 2026-12-15 | not yet reviewed |
 | `.gitignore` * | edited | 2026-12-15 | Claude Fable 5.2 (`claude-fable-5-2`) | not yet reviewed |
@@ -227,7 +227,7 @@ separate paper repository, belong to that repository and are not listed.
 | `workflow/libraries/spearman_scores.py` | written | 2026-10-13 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/libraries/summarise_model_level.py` | written | 2026-12-16 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/libraries/validate_data.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
-| `workflow/libraries/visualisation_utils.py` | edited | 2026-12-17 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
+| `workflow/libraries/visualisation_utils.py` | edited | 2026-12-18 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/llm_llm_alignment/Snakefile` | edited | 2026-10-14 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/llm_llm_alignment/envs/llm_llm_alignment_environment.yaml` | edited | 2026-10-01 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |
 | `workflow/llm_llm_alignment/scripts/aggregate_all_llm_llm_p_value_outputs.py` | edited | 2026-10-02 | Claude Opus 5.5 (`claude-opus-5-5`) | not yet reviewed |

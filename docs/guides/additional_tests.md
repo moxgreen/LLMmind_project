@@ -985,3 +985,7 @@ has a `region` column and `control` rows, and the published check covers the reg
 
 Section 11: the main NSD window now starts 2 volumes after the onset. The section says what the
 shifts of the existing NSD tables refer to, and what a rerun would do.
+
+### 2026-12-18 11:55 — Shapes figures with 5-pt text
+
+`shapes_checks`: the text of the figures is 5 pt instead of 7 pt, as in the main pipeline.

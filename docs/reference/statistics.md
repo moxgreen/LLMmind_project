@@ -255,7 +255,7 @@ Layout, shared by all plots (constants and helpers in `libraries/visualisation_u
 - **Printed size.** Every figure is drawn at the size it is printed, so its text prints at the
   size set in the code: the widths are the journal's artwork widths (Elsevier: 90 mm single
   column, 140 mm one and a half columns, 190 mm full width) and the manuscript's text width
-  (160 mm, A4 with 2.5-cm margins). Every text is 7 pt, except the text drawn at the data (the
+  (160 mm, A4 with 2.5-cm margins). Every text is 5 pt, except the text drawn at the data (the
   significance asterisks and the change labels of the Shapes enrichment plot), which is 4 pt;
   line widths and marker sizes are set for that size. The style is set once, as matplotlib
   `rcParams`, when a plotting script imports `visualisation_utils.py`.
@@ -1254,3 +1254,9 @@ made the Narratives and Nature Stories RSA figures wider than the 160-mm text wi
 on the right, so their legend went below the axes. It is now "Null expectation (ρ = 0)"
 (`SPEARMAN_NULL_LABEL` in `libraries/visualisation_utils.py`), and the legend of every story-dataset
 plot is on the right. Only the plot rules were rerun.
+
+### 2026-12-18 11:55 — figure text at 5 pt
+
+Section 7, "Layout": the text of every figure is 5 pt instead of 7 pt (`FONT_SIZE`), because the
+model names, family names and legends looked too large next to the 10-pt text of the manuscript.
+The text at the data stays 4 pt and the label spacing 3.6 mm; the figures get shorter.

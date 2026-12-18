@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - NSD stimulus windows start 2 volumes after the onset in the main pipeline (new feature, documentation)
+- Figure text at 5 pt (new feature, documentation)
 
 ---
 
@@ -43,3 +44,28 @@ Kind: new feature, documentation
   two unchanged files restored; a dry run then listed 1,165 jobs, with no embeddings or model–model
   jobs. The rest of the rerun is still to be done: until then the NSD results in `results/` are
   those of the window at the onset.
+
+---
+
+## 11:55 — Figure text at 5 pt
+
+Kind: new feature, documentation
+
+- `workflow/libraries/visualisation_utils.py`: `FONT_SIZE` is 5 (was 7; changed on 2026-12-17). It
+  sets every matplotlib font size, `TITLE_PAD` and the offset of the two rows of family names.
+  `ANNOTATION_FONT_SIZE` (4 pt), `X_TICK_SPACING` and `AXES_HEIGHT` are unchanged, so figures keep
+  their label spacing and get shorter (Caption Scene enrichment, *k* = 25: 150 × 69 mm, was
+  155 × 82 mm).
+- The plot rules do not rerun by themselves after a change to the library. No figure in `results/`
+  was redrawn with this change: the NSD rerun was in progress and held the Snakemake lock, also for
+  `shapes_checks`. That rerun draws the NSD figures at 5 pt; all the others, the Shapes figures
+  included, have to be forced once it has finished.
+
+### Context
+
+- Request: the developer found the text of the manuscript figures too large and chose 5 pt after
+  seeing a test figure.
+- Files: `workflow/libraries/visualisation_utils.py`, `docs/reference/statistics.md`,
+  `docs/guides/additional_tests.md`, `docs/AI_USAGE.md`.
+- Verification: the Caption Scene enrichment figure (*k* = 25) drawn outside `results/` and
+  inspected; dry runs of the two redraw commands.

@@ -1,5 +1,5 @@
 # edited with AI assistance: Claude Code, Claude Opus 5.5 (claude-opus-5-5)
-# last AI edit: 2026-12-17, see docs/changelog/developers/ for details
+# last AI edit: 2026-12-18, see docs/changelog/developers/ for details
 import colorsys
 import hashlib
 from pathlib import Path

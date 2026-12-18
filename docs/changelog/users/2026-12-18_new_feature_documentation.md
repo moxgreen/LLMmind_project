@@ -3,6 +3,7 @@
 > *Written with AI assistance (Claude Code). See [`docs/AI_USAGE.md`](../../AI_USAGE.md).*
 
 - NSD: the brain response to each image is now read 2.7 seconds later (new feature, documentation)
+- Figures: smaller text (new feature, documentation)
 
 ---
 
@@ -27,3 +28,21 @@ image. The other datasets are unchanged.
 
 The reasons and the remaining limits are in `docs/reference/fmri_preprocessing.md`, "Limitation: the
 hemodynamic delay".
+
+---
+
+## 11:55 — Figures: smaller text
+
+Kind: new feature, documentation
+
+The model names, family names, titles, axis labels and legends of every figure are now 5 pt instead
+of 7 pt. The significance asterisks and change labels stay 4 pt. The figures are a little shorter.
+
+The NSD figures are redrawn by the NSD rerun in progress. Redraw the others once that rerun has
+finished: the main figures with the "redraw every plot" command in
+`docs/guides/running_and_troubleshooting.md`, section 1, and the Shapes figures with:
+
+```bash
+snakemake -s workflow/additional_tests/shapes_checks/Snakefile --use-conda --cores 4 \
+    --forcerun plot_shapes_similarity plot_nearest_neighbour_enrichment plot_shapes_isc_profile
+```
